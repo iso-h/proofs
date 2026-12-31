@@ -69,7 +69,7 @@ private lemma nat_sum_mul_sq_le (s : Finset ℕ) (f g : ℕ → ℕ) :
       rw [Finset.sum_congr rfl hsub, Finset.sum_sub_distrib, Finset.sum_add_distrib,
         ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum]
     rw [Finset.sum_congr rfl h1, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-      ← Finset.sum_mul, ← Finset.sum_mul, ← Finset.sum_mul]
+      ← Finset.sum_mul, ← Finset.sum_mul, ← Finset.sum_mul, ← Finset.mul_sum]
     ring
   push_cast
   linarith
@@ -169,6 +169,7 @@ private lemma two_mul_card_lt_pairs (S : Finset ℕ) :
     rw [Finset.offDiag_card, Nat.mul_sub_left_distrib, mul_one]
   have hsum : lt.card + gt.card = S.offDiag.card := by
     rw [← Finset.card_union_of_disjoint hdisj, hunion]
+  change 2 * lt.card = S.card * (S.card - 1)
   omega
 
 private lemma pair_set_eq_of_lt {x₁ y₁ x₂ y₂ : ℕ × ℕ}
@@ -191,14 +192,14 @@ private lemma pair_set_eq_of_lt {x₁ y₁ x₂ y₂ : ℕ × ℕ}
     · rcases hx2 with h2' | h2'
       · exact h2'.symm
       · exfalso
-        have hf1 := congrArg Prod.fst h1'
-        have hf2 := congrArg Prod.fst h2'
+        have := congrArg Prod.fst h1'
+        have := congrArg Prod.fst h2'
         omega
   refine ⟨hx, ?_⟩
   rcases hy1 with hy1' | hy1'
   · exfalso
-    have hx_fst := congrArg Prod.fst hx
-    have hy_fst := congrArg Prod.fst hy1'
+    have := congrArg Prod.fst hx
+    have := congrArg Prod.fst hy1'
     omega
   · exact hy1'
 
@@ -214,16 +215,18 @@ theorem rect_pairs_le_four_mul_satSums (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0
       t.1 ∈ D ∧ t.2.1 ∈ A ∧ t.2.1 + t.1 ∈ A ∧ t.2.2 ∈ A ∧ t.2.2 + t.1 ∈ A ∧ t.2.1 < t.2.2 := by
     intro ⟨d, a₁, a₂⟩
     simp only [P, Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter,
-      Finset.mem_product, fiber, Prod.mk.injEq]
+      Finset.mem_product, fiber]
     constructor
-    · rintro ⟨d', hd', ⟨q₁, q₂⟩, ⟨⟨⟨hq₁, hq₁d⟩, ⟨hq₂, hq₂d⟩⟩, hlt⟩, rfl, rfl, rfl⟩
+    · rintro ⟨d', hd', ⟨q₁, q₂⟩, ⟨⟨⟨hq₁, hq₁d⟩, ⟨hq₂, hq₂d⟩⟩, hlt⟩, heq⟩
+      cases heq
       exact ⟨hd', hq₁, hq₁d, hq₂, hq₂d, hlt⟩
     · rintro ⟨hd, ha₁, ha₁d, ha₂, ha₂d, hlt⟩
-      exact ⟨d, hd, (a₁, a₂), ⟨⟨⟨ha₁, ha₁d⟩, ⟨ha₂, ha₂d⟩⟩, hlt⟩, rfl, rfl, rfl⟩
+      exact ⟨d, hd, (a₁, a₂), ⟨⟨⟨ha₁, ha₁d⟩, ⟨ha₂, ha₂d⟩⟩, hlt⟩, rfl⟩
   have hP_card : 2 * P.card = ∑ d ∈ D, diffCount A d * (diffCount A d - 1) := by
     have hdisj : Set.PairwiseDisjoint (D : Set ℕ)
         (fun d => ((fiber A d ×ˢ fiber A d).filter (fun q => q.1 < q.2)).image (fun q => (d, q))) := by
       intro d₁ _ d₂ _ hne
+      dsimp only [Function.onFun]
       rw [Finset.disjoint_left]
       intro x hx₁ hx₂
       simp only [Finset.mem_image] at hx₁ hx₂
@@ -258,7 +261,7 @@ theorem rect_pairs_le_four_mul_satSums (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0
       simp only [p₁, p₂]
       omega
     have hp_ne : p₁ t ≠ p₂ t := fun h => by
-      have hf := congrArg Prod.fst h
+      have := congrArg Prod.fst h
       omega
     have hsub : ({p₁ t, p₂ t} : Finset (ℕ × ℕ)) ⊆ unorderedSumReps A (f t) := by
       intro x hx
@@ -274,7 +277,7 @@ theorem rect_pairs_le_four_mul_satSums (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0
     rcases hreps t ht with ⟨heq, hlt_fst⟩
     rcases (hP_mem t).mp ht with ⟨_, ha₁, _, _, ha₂d, _⟩
     have hp_ne : p₁ t ≠ p₂ t := fun h => by
-      have hf := congrArg Prod.fst h
+      have := congrArg Prod.fst h
       omega
     simp only [satSums, Finset.mem_filter, Finset.mem_image, Finset.mem_product]
     refine ⟨⟨p₁ t, ⟨ha₁, ha₂d⟩, by simp only [p₁, f]; omega⟩, ?_⟩
@@ -289,12 +292,12 @@ theorem rect_pairs_le_four_mul_satSums (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0
       have hcard_le : (P.filter (fun t => f t = s)).card ≤ target.card := by
         refine Finset.card_le_card_of_injOn (fun t => t.2.2) ?_ ?_
         · intro t ht
-          rw [Finset.mem_filter] at ht
+          rw [Finset.mem_coe, Finset.mem_filter] at ht
           rcases hreps t ht.1 with ⟨heqt, hltt⟩
           have hset : ({p₁ t, p₂ t} : Finset (ℕ × ℕ)) = {p₁ t₀, p₂ t₀} := by
             rw [heqt, ht.2, ← ht₀.2, heq₀]
           have hp2_eq : p₂ t = p₂ t₀ := (pair_set_eq_of_lt hltt hlt₀ hset).2
-          simp only [target, Finset.mem_insert, Finset.mem_singleton]
+          simp only [target, Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton]
           rcases le_total t.2.2 (t.2.1 + t.1) with hle | hle
           · left
             have : (p₂ t).1 = t.2.2 := by simp [p₂, min_eq_left hle]
@@ -303,7 +306,7 @@ theorem rect_pairs_le_four_mul_satSums (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0
             have : (p₂ t).2 = t.2.2 := by simp [p₂, max_eq_left hle]
             rw [← this, hp2_eq]
         · intro t₁ ht₁ t₂ ht₂ ha2_eq
-          rw [Finset.mem_filter] at ht₁ ht₂
+          rw [Finset.mem_coe, Finset.mem_filter] at ht₁ ht₂
           rcases hreps t₁ ht₁.1 with ⟨heq₁, hlt₁⟩
           rcases hreps t₂ ht₂.1 with ⟨heq₂, hlt₂⟩
           have hset : ({p₁ t₁, p₂ t₁} : Finset (ℕ × ℕ)) = {p₁ t₂, p₂ t₂} := by
@@ -365,10 +368,11 @@ theorem theorem13_s2_energy_bridge (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
           rw [sq]
           exact Nat.mul_le_mul_right _ (Nat.sub_le _ 1)
       _ ≤ 4 * (satSums A).card := rect_pairs_le_four_mul_satSums A D hA h0
-  have h6 : 6 * (ePairNum A N - N * (N - 1)) ^ 2 ≤
-      16 * N * (N - 1) * (2 * N - 1) * (satSums A).card := by
-    calc 6 * (ePairNum A N - N * (N - 1)) ^ 2
-        ≤ 6 * (2 * ∑ d ∈ D, (N - d) * (diffCount A d - 1)) ^ 2 :=
+  have h6 : 2 * (3 * (ePairNum A N - N * (N - 1)) ^ 2) ≤
+      2 * (8 * N * (N - 1) * (2 * N - 1) * (satSums A).card) := by
+    calc 2 * (3 * (ePairNum A N - N * (N - 1)) ^ 2)
+        = 6 * (ePairNum A N - N * (N - 1)) ^ 2 := by ring
+      _ ≤ 6 * (2 * ∑ d ∈ D, (N - d) * (diffCount A d - 1)) ^ 2 :=
           Nat.mul_le_mul_left 6 (Nat.pow_le_pow_left hexcess 2)
       _ = 4 * (6 * (∑ d ∈ D, (N - d) * (diffCount A d - 1)) ^ 2) := by ring
       _ ≤ 4 * (6 * ((∑ d ∈ D, (N - d) ^ 2) * (∑ d ∈ D, (diffCount A d - 1) ^ 2))) :=
@@ -377,8 +381,8 @@ theorem theorem13_s2_energy_bridge (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
       _ = 4 * (N * (N - 1) * (2 * N - 1) * (∑ d ∈ D, (diffCount A d - 1) ^ 2)) := by rw [hsq]
       _ ≤ 4 * (N * (N - 1) * (2 * N - 1) * (4 * (satSums A).card)) :=
           Nat.mul_le_mul_left 4 (Nat.mul_le_mul_left _ hdiff_sq)
-      _ = 16 * N * (N - 1) * (2 * N - 1) * (satSums A).card := by ring
-  omega
+      _ = 2 * (8 * N * (N - 1) * (2 * N - 1) * (satSums A).card) := by ring
+  exact Nat.le_of_mul_le_mul_left h6 (by decide)
 
 /-- **Theorem 13 (Crude Corollary):**
     `(ePairNum A N - N * (N - 1))^2 ≤ 16 * N^3 * |S_2(A)|`,
