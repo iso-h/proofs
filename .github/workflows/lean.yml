@@ -43,3 +43,6 @@ jobs:
 
       - name: Verify Erdos158Extensions.lean
         run: lake env lean Erdos158Extensions.lean
+        
+      - name: Verify Erdos158BandsAndL4.lean
+        run: lake env lean Erdos158BandsAndL4.lean
