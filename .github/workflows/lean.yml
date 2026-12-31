@@ -29,38 +29,44 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Cache elan and Lake build artifacts
-        id: lean-cache
+      - name: Cache elan toolchain
+        id: elan-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain') }}
+
+      - name: Cache Mathlib and Lake build artifacts
+        id: mathlib-cache
         uses: actions/cache@v4
         with:
           path: |
-            ~/.elan
+            ~/.cache/mathlib
             erdos-158/.lake
-          key: lean-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain', 'erdos-158/lakefile.toml', 'erdos-158/lake-manifest.json') }}
+          key: mathlib-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain') }}
           restore-keys: |
-            lean-${{ runner.os }}-
+            mathlib-${{ runner.os }}-
 
       - name: Install elan and pinned Lean toolchain
         run: |
-          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+          if [ "${{ steps.elan-cache.outputs.cache-hit }}" != "true" ] || [ ! -x "$HOME/.elan/bin/elan" ]; then
             curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          fi
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          if [ "${{ steps.lean-cache.outputs.cache-hit }}" != "true" ]; then
             "$HOME/.elan/bin/elan" toolchain install "$(tr -d '[:space:]' < lean-toolchain)"
           fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Fetch Mathlib precompiled cache
-        if: steps.lean-cache.outputs.cache-hit != 'true'
-        run: lake exe cache get
+      - name: Fetch Mathlib precompiled cache (only if missing)
+        run: |
+          if [ ! -d ".lake/packages/mathlib/.lake/build" ]; then
+            echo "Mathlib build directory missing; running lake exe cache get..."
+            lake exe cache get
+          else
+            echo "Mathlib build directory present from cache; skipping lake exe cache get."
+          fi
 
-      - name: Verify Erdos158Fibers.lean
-        run: lake env lean Erdos158Fibers.lean
-
-      - name: Verify Erdos158Extensions.lean
-        run: lake env lean Erdos158Extensions.lean
-
-      - name: Verify Erdos158BandsAndL4.lean
-        run: lake env lean Erdos158BandsAndL4.lean
-      - name: Verify Erdos158Duality.lean
-        run: lake env lean Erdos158Duality.lean
+      - name: Verify all Erdos158 Lean files
+        run: |
+          for f in Erdos158*.lean; do
+            echo "=== Verifying $f ==="
+            time lake env lean "$f"
+          done
