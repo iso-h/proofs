@@ -312,12 +312,14 @@ theorem rect_pairs_le_four_mul_satSums (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0
           have hset : ({p₁ t₁, p₂ t₁} : Finset (ℕ × ℕ)) = {p₁ t₂, p₂ t₂} := by
             rw [heq₁, ht₁.2, ← ht₂.2, heq₂]
           have hp1_eq : p₁ t₁ = p₁ t₂ := (pair_set_eq_of_lt hlt₁ hlt₂ hset).1
-          have ha1_eq : t₁.2.1 = t₂.2.1 := congrArg Prod.fst hp1_eq
+          have ha1_eq : t₁.2.1 = t₂.2.1 := by
+            simpa [p₁] using congrArg Prod.fst hp1_eq
+          have ha2_eq' : t₁.2.2 = t₂.2.2 := ha2_eq
           have hd_eq : t₁.1 = t₂.1 := by
             have hf12 : f t₁ = f t₂ := ht₁.2.trans ht₂.2.symm
             simp only [f] at hf12
             omega
-          exact Prod.ext hd_eq (Prod.ext ha1_eq ha2_eq)
+          exact Prod.ext hd_eq (Prod.ext ha1_eq ha2_eq')
       have htarget_le : target.card ≤ 2 := by
         calc target.card ≤ ({(p₂ t₀).2} : Finset ℕ).card + 1 := Finset.card_insert_le _ _
           _ = 2 := by simp
