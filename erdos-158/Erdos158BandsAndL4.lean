@@ -164,7 +164,7 @@ theorem fourier_L4_fiber_identity (A D : Finset ℕ)
       simp only [Qeq, Q, mem_filter, mem_product, mem_image]
       constructor
       · rintro ⟨⟨⟨⟨ha, hb⟩, ⟨_, _⟩⟩, heq⟩, hca⟩
-        exact ⟨(a, b), ⟨ha, hb⟩, Prod.ext rfl (Prod.ext hca.symm (by omega))⟩
+        exact ⟨(a, b), ⟨ha, hb⟩, by dsimp only at heq hca ⊢; exact Prod.ext rfl (Prod.ext hca.symm (by omega))⟩
       · rintro ⟨⟨a', b'⟩, ⟨ha', hb'⟩, h⟩
         simp only [Prod.mk.injEq] at h
         rcases h with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
@@ -629,10 +629,12 @@ theorem sidon_additiveEnergy (S : Finset ℕ) (hS : IsSidon S) :
     constructor
     · rintro ⟨⟨⟨x, y⟩, ⟨hx, _⟩, h1⟩, ⟨⟨x', y'⟩, _, h2⟩⟩
       simp only [Prod.mk.injEq] at h1 h2
-      rcases h1 with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
-      rcases h2 with ⟨⟨hax, hby⟩, ⟨hay, hbx⟩⟩
+      rcases h1 with ⟨⟨hxa, hyb⟩, ⟨hxc, hyd⟩⟩
+      rcases h2 with ⟨⟨hax', hby'⟩, ⟨hay', hbx'⟩⟩
       have hab : b = a := by omega
-      exact ⟨a, hx, by simp [hab]⟩
+      refine ⟨a, hxa ▸ hx, ?_⟩
+      simp only [Prod.mk.injEq]
+      exact ⟨⟨rfl, hab.symm⟩, ⟨hxc.symm.trans hxa, hyd.symm.trans (hyb.trans hab)⟩⟩
     · rintro ⟨x, hx, h⟩
       simp only [Prod.mk.injEq] at h
       rcases h with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
