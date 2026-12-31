@@ -533,10 +533,10 @@ theorem theorem12b_shared_diff_cap (A₁ A₂ D : Finset ℕ)
 
 /-- **3-Fiber Overlap Identity:**
 for any finite set `A : Finset ℕ` and any finite difference set `D : Finset ℕ` containing
-all positive differences of `A` (with `0 ∉ D`),
-`∑ p ∈ D.powersetCard 2, (p.inf id |> fun d₁ => (fiber A d₁ ∩ fiber A (p.sup id)).card.choose 2)
-  = ∑ Δ ∈ D, (fiber A Δ).card.choose 3`.
-Equivalently, indexing `p` by ordered pairs `(d₁, d₂)` with `d₁ < d₂`. -/
+all positive differences of `A` (with `0 ∉ D`), indexing unordered pairs of differences
+by ordered pairs `p = (d₁, d₂) ∈ (D ×ˢ D).filter (fun p => p.1 < p.2)`:
+`∑ p ∈ (D ×ˢ D).filter (fun p => p.1 < p.2), (fiber A p.1 ∩ fiber A p.2).card.choose 2
+  = ∑ Δ ∈ D, (fiber A Δ).card.choose 3`. -/
 theorem three_fiber_overlap_identity (A D : Finset ℕ)
     (hD : ∀ a ∈ A, ∀ b ∈ A, a < b → b - a ∈ D) (h0 : 0 ∉ D) :
     ∑ p ∈ (D ×ˢ D).filter (fun p => p.1 < p.2),
@@ -616,6 +616,7 @@ theorem three_fiber_overlap_identity (A D : Finset ℕ)
       refine Finset.card_bij (fun t _ => {t.1.1, t.1.2, t.2}) ?_ ?_ ?_
       · rintro ⟨⟨x, y⟩, z⟩ ht
         simp only [mem_filter, mem_product] at ht
+        have hlt : x < y ∧ y < z := ht.2
         refine Finset.mem_powersetCard.mpr ⟨?_, ?_⟩
         · intro u hu; simp only [mem_insert, mem_singleton] at hu
           rcases hu with rfl | rfl | rfl <;> tauto
@@ -624,6 +625,8 @@ theorem three_fiber_overlap_identity (A D : Finset ℕ)
           · simp only [mem_insert, mem_singleton, not_or]; omega
       · rintro ⟨⟨x₁, y₁⟩, z₁⟩ h1 ⟨⟨x₂, y₂⟩, z₂⟩ h2 heq
         simp only [mem_filter, mem_product] at h1 h2
+        have hlt1 : x₁ < y₁ ∧ y₁ < z₁ := h1.2
+        have hlt2 : x₂ < y₂ ∧ y₂ < z₂ := h2.2
         have hx1 : x₁ ∈ ({x₂, y₂, z₂} : Finset ℕ) := heq ▸ by simp
         have hy1 : y₁ ∈ ({x₂, y₂, z₂} : Finset ℕ) := heq ▸ by simp
         have hz1 : z₁ ∈ ({x₂, y₂, z₂} : Finset ℕ) := heq ▸ by simp

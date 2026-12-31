@@ -35,9 +35,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Cache elan toolchain
+      - name: Restore elan toolchain cache
         id: cache-elan
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.elan
           key: elan-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain') }}
@@ -51,18 +51,18 @@ jobs:
       - name: Add elan to PATH
         run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Cache Mathlib oleans
+      - name: Restore Mathlib cache
         id: cache-mathlib
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/mathlib
           key: mathlib-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain', 'erdos-158/lakefile.toml', 'erdos-158/lake-manifest.json') }}
           restore-keys: |
             mathlib-${{ runner.os }}-
 
-      - name: Cache Lake build directory (.lake)
+      - name: Restore Lake build directory (.lake)
         id: cache-lake
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: erdos-158/.lake
           key: lake-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain', 'erdos-158/lakefile.toml', 'erdos-158/lake-manifest.json', 'erdos-158/**/*.lean') }}
@@ -84,3 +84,24 @@ jobs:
           done
           echo "Discovered modules: ${modules[*]}"
           lake build "${modules[@]}"
+
+      - name: Save elan toolchain cache
+        if: always() && steps.cache-elan.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.elan
+          key: ${{ steps.cache-elan.outputs.cache-primary-key }}
+
+      - name: Save Mathlib cache
+        if: always() && steps.cache-mathlib.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/mathlib
+          key: ${{ steps.cache-mathlib.outputs.cache-primary-key }}
+
+      - name: Save Lake build directory (.lake)
+        if: success() && steps.cache-lake.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: erdos-158/.lake
+          key: ${{ steps.cache-lake.outputs.cache-primary-key }}
