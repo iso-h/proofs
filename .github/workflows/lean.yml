@@ -62,3 +62,5 @@ jobs:
 
       - name: Verify Erdos158BandsAndL4.lean
         run: lake env lean Erdos158BandsAndL4.lean
+      - name: Verify Erdos158Duality.lean
+        run: lake env lean Erdos158Duality.lean
