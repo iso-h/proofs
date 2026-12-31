@@ -222,3 +222,46 @@ In particular, any shared spike $d \in (H_1 - H_1) \cap (H_2 - H_2)$ forces $t_1
 - Unshifted union $A_1 \cup A_2$: `max r = 7`, `991` sums with `r >= 3`, `sum(r1*r2) = 1935`.
 - Disjoint-half union ($A_1 \subseteq [0, X/2]$, $A_2 \subseteq [X/2, X]$): `max r = 6`, `263–277` sums with `r >= 3` across all shifts `0..11`.
 - Greedy repair keeping all of $A_1$: only `13/45` (`28.9%`) of $A_2$ survives, though $A_1$'s small differences still elevate $E_{\mathrm{pair}}(42)/42 = 3.943$ (vs. `4.065` for $A_2$ alone).
+
+## Piece B Obstructions, Empirical Attractor Audit & New Deterministic Lemmas
+
+### 1. Piece B Calibration & The Diffuse $mB + H$ Obstruction
+- **Piece B is unconditionally forced by density:** Any $B_2[2]$ set with $A(n) \ge c\sqrt{n}$ satisfies $M_1 := \sum_{d=1}^{N-1} r_{A_{N^2}}(d) \ge \left(\frac{c^2}{8} - o(1)\right) N \log N$ (partitioning $[1, N^2]$ into length-$N$ blocks). By Cauchy–Schwarz and `rect_pairs_le_four_mul_satSums`,
+  $$4\,|S_2^{(<N)}(A_{N^2})| \ge \sum_{d=1}^{N-1} r_{A_{N^2}}(d)\bigl(r_{A_{N^2}}(d) - 1\bigr) \ge \left(\frac{c^4}{64} - o(1)\right) N (\log N)^2.$$
+- **Single-scale Diffuse Piece B obstruction (`mB + H` witness):** Take $h = \lfloor N/\log N \rfloor$, $b = \lfloor \log N \rfloor$, $m = 2h^2 + 1 \asymp N^2/(\log N)^2$, and finite Sidon sets $H \subset [0, h^2)$, $B \subset [0, b^2)$ of sizes $h, b$. By `product_multi_spike_is_b22`, $A = mB + H \subset [0, 2N^2]$ is a valid $B_2[2]$ set satisfying:
+  - $|A| = bh \asymp N$ and $A(n) \ge c\sqrt{n}$ for all $n \in [m, N^2]$,
+  - **no heavy spikes:** $\max_{1 \le d < N} r_A(d) = |B| = \log N$,
+  - $M_1 \ge \frac{1}{2} N \log N$ and $|S_2^{(<N)}(A)| \ge \frac{1}{8} N (\log N)^2$.
+
+  **Consequence:** No single-scale argument on the short-difference fibers $\{S_d(A_{N^2}) : d < N\}$ (including multi-fiber generalizations of `one_deletion_sidon_fiber` or cherry-concentration bounds on $D_{\text{heavy}}$) can close Diffuse Piece B. The witness fails infinitely *only* because its prefix $A \cap [0, m) = H$ is Sidon; any proof of Piece B must couple two scales separated by $(\log N)^2$, using forced non-Sidon rectangles in $A_m$ to obstruct short-difference fibers in $A_{N^2}$.
+
+---
+
+### 2. Empirical Audit: The $X^{2/5}(\ln X)^{1/5}$ Greedy Attractor (`X <= 65536`)
+Across greedy, shadow-minimizing, modular, digit, and dual-Sidon constructions, no pseudorandom or locally shielded family escapes the $B_2[2]$ blocking-balance attractor $A(X) \asymp X^{2/5}(\ln X)^{1/5}$ (where $S_2 - A$ blocking multiplicity $\bar{\mu} \asymp c^5\sqrt{X}$ balances $\ln X$):
+
+| Family (`X = 65536`, except SA/shadow) | `|A|` | `A/sqrt(X)` | `A / (X^.4 ln^.2 X)` | `S2<N / (N ln^2 N)` | Regime |
+|---|---:|---:|---:|---:|---|
+| Standard Greedy $B_2[2]$ | 279 | 1.0898 | **2.042** (flat) | 0.1071 (falling) | Piece A |
+| Open-Slot-Conserving / Min-Shadow (`X=16384`) | 157 / 154 | 1.2266 / 1.2031 | ~2.03 (flat) | 0.1261 / 0.1118 (falling) | Piece A |
+| Modular-Shielded Greedy ($x \bmod 4 \in \{0,1\}$) | 232 | 0.9062 | **1.698** (flat) | 0.0669 (falling) | Piece A |
+| Base-3 Cantor-Digit Greedy ($\{0,1\}_3$) | 87 | 0.3398 | 0.637 (falling) | 0.1512 (falling) | Piece A |
+| Epoch-ET Twin-Spike ($2S \cup (2S+1)$) | 148 | 0.5781 | 1.083 (falling) | **0.3556** (sustained) | Heavy-Spike Piece B (killed by Thm 2) |
+| Pruned Dual-Sidon ($S_1 \cup S_2$) | 156 | 0.6094 | 1.142 (falling) | 0.0171 (falling) | Piece A |
+
+- **Simulated annealing (`X = 256`):** Lifting $\min_{16 \le n \le 256} A(n)/\sqrt{n}$ from `1.5152` to `1.5492` flattened $\max r(d)$ (`5` $\to$ `4`) and halved forward blocking (`36.3%` $\to$ `18.4%`) with zero modular shielding (`shield_x = 1.020`).
+- **Status of Diffuse Piece B:** Zero known infinite constructions enter Diffuse Piece B.
+
+---
+
+### 3. New Deterministic Lemmas (Verified in `Erdos158Locks.lean` — 8/8 Green; Localized `shortSatSums` Verified in `Erdos158Thm13.lean`)
+
+1. **Exact Cherry-Reflection Lemma:** For any $B_2[2]$ set $A$ and pair $p = (d_1, d_2)$ with $0 < d_1 < d_2$, let
+   $$X(p) = \{a \in A : a + d_1, a + d_2 \in A\}, \qquad Y(p) = \{b \in A : b + (d_2 - d_1), b + d_2 \in A\}.$$
+   If $X(p) \neq \emptyset$ and $Y(p) \neq \emptyset$, then $Y(p) - X(p) \subseteq \{0, d_1, d_1 - d_2\}$, hence:
+   - $|X(p)| + |Y(p)| \le 4$;
+   - $\min(|X(p)|, |Y(p)|) \le 1$ whenever $d_2 \neq 2d_1$.
+2. **Cross-Band Zero-Tolerance Lock:** For $A_0 = A \cap [0, N)$ and its distinct out-cherry shapes $\mathcal{P}_0 = \{p : X_0(p) \neq \emptyset\}$, every $p \in \mathcal{P}_0$ satisfies $Y(p) \cap [N, \infty) = \emptyset$, and unconditionally $|\mathcal{P}_0| \ge \left(\frac{1}{18} - o(1)\right)|A_0|^3$. *(Note: $|\mathcal{P}_0| / \binom{N-1}{2} \asymp c^3/\sqrt{N} \to 0$, so cherry-shape counting alone does not constrain later bands unless $A_0$'s self-reflected rectangles are coupled to repeated translates.)*
+3. **2-Fiber Box Uniqueness:** For any $B_2[2]$ set $A$ and $0 < d < k$, the iterated fiber $S_k(S_d(A)) = \{a \in A : a, a+d, a+k, a+d+k \in A\}$ satisfies
+   $$|S_k(S_d(A))| \le 1.$$
+   *(Two distinct boxes $a_1 < a_2$ produce at least 3 distinct unordered representations of $a_1 + a_2 + d + k$.)*
