@@ -68,7 +68,7 @@ lemma two_mul_choose_two (k : ℕ) : 2 * k.choose 2 = k * (k - 1) := by
   | succ m =>
     have hc' : (m + 1).choose 2 = (m + 1) * m / 2 := by simpa using hc
     have heven : 2 ∣ (m + 1) * m := (Nat.even_mul_pred_self (m + 1)).two_dvd
-    rw [hc', Nat.mul_div_cancel' heven]
+    rw [hc', Nat.mul_div_cancel' heven, Nat.add_sub_cancel]
 
 lemma fiber_card_eq_diffCount (A : Finset ℕ) (d : ℕ) :
     (fiber A d).card = diffCount A d := by
@@ -121,7 +121,7 @@ lemma card_crossDiff_ordered_pairs_eq_shared (A₁ A₂ D : Finset ℕ)
       have := Prod.mk.inj hmk
       have e1 := Prod.mk.inj this.1
       have e2 := Prod.mk.inj this.2
-      subst e1.1 e1.2 e2.1 e2.2
+      rcases e1 with ⟨rfl, rfl⟩; rcases e2 with ⟨rfl, rfl⟩
       exact ⟨⟨⟨hx₁, hx₂⟩, ⟨hx₁', hx₂'⟩⟩, by omega, by omega⟩
   rw [hpart, Finset.card_biUnion]
   · refine Finset.sum_congr rfl fun d' _ => ?_
@@ -133,6 +133,7 @@ lemma card_crossDiff_ordered_pairs_eq_shared (A₁ A₂ D : Finset ℕ)
       have h2 := Prod.mk.inj hp.2
       exact Prod.ext (Prod.ext h1.1 h2.1) (Prod.ext h1.2 h2.2)
   · intro d₁ _ d₂ _ hne
+    dsimp only [Function.onFun]
     rw [Finset.disjoint_left]
     rintro ⟨⟨a₁, a₂⟩, ⟨a₁', a₂'⟩⟩ h1 h2
     simp only [mem_image, mem_filter, mem_product, Prod.exists] at h1 h2
@@ -187,6 +188,7 @@ theorem theorem12_crossDiff_eq_shared (A₁ A₂ D : Finset ℕ)
         | zero => simp
         | succ k => simp [sq]; ring
       · intro d₁ _ d₂ _ hne
+        dsimp only [Function.onFun]
         rw [Finset.disjoint_left]
         rintro ⟨⟨a₁, a₂⟩, _⟩ h1 h2
         simp only [mem_offDiag, mem_filter] at h1 h2
@@ -261,7 +263,7 @@ lemma card_crossSum_ordered_pairs_eq_shared (A₁ A₂ D : Finset ℕ)
       have hp := Prod.mk.inj hmk
       have e1 := Prod.mk.inj hp.1
       have e2 := Prod.mk.inj hp.2
-      subst e1.1 e1.2 e2.1 e2.2
+      rcases e1 with ⟨rfl, rfl⟩; rcases e2 with ⟨rfl, rfl⟩
       exact ⟨⟨⟨hx₁, hx₂⟩, ⟨hx₁', hx₂'⟩⟩, by omega, by omega⟩
   rw [hpart, Finset.card_biUnion]
   · refine Finset.sum_congr rfl fun d' _ => ?_
@@ -273,6 +275,7 @@ lemma card_crossSum_ordered_pairs_eq_shared (A₁ A₂ D : Finset ℕ)
       have h2 := Prod.mk.inj hp.2
       exact Prod.ext (Prod.ext h1.1 h2.1) (Prod.ext h2.2 h1.2)
   · intro d₁ _ d₂ _ hne
+    dsimp only [Function.onFun]
     rw [Finset.disjoint_left]
     rintro ⟨⟨a₁, a₂⟩, ⟨a₁', a₂'⟩⟩ h1 h2
     simp only [mem_image, mem_filter, mem_product, Prod.exists] at h1 h2
@@ -324,6 +327,7 @@ theorem theorem12_crossSum_eq_shared (A₁ A₂ D : Finset ℕ)
         | zero => simp
         | succ k => simp [sq]; ring
       · intro n₁ _ n₂ _ hne
+        dsimp only [Function.onFun]
         rw [Finset.disjoint_left]
         rintro ⟨⟨a₁, a₂⟩, _⟩ h1 h2
         simp only [mem_offDiag, mem_filter] at h1 h2
@@ -503,7 +507,7 @@ theorem theorem12a_complementary_sidon_isB22 (A₁ A₂ : Finset ℕ)
   have hno_both : ∀ n, sumCount A₁ n = 0 ∨ sumCount A₂ n = 0 := by
     intro n
     by_contra h
-    push_neg at h
+    push Not at h
     obtain ⟨⟨a₁, b₁⟩, h1⟩ := Finset.card_pos.mp (Nat.pos_of_ne_zero h.1)
     obtain ⟨⟨a₂, b₂⟩, h2⟩ := Finset.card_pos.mp (Nat.pos_of_ne_zero h.2)
     simp only [mem_filter, mem_product] at h1 h2
@@ -610,14 +614,16 @@ theorem three_fiber_overlap_identity (A D : Finset ℕ)
         simp only [mem_filter, mem_product] at hq
         exact Finset.mem_powersetCard.mpr ⟨by
           intro x hx; simp only [mem_insert, mem_singleton] at hx
-          rcases hx with rfl | rfl <;> assumption,
+          rcases hx with rfl | rfl
+          · exact hq.1.1
+          · exact hq.1.2,
           Finset.card_pair (ne_of_lt hq.2)⟩
       · rintro ⟨a₁, b₁⟩ h1 ⟨a₂, b₂⟩ h2 heq
         simp only [mem_filter, mem_product] at h1 h2
         have ha : a₁ ∈ ({a₂, b₂} : Finset ℕ) := heq ▸ by simp
         have hb : b₁ ∈ ({a₂, b₂} : Finset ℕ) := heq ▸ by simp
         simp only [mem_insert, mem_singleton] at ha hb
-        rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> omega
+        rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> first | rfl | omega
       · intro s hs
         obtain ⟨hsS, hsc⟩ := Finset.mem_powersetCard.mp hs
         obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hsc
@@ -626,6 +632,7 @@ theorem three_fiber_overlap_identity (A D : Finset ℕ)
         · exact ⟨(b, a), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hsS (by simp), hsS (by simp)⟩, hgt⟩,
             Finset.pair_comm b a⟩
     · intro p₁ _ p₂ _ hne
+      dsimp only [Function.onFun]
       rw [Finset.disjoint_left]
       rintro ⟨p, q⟩ h1 h2
       simp only [mem_image] at h1 h2
@@ -639,7 +646,6 @@ theorem three_fiber_overlap_identity (A D : Finset ℕ)
       rw [Finset.card_image_of_injective _ (fun t₁ t₂ h => (Prod.mk.inj h).2)]
       set S := fiber A Δ
       symm
-      rw [← Finset.card_powersetCard 3 S]
       refine Finset.card_bij (fun t _ => {t.1.1, t.1.2, t.2}) ?_ ?_ ?_
       · rintro ⟨⟨x, y⟩, z⟩ ht
         simp only [mem_filter, mem_product] at ht
@@ -675,6 +681,7 @@ theorem three_fiber_overlap_identity (A D : Finset ℕ)
         · exact ⟨((b, c), a), by simp [ha, hb, hc, h2, h3], by ext; simp; tauto⟩
         · exact ⟨((c, b), a), by simp [ha, hb, hc, h1, h3], by ext; simp; tauto⟩
     · intro Δ₁ _ Δ₂ _ hne
+      dsimp only [Function.onFun]
       rw [Finset.disjoint_left]
       rintro ⟨Δ, t⟩ h1 h2
       simp only [mem_image] at h1 h2
@@ -691,7 +698,7 @@ theorem three_fiber_overlap_identity (A D : Finset ℕ)
     have hp := Prod.mk.inj hm
     have ep := Prod.mk.inj hp.1
     have eq' := Prod.mk.inj hp.2
-    subst ep.1 ep.2 eq'.1 eq'.2
+    rcases ep with ⟨rfl, rfl⟩; rcases eq' with ⟨rfl, rfl⟩
     have hd1pos : 0 < d₁' := Nat.pos_of_ne_zero (fun hz => h0 (hz ▸ hd1))
     refine ⟨x' - x, hD x hxA x' hx'A hxlt, ((x, x + d₁'), x + d₂'), ?_, rfl⟩
     refine ⟨⟨⟨⟨⟨hxA, by convert hx'A using 2; omega⟩,
@@ -712,6 +719,9 @@ theorem three_fiber_overlap_identity (A D : Finset ℕ)
     have ht := Prod.mk.inj hp.2
     have hxy := Prod.mk.inj ht.1
     have hab : a = b := hxy.1
+    have h1 : a + d₁ = b + d₁' := hxy.2
+    have h2 : a + d₂ = b + d₂' := ht.2
+    have hΔ : a' - a = b' - b := hp.1
     have hd1eq : d₁ = d₁' := by omega
     have hd2eq : d₂ = d₂' := by omega
     have ha'b' : a' = b' := by omega
@@ -723,7 +733,7 @@ theorem three_fiber_overlap_identity (A D : Finset ℕ)
     have hp := Prod.mk.inj hm
     have ht := Prod.mk.inj hp.2
     have hxy' := Prod.mk.inj ht.1
-    subst hp.1 hxy'.1 hxy'.2 ht.2
+    cases hp.1; rcases hxy' with ⟨rfl, rfl⟩; cases ht.2
     have hΔpos : 0 < Δ' := Nat.pos_of_ne_zero (fun hz => h0 (hz ▸ hΔ'))
     refine ⟨((y' - x', z' - x'), (x', x' + Δ')), ?_, ?_⟩
     · refine ⟨(y' - x', z' - x'), ⟨⟨hD x' hxA y' hyA hxy, hD x' hxA z' hzA (by omega)⟩, by omega⟩,
