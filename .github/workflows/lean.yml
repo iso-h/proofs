@@ -28,6 +28,8 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      MATHLIB_CACHE_GET_URL: https://cache.mathlib.org/mathlib4
     defaults:
       run:
         working-directory: erdos-158
@@ -37,7 +39,7 @@ jobs:
 
       - name: Restore elan toolchain cache
         id: cache-elan
-        uses: actions/cache/restore@v4
+        uses: actions/cache@v4
         with:
           path: ~/.elan
           key: elan-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain') }}
@@ -51,28 +53,26 @@ jobs:
       - name: Add elan to PATH
         run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Restore Mathlib cache
-        id: cache-mathlib
-        uses: actions/cache/restore@v4
+      - name: Cache Mathlib & Lake packages (keyed only on lean-toolchain)
+        id: cache-packages
+        uses: actions/cache@v4
         with:
-          path: ~/.cache/mathlib
-          key: mathlib-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain', 'erdos-158/lakefile.toml', 'erdos-158/lake-manifest.json') }}
-          restore-keys: |
-            mathlib-${{ runner.os }}-
+          path: |
+            erdos-158/.lake/packages
+            erdos-158/lake-manifest.json
+          key: lake-pkgs-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain') }}
 
-      - name: Restore Lake build directory (.lake)
-        id: cache-lake
-        uses: actions/cache/restore@v4
-        with:
-          path: erdos-158/.lake
-          key: lake-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain', 'erdos-158/lakefile.toml', 'erdos-158/lake-manifest.json', 'erdos-158/**/*.lean') }}
-          restore-keys: |
-            lake-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain', 'erdos-158/lakefile.toml', 'erdos-158/lake-manifest.json') }}-
-            lake-${{ runner.os }}-
-
-      - name: Fetch Mathlib precompiled cache
-        if: steps.cache-lake.outputs.cache-hit != 'true'
+      - name: Fetch Mathlib precompiled cache (only on toolchain miss)
+        if: steps.cache-packages.outputs.cache-hit != 'true'
         run: lake exe cache get
+
+      - name: Cache local project build (.lake/build only, ~few MB)
+        uses: actions/cache@v4
+        with:
+          path: erdos-158/.lake/build
+          key: lake-build-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain', 'erdos-158/**/*.lean') }}
+          restore-keys: |
+            lake-build-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain') }}-
 
       - name: Build all Lean modules (auto-discovered)
         run: |
@@ -84,24 +84,3 @@ jobs:
           done
           echo "Discovered modules: ${modules[*]}"
           lake build "${modules[@]}"
-
-      - name: Save elan toolchain cache
-        if: always() && steps.cache-elan.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.elan
-          key: ${{ steps.cache-elan.outputs.cache-primary-key }}
-
-      - name: Save Mathlib cache
-        if: always() && steps.cache-mathlib.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.cache/mathlib
-          key: ${{ steps.cache-mathlib.outputs.cache-primary-key }}
-
-      - name: Save Lake build directory (.lake)
-        if: success() && steps.cache-lake.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: erdos-158/.lake
-          key: ${{ steps.cache-lake.outputs.cache-primary-key }}
