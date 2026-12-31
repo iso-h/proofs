@@ -363,7 +363,7 @@ theorem p4_free_bipartite_card_le {α β : Type*} [DecidableEq α] [DecidableEq 
       rcases Finset.one_lt_card.mp hp.2 with ⟨r₁, hr₁, r₂, hr₂, hrne⟩
       rw [Finset.mem_filter] at hr₁ hr₂
       have hqp : (q.1, p.2) ∈ E := by
-        have hqeq : (q.1, p.2) = q := Prod.ext rfl heq.symm
+        have hqeq : (q.1, p.2) = q := Prod.ext rfl heq
         rw [hqeq]; exact hq.1
       by_cases h1p : r₁ = p
       · have hr2_snd : r₂.2 ≠ p.2 := fun hsnd =>

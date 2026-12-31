@@ -1,3 +1,5 @@
+import Mathlib.Algebra.Group.Action.Defs
+import Mathlib.Algebra.Order.Chebyshev
 /-
 Copyright (c) 2026 Isaac (iso-h). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
