@@ -525,9 +525,7 @@ theorem twin_spike_diff_one_card (B : Finset ℤ) :
   rw [twin_spike_fiber_one, card_image_of_injective]
   intro a b h; omega
 
-end Erdos158Fibers
 
-namespace Erdos158Fibers
 
 /-!
 ## Theorem 3: Product Multi-Spike Obstruction
@@ -639,12 +637,9 @@ theorem product_multi_spike_is_b22 {m : ℤ} (hm : 1 ≤ m) {B H : Finset ℤ}
   rcases hq_cases with hq1 | hq1 | hq1 | hq1 <;>
   rcases hr_cases with hr1 | hr1 | hr1 | hr1 <;>
   first
-    | exact hpq (by ext <;> linarith [hp1, hp2, hq1.1, hq1.2])
-    | exact hpr (by ext <;> linarith [hp1, hp2, hr1.1, hr1.2])
-    | exact hqr (by ext <;> linarith [hq1.1, hq1.2, hr1.1, hr1.2])
-    | exact hpq (by ext <;> omega)
-    | exact hpr (by ext <;> omega)
-    | exact hqr (by ext <;> omega)
+    | exact hpq (by ext <;> linarith [hp1, hp2, hq1.1, hq1.2, hp'.2.1, hq'.2.1])
+    | exact hpr (by ext <;> linarith [hp1, hp2, hr1.1, hr1.2, hp'.2.1, hr'.2.1])
+    | exact hqr (by ext <;> linarith [hq1.1, hq1.2, hr1.1, hr1.2, hq'.2.1, hr'.2.1])
 
 /-- **Theorem 3(ii)**: For any `h₁, h₂ ∈ H`,
 `mB + h₁ ⊆ diffFiber (prodSet m B H) (h₂ - h₁)`. -/
@@ -724,7 +719,7 @@ theorem rect_pairs_two_mul_le_k_mul_succ {A : Finset ℤ} (hA : IsB22 A) :
           exact ⟨(a, a), by simp only [eqReps, allReps, mem_filter, mem_product]; exact ⟨⟨⟨ha, ha⟩, le_rfl⟩, rfl⟩, rfl⟩
       rw [← heq_card, ← card_union_of_disjoint hdisj, hunion]
     rw [card_product] at hswap
-    omega
+    nlinarith [hswap, hdiag]
   have hsum_le : 2 * ((U2Sums A).card + (D2Sums A).card) ≤ allReps.card := by
     have hdisj : Disjoint (U2Sums A) (D2Sums A) := by
       rw [disjoint_left]; intro s hu hd
