@@ -106,37 +106,37 @@ lemma sum_diffCount_sq_eq_pos_quads (A D : Finset ℕ)
         (fun q => q.2.1 < q.1.1 ∧ q.1.1 + q.1.2 = q.2.1 + q.2.2)).card := by
   classical
   unfold diffCount
-  -- Better partition: pair (c, a) and (e, b) share difference d = a - c = b - e.
-  have hpart' :
-      ((A ×ˢ A) ×ˢ (A ×ˢ A)).filter
-          (fun q => q.2.1 < q.1.1 ∧ q.1.1 + q.1.2 = q.2.1 + q.2.2) =
-        ((D.biUnion (fun d =>
+  have hbij :
+      (((A ×ˢ A) ×ˢ (A ×ˢ A)).filter
+          (fun q => q.2.1 < q.1.1 ∧ q.1.1 + q.1.2 = q.2.1 + q.2.2)).card =
+        (D.biUnion (fun d =>
           ((A ×ˢ A).filter (fun p => p.2 = p.1 + d)) ×ˢ
-          ((A ×ˢ A).filter (fun p => p.2 = p.1 + d)))).image
-            (fun q => ((q.1.2, q.2.2), (q.1.1, q.2.1)))) := by
-    ext ⟨⟨a, b⟩, ⟨c, e⟩⟩
-    simp only [mem_filter, mem_product, mem_image, mem_biUnion, Prod.exists, Prod.mk.injEq]
-    constructor
-    · rintro ⟨⟨⟨ha, hb⟩, ⟨hc, he⟩⟩, hca, heq⟩
-      refine ⟨c, a, e, b, ⟨a - c, hD c hc a ha hca, ⟨⟨hc, ha⟩, by omega⟩, ⟨⟨he, hb⟩, by omega⟩⟩,
-        ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
-    · rintro ⟨c', a', e', b', ⟨d, hd, ⟨⟨hc, ha⟩, h1⟩, ⟨⟨he, hb⟩, h2⟩⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+          ((A ×ˢ A).filter (fun p => p.2 = p.1 + d)))).card := by
+    refine Finset.card_bij (fun q _ => ((q.2.1, q.1.1), (q.2.2, q.1.2))) ?_ ?_ ?_
+    · rintro ⟨⟨a, b⟩, ⟨c, e⟩⟩ hq
+      simp only [mem_filter, mem_product, mem_biUnion] at hq ⊢
+      rcases hq with ⟨⟨⟨ha, hb⟩, ⟨hc, he⟩⟩, hca, heq⟩
+      exact ⟨a - c, hD c hc a ha hca, ⟨⟨hc, ha⟩, by omega⟩, ⟨⟨he, hb⟩, by omega⟩⟩
+    · rintro ⟨⟨a₁, b₁⟩, ⟨c₁, e₁⟩⟩ _ ⟨⟨a₂, b₂⟩, ⟨c₂, e₂⟩⟩ _ h
+      simp only [Prod.mk.injEq] at h
+      rcases h with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+      rfl
+    · rintro ⟨⟨c, a⟩, ⟨e, b⟩⟩ hq
+      simp only [mem_biUnion, mem_product, mem_filter] at hq
+      rcases hq with ⟨d, hd, ⟨⟨hc, ha⟩, h1⟩, ⟨⟨he, hb⟩, h2⟩⟩
       have hdpos : 0 < d := Nat.pos_of_ne_zero (fun h => h0 (h ▸ hd))
+      refine ⟨((a, b), (c, e)), ?_, rfl⟩
+      simp only [mem_filter, mem_product]
       exact ⟨⟨⟨ha, hb⟩, ⟨hc, he⟩⟩, by omega, by omega⟩
-  rw [hpart', Finset.card_image_of_injective]
-  · rw [Finset.card_biUnion]
-    · refine Finset.sum_congr rfl fun d _ => ?_
-      rw [Finset.card_product, ← sq]
-    · intro d₁ _ d₂ _ hne
-      dsimp only [Function.onFun]
-      rw [Finset.disjoint_left]
-      rintro ⟨⟨a, b⟩, ⟨c, e⟩⟩ h1 h2
-      simp only [mem_product, mem_filter] at h1 h2
-      omega
-  · rintro ⟨⟨x1, y1⟩, ⟨x2, y2⟩⟩ ⟨⟨u1, v1⟩, ⟨u2, v2⟩⟩ h
-    simp only [Prod.mk.injEq] at h
-    rcases h with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
-    rfl
+  rw [hbij, Finset.card_biUnion]
+  · refine Finset.sum_congr rfl fun d _ => ?_
+    rw [Finset.card_product, ← sq]
+  · intro d₁ _ d₂ _ hne
+    dsimp only [Function.onFun]
+    rw [Finset.disjoint_left]
+    rintro ⟨⟨a, b⟩, ⟨c, e⟩⟩ h1 h2
+    simp only [mem_product, mem_filter] at h1 h2
+    omega
 
 /-- **Discrete Fourier `L^4`–Fiber Identity** (Parseval on `|f|^4` vs `|f|^2`):
 for every finite set `A ⊆ ℕ` and any finite set `D` containing all positive differences of `A`
@@ -164,8 +164,8 @@ theorem fourier_L4_fiber_identity (A D : Finset ℕ)
       simp only [Qeq, Q, mem_filter, mem_product, mem_image, Prod.mk.injEq]
       constructor
       · rintro ⟨⟨⟨⟨ha, hb⟩, ⟨_, _⟩⟩, heq⟩, hca⟩
-        exact ⟨(a, b), ⟨ha, hb⟩, ⟨rfl, rfl⟩, ⟨hca.symm, by omega⟩⟩
-      · rintro ⟨⟨a', b'⟩, ⟨ha', hb'⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+        exact ⟨(a, b), ⟨ha, hb⟩, ⟨rfl, rfl⟩, hca.symm, by omega⟩
+      · rintro ⟨⟨a', b'⟩, ⟨ha', hb'⟩, ⟨rfl, rfl⟩, rfl, rfl⟩
         exact ⟨⟨⟨⟨ha', hb'⟩, ⟨ha', hb'⟩⟩, rfl⟩, rfl⟩
     rw [this, Finset.card_image_of_injective _ (fun p₁ p₂ h => (Prod.mk.inj h).1),
       Finset.card_product, sq]
@@ -602,16 +602,19 @@ theorem sidon_additiveEnergy (S : Finset ℕ) (hS : IsSidon S) :
   set Q2 := (S ×ˢ S).image (fun p => (p, (p.2, p.1)))
   have hQ_eq : Q = Q1 ∪ Q2 := by
     ext ⟨⟨a, b⟩, ⟨c, d⟩⟩
-    simp only [Q, Q1, Q2, mem_filter, mem_product, mem_union, mem_image, Prod.mk.injEq]
+    simp only [Q, Q1, Q2, mem_filter, mem_product, mem_union, mem_image]
     constructor
     · rintro ⟨⟨⟨ha, hb⟩, ⟨hc, hd⟩⟩, heq⟩
       rcases hS a ha b hb c hc d hd heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact Or.inl ⟨(a, b), ⟨ha, hb⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
-      · exact Or.inr ⟨(a, b), ⟨ha, hb⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
-    · rintro (⟨⟨x, y⟩, ⟨hx, hy⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩ |
-              ⟨⟨x, y⟩, ⟨hx, hy⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩)
-      · exact ⟨⟨⟨hx, hy⟩, ⟨hx, hy⟩⟩, rfl⟩
-      · exact ⟨⟨⟨hx, hy⟩, ⟨hy, hx⟩⟩, add_comm x y⟩
+      · exact Or.inl ⟨(a, b), ⟨ha, hb⟩, rfl⟩
+      · exact Or.inr ⟨(a, b), ⟨ha, hb⟩, rfl⟩
+    · rintro (⟨⟨x, y⟩, ⟨hx, hy⟩, h⟩ | ⟨⟨x, y⟩, ⟨hx, hy⟩, h⟩)
+      · simp only [Prod.mk.injEq] at h
+        rcases h with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+        exact ⟨⟨⟨hx, hy⟩, ⟨hx, hy⟩⟩, rfl⟩
+      · simp only [Prod.mk.injEq] at h
+        rcases h with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+        exact ⟨⟨⟨hx, hy⟩, ⟨hy, hx⟩⟩, add_comm x y⟩
   have hQ1_card : Q1.card = S.card ^ 2 := by
     rw [Finset.card_image_of_injective _ (fun p₁ p₂ h => (Prod.mk.inj h).1),
       Finset.card_product, sq]
@@ -620,14 +623,19 @@ theorem sidon_additiveEnergy (S : Finset ℕ) (hS : IsSidon S) :
       Finset.card_product, sq]
   have hinter : Q1 ∩ Q2 = S.image (fun a => ((a, a), (a, a))) := by
     ext ⟨⟨a, b⟩, ⟨c, d⟩⟩
-    simp only [Q1, Q2, mem_inter, mem_image, mem_product, Prod.mk.injEq]
+    simp only [Q1, Q2, mem_inter, mem_image, mem_product]
     constructor
-    · rintro ⟨⟨⟨x, y⟩, ⟨hx, _⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩,
-              ⟨⟨x', y'⟩, _, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩⟩
-      exact ⟨x, hx, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
-    · rintro ⟨x, hx, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
-      exact ⟨⟨(x, x), ⟨hx, hx⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩,
-             ⟨(x, x), ⟨hx, hx⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩⟩
+    · rintro ⟨⟨⟨x, y⟩, ⟨hx, _⟩, h1⟩, ⟨⟨x', y'⟩, _, h2⟩⟩
+      simp only [Prod.mk.injEq] at h1 h2
+      rcases h1 with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+      rcases h2 with ⟨⟨hax, hby⟩, ⟨hay, hbx⟩⟩
+      have hba : y = x := by omega
+      subst hba
+      exact ⟨x, hx, rfl⟩
+    · rintro ⟨x, hx, h⟩
+      simp only [Prod.mk.injEq] at h
+      rcases h with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+      exact ⟨⟨(x, x), ⟨hx, hx⟩, rfl⟩, ⟨(x, x), ⟨hx, hx⟩, rfl⟩⟩
   have hinter_card : (Q1 ∩ Q2).card = S.card := by
     rw [hinter, Finset.card_image_of_injective S (fun a b h => by
       simp only [Prod.mk.injEq] at h; exact h.1.1)]
@@ -684,6 +692,7 @@ theorem prodSet_additiveEnergy_mul (m : ℕ) (B H : Finset ℕ)
     omega
   unfold additiveEnergy
   rw [← Finset.card_product]
+  symm
   refine Finset.card_bij
     (fun (q : ((ℕ × ℕ) × (ℕ × ℕ)) × ((ℕ × ℕ) × (ℕ × ℕ))) _ =>
       ((m * q.1.1.1 + q.2.1.1, m * q.1.1.2 + q.2.1.2),
