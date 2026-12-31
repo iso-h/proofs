@@ -61,6 +61,8 @@ jobs:
             erdos-158/.lake/packages
             erdos-158/lake-manifest.json
           key: lake-pkgs-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain') }}
+          restore-keys: |
+            lake-pkgs-${{ runner.os }}-
 
       - name: Fetch Mathlib precompiled cache (only on toolchain miss)
         if: steps.cache-packages.outputs.cache-hit != 'true'
