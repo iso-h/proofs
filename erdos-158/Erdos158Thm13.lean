@@ -212,8 +212,6 @@ private lemma pair_set_eq_of_lt {x₁ y₁ x₂ y₂ : ℕ × ℕ}
     omega
   · exact hy1'
 
-/-- Every positive-difference rectangle in a `B_2[2]` set maps into `S_2(A)` with
-    fiber size at most 2, yielding `∑_{d ∈ D} r(d)(r(d) - 1) ≤ 4 |S_2(A)|`. -/
 /-- Sums of `A` witnessed by a rectangle with difference in `D`. -/
 def rectSums (A D : Finset ℕ) : Finset ℕ :=
   D.biUnion fun d =>
@@ -408,10 +406,6 @@ theorem two_mul_shortSatSums_le_rect_pairs_short (A : Finset ℕ) (N : ℕ) :
 
 /-! ### Theorem 13: Exact Finite $S_2$-Energy Bridge -/
 
-/-- **Theorem 13 (Exact Cleared-Denominator Form):**
-    For any finite `B_2[2]` set `A ⊆ ℕ` and any window scale `N`,
-    `3 * (ePairNum A N - N * (N - 1))^2 ≤ 8 * N * (N - 1) * (2 * N - 1) * |S_2(A)|`.
-    Dividing by `3 * N^4` yields `E_pair(N)/N ≤ (N-1)/N + (4/√3) * √(|S_2(A)| / N)`. -/
 /-- **Theorem 13 (Localized Short-Difference Form):**
     `3 * (ePairNum A N - N * (N - 1))^2 ≤ 8 * N * (N - 1) * (2 * N - 1) * |S_2^{(<N)}(A)|`. -/
 theorem theorem13_short_s2_energy_bridge (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
