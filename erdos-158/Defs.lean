@@ -34,7 +34,6 @@ import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormCast
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Push

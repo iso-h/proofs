@@ -81,7 +81,7 @@ private lemma exists_lt_lt_of_three_le_card {S : Finset ℕ} (hS : 3 ≤ S.card)
     ∃ x₁ ∈ S, ∃ x₂ ∈ S, ∃ x₃ ∈ S, x₁ < x₂ ∧ x₂ < x₃ := by
   rcases exists_lt_of_two_le_card (by omega : 2 ≤ S.card) with ⟨a, ha, b, hb, hab⟩
   have hne : (S \ {a, b}).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     have hsub : S ⊆ {a, b} := Finset.sdiff_eq_empty_iff_subset.mp hemp
     have hle : S.card ≤ ({a, b} : Finset ℕ).card := Finset.card_le_card hsub
@@ -304,7 +304,7 @@ theorem theorem15_rect_subset_lock {A H : Finset ℕ} (hHA : H ⊆ A) :
             rw [rectVerts, Finset.mem_filter] at hx
             rcases hx with ⟨hxA, y, hyA, hsum⟩
             have hxyR : s(x, y) ∈ R := Finset.mem_filter.mpr ⟨mk_mem_sym2 hxA hyA, hsum⟩
-            have heq : s(x, y) = s(u, v) := Finset.card_le_one.mp hR1 hxyR hp₀
+            have heq : s(x, y) = s(u, v) := Finset.card_le_one.mp hR1 s(x, y) hxyR s(u, v) hp₀
             rw [Sym2.eq_iff] at heq
             simp only [Finset.mem_insert, Finset.mem_singleton]
             rcases heq with ⟨hxu, _⟩ | ⟨hxv, _⟩
@@ -342,33 +342,41 @@ theorem p4_free_bipartite_card_le {α β : Type*} [DecidableEq α] [DecidableEq 
   have h1 : E₁.card ≤ B.card := by
     refine Finset.card_le_card_of_injOn Prod.fst ?_ ?_
     · intro p hp
-      simp only [Finset.mem_coe] at hp ⊢
-      exact (Finset.mem_product.mp (hE (Finset.mem_filter.mp hp).1)).1
+      simp only [E₁, Finset.mem_coe, Finset.mem_filter] at hp
+      simp only [Finset.mem_coe]
+      exact (Finset.mem_product.mp (hE hp.1)).1
     · intro p hp q hq heq
-      simp only [Finset.mem_coe, Finset.mem_filter] at hp hq
+      simp only [E₁, Finset.mem_coe, Finset.mem_filter] at hp hq
       have hp' : p ∈ E.filter (fun r => r.1 = p.1) := Finset.mem_filter.mpr ⟨hp.1, rfl⟩
       have hq' : q ∈ E.filter (fun r => r.1 = p.1) := Finset.mem_filter.mpr ⟨hq.1, heq.symm⟩
-      exact Finset.card_le_one.mp hp.2 hp' hq'
+      exact Finset.card_le_one.mp hp.2 p hp' q hq'
   have h2 : E₂.card ≤ H.card := by
     refine Finset.card_le_card_of_injOn Prod.snd ?_ ?_
     · intro p hp
-      simp only [Finset.mem_coe] at hp ⊢
-      exact (Finset.mem_product.mp (hE (Finset.mem_filter.mp hp).1)).2
+      simp only [E₂, Finset.mem_coe, Finset.mem_filter] at hp
+      simp only [Finset.mem_coe]
+      exact (Finset.mem_product.mp (hE hp.1)).2
     · intro p hp q hq heq
-      simp only [Finset.mem_coe, Finset.mem_filter] at hp hq
+      simp only [E₂, Finset.mem_coe, Finset.mem_filter] at hp hq
       by_contra hne
       have hp1_ne : p.1 ≠ q.1 := fun h1eq => hne (Prod.ext h1eq heq)
       rcases Finset.one_lt_card.mp hp.2 with ⟨r₁, hr₁, r₂, hr₂, hrne⟩
       rw [Finset.mem_filter] at hr₁ hr₂
-      have hqp : (q.1, p.2) ∈ E := by rw [heq]; exact hq.1
+      have hqp : (q.1, p.2) ∈ E := by
+        have hqeq : (q.1, p.2) = q := Prod.ext rfl heq.symm
+        rw [hqeq]; exact hq.1
       by_cases h1p : r₁ = p
       · have hr2_snd : r₂.2 ≠ p.2 := fun hsnd =>
-          hrne (h1p.symm ▸ Prod.ext hr₂.2.symm hsnd.symm)
-        have hpr2 : (p.1, r₂.2) ∈ E := by rw [← hr₂.2]; exact hr₂.1
+          hrne (h1p.trans (Prod.ext hr₂.2.symm hsnd.symm))
+        have hpr2 : (p.1, r₂.2) ∈ E := by
+          have hr2eq : (p.1, r₂.2) = r₂ := Prod.ext hr₂.2.symm rfl
+          rw [hr2eq]; exact hr₂.1
         exact hP4 p.1 q.1 p.2 r₂.2 hp1_ne (Ne.symm hr2_snd) hp.1 hpr2 hqp
       · have hr1_snd : r₁.2 ≠ p.2 := fun hsnd =>
           h1p (Prod.ext hr₁.2 hsnd)
-        have hpr1 : (p.1, r₁.2) ∈ E := by rw [← hr₁.2]; exact hr₁.1
+        have hpr1 : (p.1, r₁.2) ∈ E := by
+          have hr1eq : (p.1, r₁.2) = r₁ := Prod.ext hr₁.2.symm rfl
+          rw [hr1eq]; exact hr₁.1
         exact hP4 p.1 q.1 p.2 r₁.2 hp1_ne (Ne.symm hr1_snd) hp.1 hpr1 hqp
   calc
     E.card ≤ (E₁ ∪ E₂).card := Finset.card_le_card hsub
