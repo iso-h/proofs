@@ -187,7 +187,7 @@ theorem theorem12_crossDiff_eq_shared (A₁ A₂ D : Finset ℕ)
         unfold crossDiffCount
         cases ((A₁ ×ˢ A₂).filter (fun p => p.2 = p.1 + d)).card with
         | zero => simp
-        | succ k => simp [sq]; ring
+        | succ k => simp; omega
       · intro d₁ _ d₂ _ hne
         dsimp only [Function.onFun]
         rw [Finset.disjoint_left]
@@ -326,7 +326,7 @@ theorem theorem12_crossSum_eq_shared (A₁ A₂ D : Finset ℕ)
         unfold crossSumCount
         cases ((A₁ ×ˢ A₂).filter (fun p => p.1 + p.2 = n)).card with
         | zero => simp
-        | succ k => simp [sq]; ring
+        | succ k => simp; omega
       · intro n₁ _ n₂ _ hne
         dsimp only [Function.onFun]
         rw [Finset.disjoint_left]
@@ -705,10 +705,10 @@ theorem three_fiber_overlap_identity (A D : Finset ℕ)
     have hd1pos : 0 < d₁' := Nat.pos_of_ne_zero (fun hz => h0 (hz ▸ hd1))
     refine ⟨x' - x, hD x hxA x' hx'A hxlt, ((x, x + d₁'), x + d₂'), ?_, rfl⟩
     dsimp only
-    refine ⟨⟨⟨⟨⟨hxA, by convert hx'A using 2; omega⟩,
-               ⟨hxd1, by convert hx'd1 using 2; omega⟩⟩,
-              ⟨hxd2, by convert hx'd2 using 2; omega⟩⟩,
-             by omega, by omega⟩, rfl⟩
+    refine ⟨⟨⟨⟨hxA, by convert hx'A using 2; omega⟩,
+              ⟨hxd1, by convert hx'd1 using 2; omega⟩⟩,
+             ⟨hxd2, by convert hx'd2 using 2; omega⟩⟩,
+            by omega, by omega⟩
   · rintro ⟨⟨d₁, d₂⟩, ⟨a, a'⟩⟩ hr₁ ⟨⟨d₁', d₂'⟩, ⟨b, b'⟩⟩ hr₂ heq
     simp only [L, mem_biUnion, mem_image, mem_filter, mem_product, mem_inter, fiber] at hr₁ hr₂
     obtain ⟨⟨_, _⟩, _, ⟨x, x'⟩, ⟨_, hxlt⟩, hm1⟩ := hr₁
@@ -739,9 +739,9 @@ theorem three_fiber_overlap_identity (A D : Finset ℕ)
     have hxy' := Prod.mk.inj ht.1
     cases hp.1; rcases hxy' with ⟨rfl, rfl⟩; cases ht.2
     have hΔpos : 0 < Δ := Nat.pos_of_ne_zero (fun hz => h0 (hz ▸ hΔ'))
-    refine ⟨((y - x, z - x), (x, x + Δ)), ?_, ?_⟩
-    · refine ⟨(y - x, z - x), ⟨⟨hD x hxA y hyA hxy, hD x hxA z hzA (by omega)⟩, by omega⟩,
-        (x, x + Δ), ?_, rfl⟩
+    refine ⟨((y' - x', z' - x'), (x', x' + Δ)), ?_, ?_⟩
+    · refine ⟨(y' - x', z' - x'), ⟨⟨hD x' hxA y' hyA hxy, hD x' hxA z' hzA (by omega)⟩, by omega⟩,
+        (x', x' + Δ), ?_, rfl⟩
       dsimp only
       refine ⟨⟨⟨⟨hxA, by convert hyA using 2; omega⟩, ⟨hxA, by convert hzA using 2; omega⟩⟩,
                ⟨⟨hxΔ, by convert hyΔ using 2; omega⟩, ⟨hxΔ, by convert hzΔ using 2; omega⟩⟩⟩,
