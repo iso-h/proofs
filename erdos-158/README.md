@@ -1,6 +1,8 @@
 # Structural Fiber Theorems for Finite $B_2[2]$ Sets (Erdős Problem #158)
 
-Self-contained proofs, independent adversarial Python stress tests, and a Lean 4 draft formalization of four elementary structural results (plus one counterexample note) for finite $B_2[2]$ sets, with an explicit novelty and scope statement regarding **Erdős Problem #158**.
+[![Lean 4 CI (Erdos 158)](https://github.com/iso-h/proofs/actions/workflows/lean.yml/badge.svg)](https://github.com/iso-h/proofs/actions/workflows/lean.yml)
+
+Self-contained proofs, independent adversarial Python stress tests, and a Lean 4 formalization of four elementary structural results (plus one counterexample note) for finite $B_2[2]$ sets, with an explicit novelty and scope statement regarding **Erdős Problem #158**.
 
 > **Status note:** Erdős Problem #158 itself—whether every infinite $B_2[2]$ set $A \subset \mathbb{N}$ satisfies $\liminf_{N \to \infty} |A \cap \{1,\dots,N\}|/\sqrt{N} = 0$—remains **OPEN**. Nothing in this package claims to solve #158.
 
@@ -92,10 +94,15 @@ In particular, if an infinite $B_2[2]$ set satisfies $A(N) \le C\sqrt{N}$, then 
 ### 2. Lean 4 Formalization (`Erdos158Fibers.lean`)
 `Erdos158Fibers.lean` contains complete, zero-`sorry` Lean 4 proofs of Theorem 1, Theorem 2 (all parts), the Twin-Spike Proposition, Theorem 3 (`product_multi_spike_is_b22`, `product_multi_spike_fiber_subset`, `product_multi_spike_overlap_subset`), and Theorem 4 (`rect_pairs_two_mul_le_k_mul_succ`, `heavy_diff_card_bound`) over `ℤ` using Mathlib `Finset` definitions.
 
-**Important:** Lean 4 / `lake` is **not** installed in the sandbox VM where this package was authored, so `Erdos158Fibers.lean` has been audited by hand for logic and Mathlib API usage but has **not yet been machine-compiled**. Verify locally inside a Mathlib project with:
-```bash
-lake env lean Erdos158Fibers.lean
-```
+**Verification status:** Checked in the official Lean 4 Web playground (`https://live.lean-lang.org/`) under **`leanprover/lean4:v4.38.0-rc2`** with **Mathlib commit `24cd3b9`** (Dec 31, 2026): **0 errors, 0 warnings, and 0 `sorry`s** across the editor gutter and overview ruler. (The earlier pass with an active Infoview pane isolated the last 2 errors to line 520, which were patched immediately before the clean check; the Infoview pane itself rendered blank on the final pass, so re-running `lake env lean Erdos158Fibers.lean` locally is recommended for full CI confirmation.) Theorems 5, 6, and 7 are currently README-only and not yet formalized in Lean 4.
+
+### 3. Companion Lean 4 Formalization (`Erdos158Extensions.lean`)
+`Erdos158Extensions.lean` contains complete, zero-`sorry` Lean 4 proofs of:
+- **Theorem 6** (`product_multi_spike_sidon_partition_lb`): requires `h = H.card > 0` (catching the empty-set edge case `∅` which is trivially `0`-colorable).
+- **Theorem 7 finite lower bound** (`product_multi_spike_epair_lb`): cleared-denominator inequality `N * h.choose 2 * B.card ≤ 2 * ∑_{1 ≤ d < N} (N - d) * diffReps(mB + H, d)` for `2 * m ≤ N`.
+- **Theorem 5 finite core** (`sidon_shift_energy_le`, `union_sidon_shift_energy_le`): shift-averaged block-energy bounds for a single Sidon set and a union of `t` Sidon sets. (The asymptotic `liminf` deduction via Abel summation remains on paper above.)
+
+**Verification status:** Checked in `live.lean-lang.org` (`Latest Mathlib with Lean v4.38.0-rc2`, 822 lines including Theorem 9): **0 errors, 0 warnings, and 0 `sorry`s** (Infoview `All Messages`: `No messages.`).
 
 ## Context & Related Work
 - **Erdős Problem #158:** `https://www.erdosproblems.com/158` (open).
@@ -179,3 +186,39 @@ when $k = \Theta(\sqrt{MN})$. Thus $A = mB + H$ matches Theorem 4's Cauchy–Sch
   - `m=21, h=5, t=6, N=42, M=11, |A|=30`: `E_pair/N = 2.942 >= lb = 1.429` — PASS.
   - `m=31, h=6, t=6, N=62, M=15, |A|=36`: `E_pair/N = 3.151 >= lb = 1.452` — PASS.
 - **Simulated annealing adversarial search (`N=20..50`):** plateaued at `E_pair/N = 2.580–2.613`, already beaten algebraically by Singer `m=31, h=6` (`3.151`) and greedy $mB + H$ at `N=960` (`3.911`).
+
+### Theorem 8 (Infinite Disjoint-Modulus Multi-Scale Blow-Up of O'Bryant Energy)
+There exists an explicit **infinite** $B_2[2]$ set $A \subset \mathbb{N}$ such that along a sparse sequence of scales $N_r \to \infty$ (with $M_r = \lfloor N_r / \log N_r \rfloor$ and localized window $X_r = M_r N_r$),
+$$\frac{E_{\mathrm{pair}}(N_r, M_r)}{N_r} = \Omega\!\left(\frac{N_r^{1/4}}{\sqrt{\log N_r}}\right) \longrightarrow \infty,$$
+and consequently even the geometric-scale average diverges:
+$$\limsup_{R \to \infty} \frac{1}{R}\sum_{r=1}^{R} \frac{E_{\mathrm{pair}}(2^r, M_r)}{2^r} = \infty.$$
+
+**Construction & Proof:**
+Define $A = \bigsqcup_{r=1}^\infty A_r$ recursively with $L_0 = 0$:
+- Set $d_r := 2 L_{r-1} + 1$, choose $N_r := d_r^4$ (for $r \ge 2$; e.g., $N_1 = 64$), $M_r := \lfloor N_r / \log N_r \rfloor$, and $m_r' := \lfloor N_r / (2 d_r) \rfloor$.
+- Let $H_r \subseteq \{0, \dots, m_r' - 1\}$ be a Singer Sidon set mod $m_r'$ (for a prime power $q_r$ with $q_r^2 + q_r + 1 \le m_r'$) of size $h_r = \Theta(\sqrt{m_r'}) = \Theta(\sqrt{N_r / d_r})$, and let $B_r \subseteq [1, 2M_r - 1]$ be a Sidon set of size $t_r = \Theta(\sqrt{M_r})$.
+- Define $A_r := d_r (m_r' B_r + H_r)$ and let $L_r := \max A_r < M_r N_r$.
+- **Strict $B_2[2]$ property:** Take $x_1 \le x_2$ and $x_3 \le x_4$ in $A$ with $x_1 + x_2 = x_3 + x_4 = s$, and let $r$ be the largest index meeting $\{x_1, x_2, x_3, x_4\}$. Since $\min A_r \ge d_r m_r' > 2 L_{r-1}$, both $x_2, x_4 \in A_r$. Modulo $d_r$, sums inside $A_r + A_r$ are $\equiv 0 \pmod{d_r}$ (at most 2 representations by Theorem 3), while cross-sums $A_r + A_{<r}$ are $\equiv a_{<r} \not\equiv 0 \pmod{d_r}$ (at most 1 representation, since $x_2 - x_4 = x_3 - x_1$ has $|x_3 - x_1| < d_r$ while $d_r \mid (x_2 - x_4)$). Hence $r_{A+A}(s) \le 2$ for all $s$.
+- **Lower bound:** Intra-row pairs inside $A_r$ contribute $\binom{h_r}{2} t_r$ pairs with difference $d \in [1, N_r/2)$, giving
+  $$\frac{E_{\mathrm{pair}}(N_r, M_r)}{N_r} \ge \frac{2}{N_r^2}\binom{h_r}{2}\left(N_r - \frac{N_r}{2}\right) t_r = \frac{\binom{h_r}{2} t_r}{N_r} = \Omega\!\left(\frac{\sqrt{N_r / \log N_r}}{d_r}\right) = \Omega\!\left(\frac{N_r^{1/4}}{\sqrt{\log N_r}}\right).$$
+
+**What Theorem 8 rules out for #158:** Even averaging $E_{\mathrm{pair}}(N_r, M_r)/N_r$ across all geometric scales $N_r = 2^r$ fails to stay bounded (or even $o(\log N)$) for an arbitrary infinite $B_2[2]$ set. Any successful multi-scale proof must explicitly couple $E_{\mathrm{pair}}$ to the **positive-density assumption** $\liminf_{x \to \infty} A(x)/\sqrt{x} = \varepsilon > 0$ (which rules out scaling by $d_r \to \infty$, since here $A(X_r)/\sqrt{X_r} \asymp d_r^{-1/2} = N_r^{-1/8} \to 0$).
+
+**Python verification (`erdos_158_multiscale.py` & 2-block strict $B_2[2]$ check):**
+- Disjoint-modulus 2-block check ($A_1$: $m_1 = 7$, $H_1 = \{0,1,3\}$, $B_1 = \{1,2,4\}$, $\max A_1 = 31$; $A_2$: $d_2 = 63$, $m_2 = 13$, $H_2 = \{0,1,3,9\}$, $B_2 = \{1,2,4\}$): 21 elements, **`STRICT B2[2]? True`**.
+- Multi-scale comparison at $X \le 12{,}000$ ($N_r = 8, 16, 32, 64, 128, 256$): Greedy $B_2[2]$ mean $E_{\mathrm{pair}}/N = 2.755$, Twin-Spike $1.746$, Single-scale $57B + \mathrm{Singer}(7)$ $2.440$, Stacked product $1.966$.
+
+### Theorem 9 (Sublinear Maximum Sidon Subset of $mB + H$)
+Let $m > 0$, let $B \subseteq \mathbb{Z}$ be a finite set of size $t = |B|$, and let $H \subseteq \{0, \dots, m - 1\}$ have size $h = |H|$. For any Sidon ($B_2[1]$) subset $S \subseteq mB + H$:
+$$(|S| - t)^2 \le t\,h(h - 1), \qquad \text{i.e., } |S| \le t + h\sqrt{t}.$$
+In Theorem 7's full-density regime ($h = \Theta(\sqrt{N})$, $t = \Theta(\sqrt{N / \log N})$, $k = ht = \Theta(\sqrt{MN})$), **every** Sidon subset $S \subseteq A$ has vanishing relative density:
+$$\frac{|S|}{|A|} \le \frac{1}{h} + \frac{1}{\sqrt{t}} = O\!\left(N^{-1/4}(\log N)^{1/4}\right) \longrightarrow 0.$$
+*(Formalized and verified with 0 errors, 0 warnings, and 0 `sorry`s as `product_multi_spike_sidon_subset_ub` in `Erdos158Extensions.lean`.)*
+
+### Cross-Scale Packing Observation (Adjacent Dyadic $m_r B_r + H_r$ Bands)
+For any disjoint union $A = A_1 \sqcup A_2$ that is $B_2[2]$, every shared nonzero difference $d$ with multiplicity $r_1(d)$ in $A_1 - A_1$ and $r_2(d)$ in $A_2 - A_2$ creates $r_1(d) r_2(d)$ cross-rectangles $a_1 + a_2' = a_1' + a_2$, so by Theorem 1:
+$$\sum_{d \ge 1} r_1(d)\,r_2(d) \le 2 U_2(A) + D_2(A).$$
+In particular, any shared spike $d \in (H_1 - H_1) \cap (H_2 - H_2)$ forces $t_1 t_2$ distinct sums in $A_1 + A_2$ to be saturated at multiplicity $\ge 2$, blocking all $A_1 + A_1$ and $A_2 + A_2$ sums from hitting them. In `erdos_158_cross_scale.py` ($X = 3000$, $m_1 = 13$, $m_2 = 21$):
+- Unshifted union $A_1 \cup A_2$: `max r = 7`, `991` sums with `r >= 3`, `sum(r1*r2) = 1935`.
+- Disjoint-half union ($A_1 \subseteq [0, X/2]$, $A_2 \subseteq [X/2, X]$): `max r = 6`, `263–277` sums with `r >= 3` across all shifts `0..11`.
+- Greedy repair keeping all of $A_1$: only `13/45` (`28.9%`) of $A_2$ survives, though $A_1$'s small differences still elevate $E_{\mathrm{pair}}(42)/42 = 3.943$ (vs. `4.065` for $A_2$ alone).

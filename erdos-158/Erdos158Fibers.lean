@@ -267,7 +267,7 @@ theorem rect_diff_identity {A : Finset ℤ} (hA : IsB22 A) :
     have hsum_eq : q.1.1 + q.2.2 = q.2.1 + q.1.2 := by omega
     have hp1 : (q.1.1, q.2.2) ∈ sumReps A (f q) := by
       simp only [sumReps, mem_filter, mem_product, f]
-      exact ⟨⟨hq.1.1.1, hq.1.2.2⟩, by omega, rfl⟩
+      exact ⟨⟨hq.1.1.1, hq.1.2.2⟩, by omega, trivial⟩
     have hp2 : (min q.2.1 q.1.2, max q.2.1 q.1.2) ∈ sumReps A (f q) := by
       simp only [sumReps, mem_filter, mem_product, f]
       refine ⟨⟨?_, ?_⟩, min_le_max, by omega⟩
@@ -287,7 +287,7 @@ theorem rect_diff_identity {A : Finset ℤ} (hA : IsB22 A) :
       exact mem_image.mpr ⟨(q.1.1, q.2.2), mem_product.mpr ⟨hq.1.1.1, hq.1.2.2⟩, rfl⟩
     by_cases hd : ∃ a ∈ A, 2 * a = f q
     · exact mem_union_right _ (mem_filter.mpr ⟨himg, hcard_eq, hd⟩)
-    · push_neg at hd
+    · push Not at hd
       exact mem_union_left _ (mem_filter.mpr ⟨himg, hcard_eq, hd⟩)
   have hdisj : Disjoint (U2Sums A) (D2Sums A) := by
     rw [disjoint_left]
@@ -302,7 +302,7 @@ theorem rect_diff_identity {A : Finset ℤ} (hA : IsB22 A) :
       _ = ∑ s ∈ U2Sums A ∪ D2Sums A, ((rectPairs A).filter fun q => f q = s).card := by
             rw [card_biUnion]
             intro s₁ _ s₂ _ hne
-            rw [disjoint_left]; intro q h1 h2
+            simp only [Function.onFun, disjoint_left]; intro q h1 h2
             simp only [mem_filter] at h1 h2
             exact hne (h1.2.symm.trans h2.2)
       _ = ∑ s ∈ U2Sums A, ((rectPairs A).filter fun q => f q = s).card +
@@ -349,15 +349,28 @@ theorem rect_diff_identity {A : Finset ℤ} (hA : IsB22 A) :
                     intro h; simp only [Prod.mk.injEq] at h; omega
                   rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
                   · exact absurd (h1.trans h2.symm) h1_ne_2
-                  · simp only [Prod.mk.injEq] at h1 h2
+                  · rcases Prod.mk.inj h1 with ⟨h1a, h1b⟩
+                    rcases Prod.mk.inj h2 with ⟨h2a, h2b⟩
                     rcases le_total q.2.1 q.1.2 with hle | hle
-                    · left; ext <;> simp [q₁] <;> omega
-                    · right; ext <;> simp [q₂] <;> omega
-                  · simp only [Prod.mk.injEq] at h1 h2; omega
+                    · left
+                      have hmin : min q.2.1 q.1.2 = q.2.1 := min_eq_left hle
+                      have hmax : max q.2.1 q.1.2 = q.1.2 := max_eq_right hle
+                      rw [hmin] at h2a; rw [hmax] at h2b
+                      exact Prod.ext (Prod.ext h1a h2b) (Prod.ext h2a h1b)
+                    · right
+                      have hmin : min q.2.1 q.1.2 = q.1.2 := min_eq_right hle
+                      have hmax : max q.2.1 q.1.2 = q.2.1 := max_eq_left hle
+                      rw [hmin] at h2a; rw [hmax] at h2b
+                      exact Prod.ext (Prod.ext h1a h2a) (Prod.ext h2b h1b)
+                  · rcases Prod.mk.inj h1 with ⟨h1a, _⟩
+                    rcases Prod.mk.inj h2 with ⟨h2a, _⟩
+                    have := min_le_right q.2.1 q.1.2
+                    have := min_le_left q.2.1 q.1.2
+                    omega
                   · exact absurd (h1.trans h2.symm) h1_ne_2
                 · rintro (rfl | rfl)
-                  · exact ⟨⟨⟨⟨hp₁.1.1, hp₂.1.2⟩, ⟨hp₂.1.1, hp₁.1.2⟩⟩, hlt, by omega, by omega⟩, by omega⟩
-                  · exact ⟨⟨⟨⟨hp₁.1.1, hp₂.1.1⟩, ⟨hp₂.1.2, hp₁.1.2⟩⟩, hlt, by omega, by omega⟩, by omega⟩
+                  · dsimp only [q₁]; exact ⟨⟨⟨⟨hp₁.1.1, hp₂.1.2⟩, ⟨hp₂.1.1, hp₁.1.2⟩⟩, hlt, by omega, by omega⟩, by omega⟩
+                  · dsimp only [q₂]; exact ⟨⟨⟨⟨hp₁.1.1, hp₂.1.1⟩, ⟨hp₂.1.2, hp₁.1.2⟩⟩, by omega, by omega, by omega⟩, by omega⟩
               rw [hfib, card_pair hq12]
             · apply sum_congr rfl
               intro s hs
@@ -371,8 +384,8 @@ theorem rect_diff_identity {A : Finset ℤ} (hA : IsB22 A) :
               simp only [mem_insert, mem_singleton] at hdiag
               wlog hp2_eq : p₂ = (a, a) generalizing p₁ p₂
               · rcases hdiag with h | h
-                · exact this p₂ p₁ hne.symm (by rw [heq_set]; ext; simp [or_comm]) (Or.inr h) h
-                · exact absurd h hp2_eq
+                · exact this p₂ p₁ hne.symm (by rw [heq_set]; ext; simp [or_comm]) (Or.inr h) h.symm
+                · exact absurd h.symm hp2_eq
               have hp₁ : p₁ ∈ sumReps A s := by rw [heq_set]; simp
               simp only [sumReps, mem_filter, mem_product] at hp₁
               have hlt : p₁.1 < a ∧ a < p₁.2 := by
@@ -399,11 +412,20 @@ theorem rect_diff_identity {A : Finset ℤ} (hA : IsB22 A) :
                     intro h; simp only [Prod.mk.injEq] at h; omega
                   rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
                   · exact absurd (h1.trans h2.symm) h1_ne_2
-                  · simp only [Prod.mk.injEq] at h1 h2; ext <;> simp [q₀] <;> omega
-                  · simp only [Prod.mk.injEq] at h1 h2; omega
+                  · rcases Prod.mk.inj h1 with ⟨h1a, h1b⟩
+                    rcases Prod.mk.inj h2 with ⟨h2a, h2b⟩
+                    have hmin_a : min q.2.1 q.1.2 = a := h2a
+                    have hmax_a : max q.2.1 q.1.2 = a := h2b
+                    have hq21 : q.2.1 = a := by omega
+                    have hq12 : q.1.2 = a := by omega
+                    exact Prod.ext (Prod.ext h1a hq12) (Prod.ext hq21 h1b)
+                  · rcases Prod.mk.inj h1 with ⟨h1a, _⟩
+                    rcases Prod.mk.inj h2 with ⟨h2a, _⟩
+                    have := min_le_left q.2.1 q.1.2
+                    omega
                   · exact absurd (h1.trans h2.symm) h1_ne_2
                 · rintro rfl
-                  exact ⟨⟨⟨⟨hp₁.1.1, ha⟩, ⟨ha, hp₁.1.2⟩⟩, hlt.1, by omega, by omega⟩, by omega⟩
+                  dsimp only [q₀]; exact ⟨⟨⟨⟨hp₁.1.1, ha⟩, ⟨ha, hp₁.1.2⟩⟩, hlt.1, by omega, by omega⟩, by omega⟩
               rw [hfib, card_singleton]
       _ = 2 * (U2Sums A).card + (D2Sums A).card := by
             simp [sum_const, mul_comm]
@@ -421,10 +443,10 @@ theorem twin_spike_is_b22 {B : Finset ℤ} (hB : IsSidon B) :
       b₁ ≤ b₂ → c₁ ≤ c₂ → b₁ + b₂ = c₁ + c₂ → (b₁, b₂) = (c₁, c₂) := by
     intro b₁ b₂ c₁ c₂ hb1 hb2 hc1 hc2 hle1 hle2 hsum
     have hp1 : (b₁, b₂) ∈ sumReps B (b₁ + b₂) := by
-      simp only [sumReps, mem_filter, mem_product]; exact ⟨⟨hb1, hb2⟩, hle1, rfl⟩
+      simp only [sumReps, mem_filter, mem_product]; exact ⟨⟨hb1, hb2⟩, hle1, trivial⟩
     have hp2 : (c₁, c₂) ∈ sumReps B (b₁ + b₂) := by
       simp only [sumReps, mem_filter, mem_product]; exact ⟨⟨hc1, hc2⟩, hle2, hsum.symm⟩
-    exact card_le_one.mp (hB (b₁ + b₂)) hp1 hp2
+    exact card_le_one.mp (hB (b₁ + b₂)) (b₁, b₂) hp1 (c₁, c₂) hp2
   have hmem_ts : ∀ x ∈ twinSpike B,
       (∃ b ∈ B, x = 3 * b) ∨ (∃ b ∈ B, x = 3 * b + 1) := by
     intro x hx
@@ -482,18 +504,44 @@ theorem twin_spike_is_b22 {B : Finset ℤ} (hB : IsSidon B) :
         (by rcases max_cases u3 v3 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu3, hv3])
         min_le_max min_le_max (by omega)
     simp only [Prod.mk.injEq] at hsort12 hsort13
-    have hpair12 : (u2 = u1 ∧ v2 = v1) ∨ (u2 = v1 ∧ v2 = u1) := by omega
-    have hpair13 : (u3 = u1 ∧ v3 = v1) ∨ (u3 = v1 ∧ v3 = u1) := by omega
-    -- Pigeonhole on the 2 possible assignments of (3u, 3v+1) to ordered pairs
-    rcases hp_form with ⟨hp1, hp2⟩ | ⟨hp1, hp2⟩ <;>
-    rcases hq_form with ⟨hq1, hq2⟩ | ⟨hq1, hq2⟩ <;>
-    rcases hr_form with ⟨hr1, hr2⟩ | ⟨hr1, hr2⟩ <;>
-    rcases hpair12 with ⟨hu2e, hv2e⟩ | ⟨hu2e, hv2e⟩ <;>
-    rcases hpair13 with ⟨hu3e, hv3e⟩ | ⟨hu3e, hv3e⟩ <;>
-    first
-      | exact hpq (by ext <;> omega)
-      | exact hpr (by ext <;> omega)
-      | exact hqr (by ext <;> omega)
+    have hpair12 : (u2 = u1 ∧ v2 = v1) ∨ (u2 = v1 ∧ v2 = u1) := by
+      rcases le_total u1 v1 with h1 | h1 <;> rcases le_total u2 v2 with h2 | h2
+      · simp [min_eq_left h1, max_eq_right h1, min_eq_left h2, max_eq_right h2] at hsort12; exact Or.inl ⟨hsort12.1.symm, hsort12.2.symm⟩
+      · simp [min_eq_left h1, max_eq_right h1, min_eq_right h2, max_eq_left h2] at hsort12; exact Or.inr ⟨hsort12.2.symm, hsort12.1.symm⟩
+      · simp [min_eq_right h1, max_eq_left h1, min_eq_left h2, max_eq_right h2] at hsort12; exact Or.inr ⟨hsort12.1.symm, hsort12.2.symm⟩
+      · simp [min_eq_right h1, max_eq_left h1, min_eq_right h2, max_eq_left h2] at hsort12; exact Or.inl ⟨hsort12.2.symm, hsort12.1.symm⟩
+    have hpair13 : (u3 = u1 ∧ v3 = v1) ∨ (u3 = v1 ∧ v3 = u1) := by
+      rcases le_total u1 v1 with h1 | h1 <;> rcases le_total u3 v3 with h3 | h3
+      · simp [min_eq_left h1, max_eq_right h1, min_eq_left h3, max_eq_right h3] at hsort13; exact Or.inl ⟨hsort13.1.symm, hsort13.2.symm⟩
+      · simp [min_eq_left h1, max_eq_right h1, min_eq_right h3, max_eq_left h3] at hsort13; exact Or.inr ⟨hsort13.2.symm, hsort13.1.symm⟩
+      · simp [min_eq_right h1, max_eq_left h1, min_eq_left h3, max_eq_right h3] at hsort13; exact Or.inr ⟨hsort13.1.symm, hsort13.2.symm⟩
+      · simp [min_eq_right h1, max_eq_left h1, min_eq_right h3, max_eq_left h3] at hsort13; exact Or.inl ⟨hsort13.2.symm, hsort13.1.symm⟩
+    -- Pigeonhole on the 2 possible sorted pairs from {(3u, 3v+1), (3v, 3u+1)}
+    have hle_p : p.1 ≤ p.2 := hp.2.1
+    have hle_q : q.1 ≤ q.2 := hq.2.1
+    have hle_r : r.1 ≤ r.2 := hr.2.1
+    have hcollapse : ∀ (x : ℤ × ℤ), x.1 ≤ x.2 →
+        ∀ u v, ((u = u1 ∧ v = v1) ∨ (u = v1 ∧ v = u1)) →
+        ((x.1 = 3 * u ∧ x.2 = 3 * v + 1) ∨ (x.1 = 3 * v + 1 ∧ x.2 = 3 * u)) →
+        x = (min (3 * u1) (3 * v1 + 1), max (3 * u1) (3 * v1 + 1)) ∨
+        x = (min (3 * v1) (3 * u1 + 1), max (3 * v1) (3 * u1 + 1)) := by
+      intro x hxle u v huv hform
+      rcases huv with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases hform with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · left; exact Prod.ext (by omega) (by omega)
+      · left; exact Prod.ext (by omega) (by omega)
+      · right; exact Prod.ext (by omega) (by omega)
+      · right; exact Prod.ext (by omega) (by omega)
+    rcases hcollapse p hle_p u1 v1 (Or.inl ⟨rfl, rfl⟩) hp_form with hp1 | hp1 <;>
+    rcases hcollapse q hle_q u2 v2 hpair12 hq_form with hq1 | hq1 <;>
+    rcases hcollapse r hle_r u3 v3 hpair13 hr_form with hr1 | hr1
+    · exact hpq (hp1.trans hq1.symm)
+    · exact hpq (hp1.trans hq1.symm)
+    · exact hpr (hp1.trans hr1.symm)
+    · exact hqr (hq1.trans hr1.symm)
+    · exact hqr (hq1.trans hr1.symm)
+    · exact hpr (hp1.trans hr1.symm)
+    · exact hpq (hp1.trans hq1.symm)
+    · exact hpq (hp1.trans hq1.symm)
   · -- s ≡ 2 (mod 3): at most 1 representation (both in 3B + 1)
     apply le_trans _ (by decide : 1 ≤ 2)
     rw [card_le_one]
@@ -523,7 +571,7 @@ theorem twin_spike_fiber_one (B : Finset ℤ) :
 theorem twin_spike_diff_one_card (B : Finset ℤ) :
     (diffFiber (twinSpike B) 1).card = B.card := by
   rw [twin_spike_fiber_one, card_image_of_injective]
-  intro a b h; omega
+  intro a b h; dsimp only at h; omega
 
 
 
@@ -568,10 +616,10 @@ theorem product_multi_spike_is_b22 {m : ℤ} (hm : 1 ≤ m) {B H : Finset ℤ}
       b₁ ≤ b₂ → c₁ ≤ c₂ → b₁ + b₂ = c₁ + c₂ → (b₁, b₂) = (c₁, c₂) := by
     intro b₁ b₂ c₁ c₂ hb1 hb2 hc1 hc2 hle1 hle2 hsum
     have hp1 : (b₁, b₂) ∈ sumReps B (b₁ + b₂) := by
-      simp only [sumReps, mem_filter, mem_product]; exact ⟨⟨hb1, hb2⟩, hle1, rfl⟩
+      simp only [sumReps, mem_filter, mem_product]; exact ⟨⟨hb1, hb2⟩, hle1, trivial⟩
     have hp2 : (c₁, c₂) ∈ sumReps B (b₁ + b₂) := by
       simp only [sumReps, mem_filter, mem_product]; exact ⟨⟨hc1, hc2⟩, hle2, hsum.symm⟩
-    exact card_le_one.mp (hB (b₁ + b₂)) hp1 hp2
+    exact card_le_one.mp (hB (b₁ + b₂)) (b₁, b₂) hp1 (c₁, c₂) hp2
   have hmem : ∀ x ∈ prodSet m B H, ∃ b ∈ B, ∃ h ∈ H, x = m * b + h := by
     intro x hx
     simp only [prodSet, mem_image, mem_product] at hx
@@ -619,11 +667,12 @@ theorem product_multi_spike_is_b22 {m : ℤ} (hm : 1 ≤ m) {B H : Finset ℤ}
     have hh_cases : (g₁ = h₁ ∧ g₂ = h₂) ∨ (g₁ = h₂ ∧ g₂ = h₁) := by omega
     rcases hb_cases with ⟨hc1e, hc2e⟩ | ⟨hc1e, hc2e⟩ <;>
     rcases hh_cases with ⟨hg1e, hg2e⟩ | ⟨hg1e, hg2e⟩
-    · exact Or.inl ⟨by linarith, by linarith⟩
-    · exact Or.inr (Or.inl ⟨by linarith, by linarith⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith⟩))
-    · exact Or.inr (Or.inr (Or.inr ⟨by linarith, by linarith⟩))
-  -- Under `q.1 ≤ q.2`, the 4 pairings collapse to at most 2 distinct pairs.
+    · exact Or.inl ⟨by rw [hq1, hc1e, hg1e], by rw [hq2, hc2e, hg2e]⟩
+    · exact Or.inr (Or.inl ⟨by rw [hq1, hc1e, hg1e], by rw [hq2, hc2e, hg2e]⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨by rw [hq1, hc1e, hg1e], by rw [hq2, hc2e, hg2e]⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨by rw [hq1, hc1e, hg1e], by rw [hq2, hc2e, hg2e]⟩))
+  -- Under `q.1 ≤ q.2`, the 4 pairings collapse to the sorted pair of elements
+  -- `{min x y, max x y}` from either `{m*b₁+h₁, m*b₂+h₂}` or `{m*b₁+h₂, m*b₂+h₁}`.
   by_contra hgt
   obtain ⟨p, hp, q, hq, r, hr, hpq, hpr, hqr⟩ :=
     two_lt_card.mp (by omega : 2 < (sumReps (prodSet m B H) s).card)
@@ -632,14 +681,28 @@ theorem product_multi_spike_is_b22 {m : ℤ} (hm : 1 ≤ m) {B H : Finset ℤ}
   obtain ⟨b₁, hb₁, h₁, hh₁, hp1⟩ := hmem p.1 hp'.1.1
   obtain ⟨b₂, hb₂, h₂, hh₂, hp2⟩ := hmem p.2 hp'.1.2
   have hs_p : m * b₁ + h₁ + (m * b₂ + h₂) = s := by linarith [hp'.2.2]
-  have hq_cases := hmatch b₁ b₂ h₁ h₂ hb₁ hb₂ hh₁ hh₂ hs_p q hq
-  have hr_cases := hmatch b₁ b₂ h₁ h₂ hb₁ hb₂ hh₁ hh₂ hs_p r hr
-  rcases hq_cases with hq1 | hq1 | hq1 | hq1 <;>
-  rcases hr_cases with hr1 | hr1 | hr1 | hr1 <;>
-  first
-    | exact hpq (by ext <;> linarith [hp1, hp2, hq1.1, hq1.2, hp'.2.1, hq'.2.1])
-    | exact hpr (by ext <;> linarith [hp1, hp2, hr1.1, hr1.2, hp'.2.1, hr'.2.1])
-    | exact hqr (by ext <;> linarith [hq1.1, hq1.2, hr1.1, hr1.2, hq'.2.1, hr'.2.1])
+  have hcollapse : ∀ z ∈ sumReps (prodSet m B H) s,
+      z = (min (m * b₁ + h₁) (m * b₂ + h₂), max (m * b₁ + h₁) (m * b₂ + h₂)) ∨
+      z = (min (m * b₁ + h₂) (m * b₂ + h₁), max (m * b₁ + h₂) (m * b₂ + h₁)) := by
+    intro z hz
+    have hz' := hz; simp only [sumReps, mem_filter, mem_product] at hz'
+    have hle : z.1 ≤ z.2 := hz'.2.1
+    rcases hmatch b₁ b₂ h₁ h₂ hb₁ hb₂ hh₁ hh₂ hs_p z hz with ⟨h1z, h2z⟩ | ⟨h1z, h2z⟩ | ⟨h1z, h2z⟩ | ⟨h1z, h2z⟩
+    · left; rw [h1z, h2z] at hle; exact Prod.ext (by rw [h1z, min_eq_left hle]) (by rw [h2z, max_eq_right hle])
+    · right; rw [h1z, h2z] at hle; exact Prod.ext (by rw [h1z, min_eq_left hle]) (by rw [h2z, max_eq_right hle])
+    · right; rw [h1z, h2z] at hle; exact Prod.ext (by rw [h1z, min_eq_right hle]) (by rw [h2z, max_eq_left hle])
+    · left; rw [h1z, h2z] at hle; exact Prod.ext (by rw [h1z, min_eq_right hle]) (by rw [h2z, max_eq_left hle])
+  rcases hcollapse p hp with hpC | hpC <;>
+  rcases hcollapse q hq with hqC | hqC <;>
+  rcases hcollapse r hr with hrC | hrC
+  · exact hpq (hpC.trans hqC.symm)
+  · exact hpq (hpC.trans hqC.symm)
+  · exact hpr (hpC.trans hrC.symm)
+  · exact hqr (hqC.trans hrC.symm)
+  · exact hqr (hqC.trans hrC.symm)
+  · exact hpr (hpC.trans hrC.symm)
+  · exact hpq (hpC.trans hqC.symm)
+  · exact hpq (hpC.trans hqC.symm)
 
 /-- **Theorem 3(ii)**: For any `h₁, h₂ ∈ H`,
 `mB + h₁ ⊆ diffFiber (prodSet m B H) (h₂ - h₁)`. -/
@@ -649,8 +712,10 @@ theorem product_multi_spike_fiber_subset {m : ℤ} {B H : Finset ℤ}
   intro x hx
   simp only [mem_image] at hx
   obtain ⟨b, hb, rfl⟩ := hx
-  simp only [diffFiber, mem_filter, prodSet, mem_image, mem_product]
-  exact ⟨⟨(b, h₁), ⟨hb, hh₁⟩, rfl⟩, ⟨(b, h₂), ⟨hb, hh₂⟩, by ring⟩⟩
+  unfold diffFiber prodSet
+  rw [mem_filter]
+  exact ⟨mem_image.mpr ⟨(b, h₁), mem_product.mpr ⟨hb, hh₁⟩, rfl⟩,
+         mem_image.mpr ⟨(b, h₂), mem_product.mpr ⟨hb, hh₂⟩, by ring⟩⟩
 
 /-- **Theorem 3(iii)**: For any triple `h₁, h₂, h₃ ∈ H`,
 `mB + h₁ ⊆ S_{h₂ - h₁}(mB + H) ∩ S_{h₃ - h₁}(mB + H)`. -/
@@ -692,7 +757,7 @@ theorem rect_pairs_two_mul_le_k_mul_succ {A : Finset ℤ} (hA : IsB22 A) :
       have hcard_eq : gtReps.card = (allReps.filter fun p => p.1 < p.2).card := by
         refine card_bij (fun p _ => (p.2, p.1)) ?_ ?_ ?_
         · intro p hp; simp only [gtReps, allReps, mem_filter, mem_product] at hp ⊢
-          exact ⟨⟨hp.1.2, hp.1.1⟩, le_of_lt hp.2, hp.2⟩
+          exact ⟨⟨⟨hp.1.2, hp.1.1⟩, le_of_lt hp.2⟩, hp.2⟩
         · intro p₁ _ p₂ _ h; simp only [Prod.mk.injEq] at h; ext <;> omega
         · intro q hq; simp only [allReps, mem_filter, mem_product] at hq
           exact ⟨(q.2, q.1), by simp only [gtReps, mem_filter, mem_product]; exact ⟨⟨hq.1.1.2, hq.1.1.1⟩, hq.2⟩, rfl⟩
@@ -716,7 +781,7 @@ theorem rect_pairs_two_mul_le_k_mul_succ {A : Finset ℤ} (hA : IsB22 A) :
           simp only [eqReps, allReps, mem_filter, mem_product] at hp₁ hp₂
           ext <;> omega
         · intro a ha
-          exact ⟨(a, a), by simp only [eqReps, allReps, mem_filter, mem_product]; exact ⟨⟨⟨ha, ha⟩, le_rfl⟩, rfl⟩, rfl⟩
+          exact ⟨(a, a), by simp only [eqReps, allReps, mem_filter, mem_product]; exact ⟨⟨⟨ha, ha⟩, le_rfl⟩, trivial⟩, rfl⟩
       rw [← heq_card, ← card_union_of_disjoint hdisj, hunion]
     rw [card_product] at hswap
     nlinarith [hswap, hdiag]
@@ -738,7 +803,7 @@ theorem rect_pairs_two_mul_le_k_mul_succ {A : Finset ℤ} (hA : IsB22 A) :
           rcases hs with h | h <;> exact h.2.1)]
         rw [sum_const, card_union_of_disjoint hdisj, smul_eq_mul, mul_comm]
       · intro s₁ _ s₂ _ hne
-        rw [disjoint_left]; intro p h1 h2
+        simp only [Function.onFun, disjoint_left]; intro p h1 h2
         simp only [sumReps, mem_filter] at h1 h2
         exact hne (h1.2.2.symm.trans h2.2.2)
     rw [← hbi_card]
@@ -766,7 +831,7 @@ theorem heavy_diff_card_bound {A D : Finset ℤ} (hA : IsB22 A) {T : ℕ}
     exact ⟨⟨⟨hx1, hx1d⟩, ⟨hx2, hx2d⟩⟩, hlt, by omega, by omega⟩
   have hdisj : (D : Set ℤ).PairwiseDisjoint fibPairs := by
     intro d₁ _ d₂ _ hne
-    rw [disjoint_left]; intro q h1 h2
+    simp only [Function.onFun, disjoint_left]; intro q h1 h2
     simp only [fibPairs, mem_image, mem_filter, mem_product] at h1 h2
     obtain ⟨⟨x₁, x₂⟩, _, rfl⟩ := h1
     obtain ⟨⟨y₁, y₂⟩, _, heq⟩ := h2
@@ -791,12 +856,12 @@ theorem heavy_diff_card_bound {A D : Finset ℤ} (hA : IsB22 A) {T : ℕ}
           refine card_bij (fun p _ => p.1) ?_ ?_ ?_
           · intro p hp; simp only [mem_filter, mem_product] at hp; exact hp.1.1
           · intro p₁ hp₁ p₂ hp₂ h; simp only [mem_filter] at hp₁ hp₂; ext <;> omega
-          · intro a ha; exact ⟨(a, a), by simp only [mem_filter, mem_product]; exact ⟨⟨ha, ha⟩, rfl⟩, rfl⟩
+          · intro a ha; exact ⟨(a, a), by simp only [mem_filter, mem_product]; exact ⟨⟨ha, ha⟩, trivial⟩, rfl⟩
         have htot : ((diffFiber A d ×ˢ diffFiber A d).filter fun p => p.1 ≠ p.2).card +
             ((diffFiber A d ×ˢ diffFiber A d).filter fun p => p.1 = p.2).card =
             (diffFiber A d ×ˢ diffFiber A d).card := by
           rw [← card_union_of_disjoint]
-          · congr 1; ext p; simp [em]
+          · congr 1; ext p; simp only [mem_union, mem_filter]; tauto
           · rw [disjoint_left]; intro p h1 h2; simp only [mem_filter] at h1 h2; exact h1.2 h2.2
         rw [hdiag, card_product] at htot
         have : (diffFiber A d).card * ((diffFiber A d).card - 1) + (diffFiber A d).card =
@@ -811,7 +876,9 @@ theorem heavy_diff_card_bound {A D : Finset ℤ} (hA : IsB22 A) {T : ℕ}
         rw [← card_union_of_disjoint]
         · congr 1; ext p; simp only [mem_union, mem_filter, mem_product]
           constructor
-          · rintro (⟨h, hlt⟩ | ⟨h, hgt⟩) <;> exact ⟨h, ne_of_lt (by omega)⟩
+          · rintro (⟨h, hlt⟩ | ⟨h, hgt⟩)
+            · exact ⟨h, ne_of_lt hlt⟩
+            · exact ⟨h, ne_of_gt hgt⟩
           · intro ⟨h, hne⟩; rcases lt_or_gt_of_ne hne with hlt | hgt
             · exact Or.inl ⟨h, hlt⟩
             · exact Or.inr ⟨h, hgt⟩
