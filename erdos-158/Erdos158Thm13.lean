@@ -214,8 +214,19 @@ private lemma pair_set_eq_of_lt {x₁ y₁ x₂ y₂ : ℕ × ℕ}
 
 /-- Every positive-difference rectangle in a `B_2[2]` set maps into `S_2(A)` with
     fiber size at most 2, yielding `∑_{d ∈ D} r(d)(r(d) - 1) ≤ 4 |S_2(A)|`. -/
-theorem rect_pairs_le_four_mul_satSums (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0 ∉ D) :
-    ∑ d ∈ D, diffCount A d * (diffCount A d - 1) ≤ 4 * (satSums A).card := by
+/-- Sums of `A` witnessed by a rectangle with difference in `D`. -/
+def rectSums (A D : Finset ℕ) : Finset ℕ :=
+  D.biUnion fun d =>
+    ((fiber A d ×ˢ fiber A d).filter fun q => q.1 < q.2).image fun q => q.1 + q.2 + d
+
+/-- Localized short-difference saturated sums `S_2^{(<N)}(A)` (`1 ≤ d < N`). -/
+def shortSatSums (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
+  rectSums A (Finset.Ico 1 N)
+
+private theorem rect_pairs_le_four_mul_rectSums_and_subset (A D : Finset ℕ)
+    (hA : IsB22 A) (h0 : 0 ∉ D) :
+    (∑ d ∈ D, diffCount A d * (diffCount A d - 1) ≤ 4 * (rectSums A D).card) ∧
+      rectSums A D ⊆ satSums A := by
   classical
   let P : Finset (ℕ × ℕ × ℕ) :=
     D.biUnion (fun d =>
@@ -335,12 +346,65 @@ theorem rect_pairs_le_four_mul_satSums (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0
       exact hcard_le.trans htarget_le
     · rw [Finset.not_nonempty_iff_eq_empty.mp hne]
       simp
-  have hP_le : P.card ≤ 2 * (satSums A).card := by
-    rw [Finset.card_eq_sum_card_fiberwise hf_mem]
-    calc ∑ s ∈ satSums A, (P.filter (fun t => f t = s)).card
-        ≤ ∑ _s ∈ satSums A, 2 := Finset.sum_le_sum hfiber_le
-      _ = 2 * (satSums A).card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-  omega
+  have hImg_eq : P.image f = rectSums A D := by
+    ext s
+    simp only [Finset.mem_image, Finset.mem_biUnion, P, rectSums, f]
+    constructor
+    · rintro ⟨t, ⟨d, hd, q, hq, rfl⟩, rfl⟩
+      exact ⟨d, hd, q, hq, rfl⟩
+    · rintro ⟨d, hd, q, hq, rfl⟩
+      exact ⟨(d, q), ⟨d, hd, q, hq, rfl⟩, rfl⟩
+  have hImg_sub : P.image f ⊆ satSums A := Finset.image_subset_iff.mpr hf_mem
+  have hP_le : P.card ≤ 2 * (P.image f).card := by
+    rw [Finset.card_eq_sum_card_fiberwise (fun t ht => Finset.mem_image_of_mem f ht)]
+    calc ∑ s ∈ P.image f, (P.filter (fun t => f t = s)).card
+        ≤ ∑ _s ∈ P.image f, 2 := Finset.sum_le_sum fun s hs => hfiber_le s (hImg_sub hs)
+      _ = 2 * (P.image f).card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+  rw [hImg_eq] at hP_le hImg_sub
+  exact ⟨by omega, hImg_sub⟩
+
+theorem rect_pairs_le_four_mul_rectSums (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0 ∉ D) :
+    ∑ d ∈ D, diffCount A d * (diffCount A d - 1) ≤ 4 * (rectSums A D).card :=
+  (rect_pairs_le_four_mul_rectSums_and_subset A D hA h0).1
+
+theorem rectSums_subset_satSums (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0 ∉ D) :
+    rectSums A D ⊆ satSums A :=
+  (rect_pairs_le_four_mul_rectSums_and_subset A D hA h0).2
+
+theorem rect_pairs_le_four_mul_satSums (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0 ∉ D) :
+    ∑ d ∈ D, diffCount A d * (diffCount A d - 1) ≤ 4 * (satSums A).card :=
+  (rect_pairs_le_four_mul_rectSums A D hA h0).trans
+    (Nat.mul_le_mul_left 4 (Finset.card_le_card (rectSums_subset_satSums A D hA h0)))
+
+/-- Exact 2-sided lower bound: `2 * |rectSums A D| ≤ ∑_{d ∈ D} r(d)(r(d) - 1)`. -/
+theorem two_mul_rectSums_le_rect_pairs (A D : Finset ℕ) :
+    2 * (rectSums A D).card ≤ ∑ d ∈ D, diffCount A d * (diffCount A d - 1) := by
+  calc 2 * (rectSums A D).card
+      ≤ 2 * ∑ d ∈ D,
+          (((fiber A d ×ˢ fiber A d).filter fun q => q.1 < q.2).image
+            fun q => q.1 + q.2 + d).card :=
+        Nat.mul_le_mul_left 2 Finset.card_biUnion_le
+    _ ≤ 2 * ∑ d ∈ D, ((fiber A d ×ˢ fiber A d).filter fun q => q.1 < q.2).card :=
+        Nat.mul_le_mul_left 2 (Finset.sum_le_sum fun d _ => Finset.card_image_le)
+    _ = ∑ d ∈ D, 2 * ((fiber A d ×ˢ fiber A d).filter fun q => q.1 < q.2).card := by
+        rw [Finset.mul_sum]
+    _ = ∑ d ∈ D, diffCount A d * (diffCount A d - 1) := by
+        refine Finset.sum_congr rfl fun d _ => ?_
+        have h := two_mul_card_lt_pairs (fiber A d)
+        dsimp only [diffCount]
+        linarith
+
+theorem shortSatSums_subset_satSums (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
+    shortSatSums A N ⊆ satSums A :=
+  rectSums_subset_satSums A (Finset.Ico 1 N) hA (by simp)
+
+theorem rect_pairs_short_le_four_mul_shortSatSums (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
+    ∑ d ∈ Finset.Ico 1 N, diffCount A d * (diffCount A d - 1) ≤ 4 * (shortSatSums A N).card :=
+  rect_pairs_le_four_mul_rectSums A (Finset.Ico 1 N) hA (by simp)
+
+theorem two_mul_shortSatSums_le_rect_pairs_short (A : Finset ℕ) (N : ℕ) :
+    2 * (shortSatSums A N).card ≤ ∑ d ∈ Finset.Ico 1 N, diffCount A d * (diffCount A d - 1) :=
+  two_mul_rectSums_le_rect_pairs A (Finset.Ico 1 N)
 
 /-! ### Theorem 13: Exact Finite $S_2$-Energy Bridge -/
 
@@ -348,11 +412,12 @@ theorem rect_pairs_le_four_mul_satSums (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0
     For any finite `B_2[2]` set `A ⊆ ℕ` and any window scale `N`,
     `3 * (ePairNum A N - N * (N - 1))^2 ≤ 8 * N * (N - 1) * (2 * N - 1) * |S_2(A)|`.
     Dividing by `3 * N^4` yields `E_pair(N)/N ≤ (N-1)/N + (4/√3) * √(|S_2(A)| / N)`. -/
-theorem theorem13_s2_energy_bridge (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
+/-- **Theorem 13 (Localized Short-Difference Form):**
+    `3 * (ePairNum A N - N * (N - 1))^2 ≤ 8 * N * (N - 1) * (2 * N - 1) * |S_2^{(<N)}(A)|`. -/
+theorem theorem13_short_s2_energy_bridge (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
     3 * (ePairNum A N - N * (N - 1)) ^ 2 ≤
-      8 * N * (N - 1) * (2 * N - 1) * (satSums A).card := by
+      8 * N * (N - 1) * (2 * N - 1) * (shortSatSums A N).card := by
   let D := Finset.Ico 1 N
-  have h0 : 0 ∉ D := by simp [D]
   have hlin : 2 * ∑ d ∈ D, (N - d) = N * (N - 1) := by
     rw [sum_Ico_sub_eq_sum_range N (fun k => k) rfl]
     exact two_mul_sum_range N
@@ -372,15 +437,15 @@ theorem theorem13_s2_energy_bridge (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
   have hcs : (∑ d ∈ D, (N - d) * (diffCount A d - 1)) ^ 2 ≤
       (∑ d ∈ D, (N - d) ^ 2) * (∑ d ∈ D, (diffCount A d - 1) ^ 2) :=
     nat_sum_mul_sq_le D (fun d => N - d) (fun d => diffCount A d - 1)
-  have hdiff_sq : ∑ d ∈ D, (diffCount A d - 1) ^ 2 ≤ 4 * (satSums A).card := by
+  have hdiff_sq : ∑ d ∈ D, (diffCount A d - 1) ^ 2 ≤ 4 * (shortSatSums A N).card := by
     calc ∑ d ∈ D, (diffCount A d - 1) ^ 2
         ≤ ∑ d ∈ D, diffCount A d * (diffCount A d - 1) := by
           refine Finset.sum_le_sum fun d _ => ?_
           rw [sq]
           exact Nat.mul_le_mul_right _ (Nat.sub_le _ 1)
-      _ ≤ 4 * (satSums A).card := rect_pairs_le_four_mul_satSums A D hA h0
+      _ ≤ 4 * (shortSatSums A N).card := rect_pairs_short_le_four_mul_shortSatSums A N hA
   have h6 : 2 * (3 * (ePairNum A N - N * (N - 1)) ^ 2) ≤
-      2 * (8 * N * (N - 1) * (2 * N - 1) * (satSums A).card) := by
+      2 * (8 * N * (N - 1) * (2 * N - 1) * (shortSatSums A N).card) := by
     calc 2 * (3 * (ePairNum A N - N * (N - 1)) ^ 2)
         = 6 * (ePairNum A N - N * (N - 1)) ^ 2 := by ring
       _ ≤ 6 * (2 * ∑ d ∈ D, (N - d) * (diffCount A d - 1)) ^ 2 :=
@@ -390,30 +455,42 @@ theorem theorem13_s2_energy_bridge (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
           Nat.mul_le_mul_left 4 (Nat.mul_le_mul_left 6 hcs)
       _ = 4 * ((6 * ∑ d ∈ D, (N - d) ^ 2) * (∑ d ∈ D, (diffCount A d - 1) ^ 2)) := by ring
       _ = 4 * (N * (N - 1) * (2 * N - 1) * (∑ d ∈ D, (diffCount A d - 1) ^ 2)) := by rw [hsq]
-      _ ≤ 4 * (N * (N - 1) * (2 * N - 1) * (4 * (satSums A).card)) :=
+      _ ≤ 4 * (N * (N - 1) * (2 * N - 1) * (4 * (shortSatSums A N).card)) :=
           Nat.mul_le_mul_left 4 (Nat.mul_le_mul_left _ hdiff_sq)
-      _ = 2 * (8 * N * (N - 1) * (2 * N - 1) * (satSums A).card) := by ring
+      _ = 2 * (8 * N * (N - 1) * (2 * N - 1) * (shortSatSums A N).card) := by ring
   exact Nat.le_of_mul_le_mul_left h6 (by decide)
 
-/-- **Theorem 13 (Crude Corollary):**
-    `(ePairNum A N - N * (N - 1))^2 ≤ 16 * N^3 * |S_2(A)|`,
-    i.e. `E_pair(N)/N ≤ 1 + 4 * √(|S_2(A)| / N)`. -/
-theorem theorem13_s2_energy_bridge_crude (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
-    (ePairNum A N - N * (N - 1)) ^ 2 ≤ 16 * N ^ 3 * (satSums A).card := by
-  have h3 := theorem13_s2_energy_bridge A N hA
+/-- **Theorem 13 (Localized Crude Corollary):**
+    `(ePairNum A N - N * (N - 1))^2 ≤ 16 * N^3 * |S_2^{(<N)}(A)|`. -/
+theorem theorem13_short_s2_energy_bridge_crude (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
+    (ePairNum A N - N * (N - 1)) ^ 2 ≤ 16 * N ^ 3 * (shortSatSums A N).card := by
+  have h3 := theorem13_short_s2_energy_bridge A N hA
   have hpoly : N * (N - 1) * (2 * N - 1) ≤ 2 * N ^ 3 := by
     calc N * (N - 1) * (2 * N - 1)
         ≤ N * N * (2 * N) :=
           Nat.mul_le_mul (Nat.mul_le_mul_left N (Nat.sub_le N 1)) (Nat.sub_le (2 * N) 1)
       _ = 2 * N ^ 3 := by ring
-  have h16 : 8 * N * (N - 1) * (2 * N - 1) * (satSums A).card ≤
-      16 * N ^ 3 * (satSums A).card := by
+  have h16 : 8 * N * (N - 1) * (2 * N - 1) * (shortSatSums A N).card ≤
+      16 * N ^ 3 * (shortSatSums A N).card := by
     have : 8 * N * (N - 1) * (2 * N - 1) = 8 * (N * (N - 1) * (2 * N - 1)) := by ring
     rw [this]
-    calc 8 * (N * (N - 1) * (2 * N - 1)) * (satSums A).card
-        ≤ 8 * (2 * N ^ 3) * (satSums A).card :=
+    calc 8 * (N * (N - 1) * (2 * N - 1)) * (shortSatSums A N).card
+        ≤ 8 * (2 * N ^ 3) * (shortSatSums A N).card :=
           Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 8 hpoly)
-      _ = 16 * N ^ 3 * (satSums A).card := by ring
+      _ = 16 * N ^ 3 * (shortSatSums A N).card := by ring
   omega
+
+/-- **Theorem 13 (Global Form, Corollary of Localized Form):** -/
+theorem theorem13_s2_energy_bridge (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
+    3 * (ePairNum A N - N * (N - 1)) ^ 2 ≤
+      8 * N * (N - 1) * (2 * N - 1) * (satSums A).card :=
+  (theorem13_short_s2_energy_bridge A N hA).trans
+    (Nat.mul_le_mul_left _ (Finset.card_le_card (shortSatSums_subset_satSums A N hA)))
+
+/-- **Theorem 13 (Global Crude Corollary):** -/
+theorem theorem13_s2_energy_bridge_crude (A : Finset ℕ) (N : ℕ) (hA : IsB22 A) :
+    (ePairNum A N - N * (N - 1)) ^ 2 ≤ 16 * N ^ 3 * (satSums A).card :=
+  (theorem13_short_s2_energy_bridge_crude A N hA).trans
+    (Nat.mul_le_mul_left _ (Finset.card_le_card (shortSatSums_subset_satSums A N hA)))
 
 end Erdos158Thm13
