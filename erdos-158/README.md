@@ -102,3 +102,37 @@ lake env lean Erdos158Fibers.lean
 - **Cilleruelo (2000):** *An Upper Bound for $B_2[2]$ Sequences*, J. Combin. Theory Ser. A 89 (2000), 141–144.
 - **Palomar Registry (`PALOMAR-2026-12-22-000017`):** Lean-verified O'Bryant upper bound `2 / sqrt(log 2)` for the $B_2[1]$ Sidon variant `erdos_158.variants.isSidon'` (does not cover $B_2[2]$).
 - **Erdős Problem a Day (`submission/zp4hsg`, Dec 21, 2026):** Partial submission on #158 reporting a counting ceiling and small-$k$ optimal $B_2[2]$ sets ($k \le 16$).
+
+### Theorem 5 (Unconditional Finite-Union-of-Sidon-Sets Thickness Bound)
+Let $t \ge 1$ and let $A = B_1 \cup \dots \cup B_t \subseteq \mathbb{N}_0$, where each $B_i$ is an infinite Sidon ($B_2[1]$) set. Then
+$$\liminf_{n \to \infty} \frac{|A \cap [0, n)|}{\sqrt{n / \log n}} \le \frac{2t}{\sqrt{\log 2}}.$$
+In particular, $\liminf_{n \to \infty} |A \cap [0, n)| / \sqrt{n} = 0$.
+
+*(Adapts Kevin O'Bryant's weighted block-energy template from `arXiv:2606.28651` to finite unions of Sidon sets, bypassing the $r_{A-A}(d) \le g$ Golomb-ruler hypothesis by applying shift-averaged energy to each Sidon component separately before Cauchy–Schwarz.)*
+
+**Proof:**
+1. Fix $N \ge e^2$ and $M = \lfloor N / \log N \rfloor$, so $\log M / \log N = 1 + o(1)$ and $(M + 1)N = o(N^2)$.
+2. For $0 \le t_0 < N$ and $1 \le \ell \le M$, set
+   $$F_{i,\ell}(t_0) := |B_i \cap [t_0 + (\ell - 1)N,\, t_0 + \ell N)|, \qquad F_\ell(t_0) := \sum_{i=1}^t F_{i,\ell}(t_0) \ge |A \cap [t_0 + (\ell - 1)N,\, t_0 + \ell N)|.$$
+3. For each Sidon component $B_i$, every pair $a < b$ in $B_i$ with $d = b - a \in [1, N - 1]$ lies in the same shift-$t_0$ block for exactly $N - d$ values of $t_0 \in [0, N)$. Since $r_{B_i - B_i}(d) \le 1$,
+   $$\sum_{t_0=0}^{N-1}\sum_{\ell=1}^M F_{i,\ell}(t_0)\bigl(F_{i,\ell}(t_0) - 1\bigr) \le 2\sum_{d=1}^{N-1}(N - d) = N(N - 1) \le N^2.$$
+   The linear term telescopes to $\sum_{\ell=1}^M F_{i,\ell}(t_0) \le B_i((M + 1)N) = o(N)$ since $B_i(x) \le \sqrt{x} + O(x^{1/4})$.
+4. Summing over $i = 1, \dots, t$, dividing by $N$, and applying Cauchy–Schwarz $F_\ell(t_0)^2 \le t \sum_{i=1}^t F_{i,\ell}(t_0)^2$ gives
+   $$\frac{1}{N}\sum_{t_0=0}^{N-1}\sum_{\ell=1}^M F_\ell(t_0)^2 \le t^2 N + o(N).$$
+   By pigeonhole, some $t^* \in [0, N)$ satisfies $E := \sum_{\ell=1}^M F_\ell(t^*)^2 \le t^2 N + o(N)$.
+5. Set $\beta_\ell := A(t^* + \ell N)$, $\tilde{F}_\ell := \beta_\ell - \beta_{\ell-1} \le F_\ell(t^*)$, and $w_\ell := (\ell \log(\ell N))^{-1/2}$. By Cauchy–Schwarz, $\bigl(\sum_{\ell=1}^M w_\ell \tilde{F}_\ell\bigr)^2 \le \bigl(\sum_{\ell=1}^M w_\ell^2\bigr) E$, with
+   $$\sum_{\ell=1}^M w_\ell^2 \le \frac{1}{\log N} + \int_1^M \frac{dx}{x \log(xN)} = \log 2 + o(1).$$
+6. Letting $\tau_N := \inf_{m \ge N} A(m)\sqrt{\frac{\log m}{m}}$ and $\tilde{\tau}_N := \min\bigl\{\tau_N,\, \frac{2t}{\sqrt{\log 2}} + 1\bigr\}$, two Abel summations with $v_\ell := \sqrt{\ell N / \log(\ell N)}$ ($v_0 = 0$) and boundary terms $A(t^*) \le t\sqrt{N} + o(\sqrt{N}) = o(\sqrt{N \log N})$ and $w_M v_M = \sqrt{N}/\log(MN) = o(\sqrt{N})$ give
+   $$\sum_{\ell=1}^M w_\ell \tilde{F}_\ell \ge \tilde{\tau}_N \int_1^M W(x)V'(x)\,dx - o(\sqrt{N}) = \tilde{\tau}_N \frac{\log 2}{2}\sqrt{N} - o(\sqrt{N}),$$
+   where $W(x) = (x\log(xN))^{-1/2}$ and $V(x) = (xN/\log(xN))^{1/2}$ are positive with $W, V'$ decreasing on $[1, \infty)$ for $N \ge e^2$, and $W(x)V'(x) = \frac{\sqrt{N}}{2}\frac{1 - 1/\log(xN)}{x\log(xN)}$ has exact antiderivative $\frac{\sqrt{N}}{2}\bigl(\log\log(xN) + \frac{1}{\log(xN)}\bigr)$.
+7. Squaring and combining gives $\tilde{\tau}_N^2 \frac{(\log 2)^2}{4} N - o(N) \le (\log 2 + o(1))(t^2 N + o(N))$. Letting $N \to \infty$ gives $\liminf_{n\to\infty} A(n)/\sqrt{n/\log n} \le \frac{2t}{\sqrt{\log 2}}$. $\square$
+
+**Python Verification (`erdos_158_theorem5_verify.py`, 0 failures):**
+- **Twin-Spike $3B \cup (3B + 1)$** ($t=2, N=120, M=40$): `max_r = 33`, `E_union/N = 2.382 <= t*sumE_i/N = 2.387 <= theo/N = 4.517` — PASS.
+- **Multi-Spike $13B + \{0,1,3,9\}$** ($t=4, N=150, M=35$): `max_r = 19`, `E_union/N = 3.105 <= t*sumE_i/N = 3.153 <= theo/N = 16.400` — PASS.
+- **Single Greedy Sidon** ($t=1, N=150, M=35$): `max_r = 1`, `E_union/N = 1.264 <= theo/N = 1.347` — PASS.
+- **Integral & weight bounds** ($N=100000, M=8685$): `∫W·V'/√N = 0.27134 → log(2)/2 = 0.34657`, `Σw² ub = 0.66782 → log(2) = 0.69315`.
+
+## Additional References (2026)
+- **Kevin O'Bryant (2026):** *On the Thickness of Infinite Generalized Sidon Sets, I*, [`arXiv:2606.28651`](https://arxiv.org/abs/2606.28651) (June/July 2026) — weighted block-energy $\liminf$ bounds for $g$-Golomb rulers.
+- **Kevin O'Bryant (2026):** *On the Thickness of Infinite Generalized Sidon Sets, II*, [`arXiv:2607.23795`](https://arxiv.org/abs/2607.23795) (July 2026) — extension to even-$h$ $B_h$-sets.
