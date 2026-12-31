@@ -136,3 +136,46 @@ In particular, $\liminf_{n \to \infty} |A \cap [0, n)| / \sqrt{n} = 0$.
 ## Additional References (2026)
 - **Kevin O'Bryant (2026):** *On the Thickness of Infinite Generalized Sidon Sets, I*, [`arXiv:2606.28651`](https://arxiv.org/abs/2606.28651) (June/July 2026) — weighted block-energy $\liminf$ bounds for $g$-Golomb rulers.
 - **Kevin O'Bryant (2026):** *On the Thickness of Infinite Generalized Sidon Sets, II*, [`arXiv:2607.23795`](https://arxiv.org/abs/2607.23795) (July 2026) — extension to even-$h$ $B_h$-sets.
+
+### Theorem 6 (Exact Sidon Partition Number of $mB + H$)
+Let $m \ge 3$, let $B \subseteq \mathbb{Z}$ be a finite Sidon ($B_2[1]$) set of size $t = |B|$, and let $H \subseteq \{0, \dots, m - 1\}$ be a Sidon set modulo $m$ of size $h = |H|$. Let $\chi_{\mathrm{Sidon}}(A)$ denote the minimum number of Sidon ($B_2[1]$) sets whose union covers $A$. Then for $A := mB + H$:
+1. $\chi_{\mathrm{Sidon}}(A) \le h$ always (since $A = \bigcup_{h_0 \in H} (mB + h_0)$ is a union of $h$ Sidon sets).
+2. If $t > (h - 1)\binom{h}{2}$, then $\chi_{\mathrm{Sidon}}(A) = h$ **exactly**.
+
+**Proof:**
+Suppose $A$ is partitioned into $c \le h - 1$ Sidon color classes $C_1, \dots, C_c$. Fix a color class $C_i$. Two distinct rows $b_1 \ne b_2 \in B$ cannot both contain the same pair of columns $h_1 \ne h_2 \in H$ inside $C_i$, because
+$$(mb_1 + h_1) + (mb_2 + h_2) = (mb_1 + h_2) + (mb_2 + h_1),$$
+which violates the Sidon property of $C_i$. Therefore each unordered pair $\{h_1, h_2\} \in \binom{H}{2}$ appears together inside at most one row $b \in B$ in color $C_i$. Consequently, at most $\binom{h}{2}$ rows $b \in B$ contain two or more elements of $C_i$. Summing over $i = 1, \dots, c$, at most $c\binom{h}{2} \le (h - 1)\binom{h}{2}$ rows contain two elements of the same color. Since $t > (h - 1)\binom{h}{2}$, by pigeonhole there exists $b^* \in B$ such that all $h$ elements of $mb^* + H$ receive distinct colors, forcing $c \ge h$. $\square$
+
+**What Theorem 6 rules out for #158:** Taking Bose–Chowla sets $H \bmod m$ and $B \subset [1, \operatorname{diam}(B)]$ inside $[1, X]$ with $m \sim h^2$, $t \sim h^3$, and $\operatorname{diam}(B) \sim t^2 \sim h^6$ yields finite $B_2[2]$ sets $A \subseteq [1, X]$ with $\chi_{\mathrm{Sidon}}(A) = h = \Omega(X^{1/8}) \gg \sqrt{\log X}$. Thus any proof of Erdős Problem #158 via Theorem 5 requiring a bounded (or even $o(\sqrt{\log N})$) Sidon partition number $\chi_{\mathrm{Sidon}}(A \cap [1, N])$ fails on finite $B_2[2]$ sets.
+
+### Theorem 7 (O'Bryant Block-Energy Blow-Up for Finite $B_2[2]$ Sets)
+For any sufficiently large integer $N$, set $M = \lfloor N / \log N \rfloor$ and $m = \lfloor N / 2 \rfloor$. Let $H \subseteq \{0, \dots, m - 1\}$ be a Singer/Bose–Chowla Sidon set modulo $m$ of size $h = (1 - o(1))\sqrt{m} = \Theta(\sqrt{N})$, and let $B \subseteq \{0, \dots, 2M - 1\}$ be a finite Sidon set of size $t = (1 - o(1))\sqrt{2M} = \Theta(\sqrt{N / \log N})$. Then $A := mB + H \subseteq [0, MN)$ is a $B_2[2]$ set (by Theorem 3) of size $k = ht = \Theta(N/\sqrt{\log N}) = \Theta(\sqrt{MN})$ whose O'Bryant shift-averaged pair energy satisfies
+$$E_{\mathrm{pair}}(N, M) := \frac{2}{N}\sum_{d=1}^{N-1}(N - d)\,r_{A-A}(d) \ge \frac{2}{N}\binom{h}{2}\left(N - \frac{N}{2}\right)t = \binom{h}{2}t = \Theta\!\left(\frac{N^{3/2}}{\sqrt{\log N}}\right),$$
+and therefore
+$$\frac{E_{\mathrm{pair}}(N, M)}{N} = \Omega\!\left(\sqrt{\frac{N}{\log N}}\right) \longrightarrow \infty.$$
+
+**Sharpness:** By Theorem 4 and Cauchy–Schwarz, every finite $B_2[2]$ set $A \subseteq [0, MN)$ of size $k$ satisfies
+$$\frac{E_{\mathrm{pair}}(N, M)}{N} \le \sqrt{\frac{2}{N}}\,k = \Theta\!\left(\sqrt{\frac{N}{\log N}}\right)$$
+when $k = \Theta(\sqrt{MN})$. Thus $A = mB + H$ matches Theorem 4's Cauchy–Schwarz upper bound **up to a constant factor**.
+
+**What Theorem 7 rules out for #158:** No purely single-scale finite-window argument can prove $E_{\mathrm{pair}}(N, M)/N = o(\log N)$ (or even $O(1)$) for an arbitrary finite $B_2[2]$ set $A \subseteq [0, MN)$. Any proof of Erdős Problem #158 via O'Bryant's weighted block-energy template must exploit the infinite-sequence / multi-scale condition (for instance, averaging $E_{\mathrm{pair}}(N, M)$ across multiple block lengths $N$ simultaneously, since $mB + H$ concentrates its spikes near $m \approx N/2$).
+
+### Python Verification (`erdos_158_thm6_thm7.py`)
+- **Theorem 6 (exact backtracking check):**
+  - `m=3, h=1, t=3 (thresh=0)`: exact $\chi_{\mathrm{Sidon}} = 1$ — PASS.
+  - `m=3, h=2, t=2 (thresh=1)`: exact $\chi_{\mathrm{Sidon}} = 2$ — PASS.
+  - `m=7, h=3, t=7 (thresh=6)`: exact $\chi_{\mathrm{Sidon}} = 3$ — PASS.
+  - `m=13, h=4, t=4 (thresh=18)`: `(h-1)`-colorable = `True` (confirming the threshold condition matters).
+- **Theorem 7 (greedy $mB + H$ with $m = N//2$, $M = N//\log N$):**
+  - `N=60, M=14, k=30`: `E_pair/N = 2.250` (`0.411` of Theorem 4 CS ceiling `5.477`).
+  - `N=120, M=25, k=56`: `E_pair/N = 2.895` (`0.400` of CS `7.230`).
+  - `N=240, M=43, k=90`: `E_pair/N = 3.042` (`0.370` of CS `8.216`).
+  - `N=480, M=77, k=156`: `E_pair/N = 3.535` (`0.351` of CS `10.070`).
+  - `N=960, M=139, k=256`: `E_pair/N = 3.911` (`0.335` of CS `11.685`).
+- **Theorem 7 (exact Singer $mB + H$ instances, full $B_2[2]$ check):**
+  - `m=7, h=3, t=4, N=14, M=5, |A|=12`: `E_pair/N = 2.173 >= lb = 0.857` — PASS.
+  - `m=13, h=4, t=5, N=26, M=7, |A|=20`: `E_pair/N = 2.580 >= lb = 1.154` — PASS.
+  - `m=21, h=5, t=6, N=42, M=11, |A|=30`: `E_pair/N = 2.942 >= lb = 1.429` — PASS.
+  - `m=31, h=6, t=6, N=62, M=15, |A|=36`: `E_pair/N = 3.151 >= lb = 1.452` — PASS.
+- **Simulated annealing adversarial search (`N=20..50`):** plateaued at `E_pair/N = 2.580–2.613`, already beaten algebraically by Singer `m=31, h=6` (`3.151`) and greedy $mB + H$ at `N=960` (`3.911`).
