@@ -1,4 +1,4 @@
-import Mathlib
+import Defs
 
 /-!
 # Erdős Problem #158 — Companion Lean 4 Formalization (`Erdos158Extensions.lean`)
@@ -24,21 +24,11 @@ open scoped BigOperators
 
 namespace Erdos158Extensions
 
-/-- Ordered non-decreasing sum representations `(a, b) ∈ A × A` with `a ≤ b` and `a + b = s`. -/
-def sumReps (A : Finset ℤ) (s : ℤ) : Finset (ℤ × ℤ) :=
-  (A ×ˢ A).filter fun p => p.1 ≤ p.2 ∧ p.1 + p.2 = s
-
-/-- A finite set `A ⊆ ℤ` is Sidon (`B₂[1]`) if every sum has at most one representation. -/
-def IsSidon (A : Finset ℤ) : Prop :=
-  ∀ s : ℤ, (sumReps A s).card ≤ 1
+open Erdos158.Z
 
 /-- Ordered pairs `(a, b) ∈ A × A` with `b - a = d`. -/
 def diffReps (A : Finset ℤ) (d : ℤ) : Finset (ℤ × ℤ) :=
   (A ×ˢ A).filter fun p => p.2 - p.1 = d
-
-/-- Product set `mB + H = {m * b + h | b ∈ B, h ∈ H}`. -/
-def prodSet (m : ℤ) (B H : Finset ℤ) : Finset ℤ :=
-  (B ×ˢ H).image fun p => m * p.1 + p.2
 
 /-- Number of elements of `A` in the half-open block `[t₀ + ℓ*N, t₀ + (ℓ+1)*N)`. -/
 def blockCount (A : Finset ℤ) (N : ℕ) (t₀ ℓ : ℕ) : ℕ :=

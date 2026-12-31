@@ -1,4 +1,4 @@
-import Mathlib
+import Defs
 
 /-!
 # Structural Fiber Theorems for Finite `B₂[2]` Sets (Erdős Problem #158)
@@ -27,20 +27,7 @@ open Finset
 
 namespace Erdos158Fibers
 
-/-- An unordered-pair representation `(a, b)` of `n` in `A` with `a ≤ b`. -/
-def sumReps (A : Finset ℤ) (n : ℤ) : Finset (ℤ × ℤ) :=
-  (A ×ˢ A).filter fun p => p.1 ≤ p.2 ∧ p.1 + p.2 = n
-
-/-- `A` is a `B₂[g]` set if every integer has at most `g` representations `a + b = n`
-with `a, b ∈ A` and `a ≤ b`. -/
-def IsB2g (A : Finset ℤ) (g : ℕ) : Prop :=
-  ∀ n : ℤ, (sumReps A n).card ≤ g
-
-/-- `A` is a `B₂[2]` set. -/
-def IsB22 (A : Finset ℤ) : Prop := IsB2g A 2
-
-/-- `A` is a strict Sidon (`B₂[1]`) set. -/
-def IsSidon (A : Finset ℤ) : Prop := IsB2g A 1
+open Erdos158.Z
 
 /-- Difference fiber `S_d(A) = {a ∈ A | a + d ∈ A}`. -/
 def diffFiber (A : Finset ℤ) (d : ℤ) : Finset ℤ :=
@@ -589,10 +576,6 @@ def IsSidonMod (H : Finset ℤ) (m : ℤ) : Prop :=
   ∀ h₁ h₂ h₃ h₄, h₁ ∈ H → h₂ ∈ H → h₃ ∈ H → h₄ ∈ H →
     h₁ ≤ h₂ → h₃ ≤ h₄ → (h₁ + h₂) % m = (h₃ + h₄) % m →
     (h₁ = h₃ ∧ h₂ = h₄)
-
-/-- Product set `mB + H = {m * b + h | b ∈ B, h ∈ H}`. -/
-def prodSet (m : ℤ) (B H : Finset ℤ) : Finset ℤ :=
-  (B ×ˢ H).image fun p => m * p.1 + p.2
 
 /-- Unique Euclidean decomposition inside `prodSet m B H` when `H ⊆ [0, m)`. -/
 lemma prodSet_decomp_unique {m b₁ h₁ b₂ h₂ : ℤ} (hm : 1 ≤ m)

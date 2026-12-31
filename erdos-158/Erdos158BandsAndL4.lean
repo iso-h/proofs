@@ -8,22 +8,16 @@
   Status: Verified with Mathlib v4.38.0-rc2 (zero `sorry`s).
 -/
 
-import Mathlib
+import Defs
 
 namespace Erdos158BandsAndL4
 
 open Finset
 open scoped BigOperators
+open Erdos158 (two_mul_choose_two)
+open Erdos158.N
 
 /-! ### 1. Core Definitions -/
-
-/-- Number of ordered pairs `(a, b) ∈ A × A` with `b = a + d`. -/
-def diffCount (A : Finset ℕ) (d : ℕ) : ℕ :=
-  ((A ×ˢ A).filter (fun p => p.2 = p.1 + d)).card
-
-/-- Number of ordered pairs `(a, b) ∈ A × A` with `a + b = n`. -/
-def sumCount (A : Finset ℕ) (n : ℕ) : ℕ :=
-  ((A ×ˢ A).filter (fun p => p.1 + p.2 = n)).card
 
 /-- Discrete additive energy `|{(a, b, c, d) ∈ A^4 : a + b = c + d}|`. -/
 def additiveEnergy (A : Finset ℕ) : ℕ :=
@@ -33,25 +27,9 @@ def additiveEnergy (A : Finset ℕ) : ℕ :=
 def sumSet (A : Finset ℕ) : Finset ℕ :=
   (A ×ˢ A).image (fun p => p.1 + p.2)
 
-/-- Diagonal sums `{2 * a : a ∈ A}`. -/
-def diagSums (A : Finset ℕ) : Finset ℕ :=
-  A.image (fun a => 2 * a)
-
 /-- Non-diagonal sums with unique unordered pair (`sumCount A n = 2`). -/
 def U1Sums (A : Finset ℕ) : Finset ℕ :=
   (sumSet A \ diagSums A).filter (fun n => sumCount A n = 2)
-
-/-- Finite `B_2[2]` predicate in ordered representation form:
-every diagonal sum `2a` (`a ∈ A`) has at most 3 ordered representations,
-and every non-diagonal sum has at most 4 ordered representations. -/
-def IsB22 (A : Finset ℕ) : Prop :=
-  (∀ n ∈ diagSums A, sumCount A n ≤ 3) ∧
-  (∀ n ∉ diagSums A, sumCount A n ≤ 4)
-
-/-- Finite Sidon (`B_2[1]`) predicate. -/
-def IsSidon (S : Finset ℕ) : Prop :=
-  ∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, ∀ d ∈ S,
-    a + b = c + d → (a = c ∧ b = d) ∨ (a = d ∧ b = c)
 
 /-- Sum of linear difference counts over a band `B`. -/
 def bandLin (A B : Finset ℕ) : ℕ :=
@@ -422,8 +400,7 @@ theorem theorem10_global_L2_diff_bound (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0
   have hcap := b22_L4_cap A hA
   have hmono : ∑ d ∈ D, (diffCount A d) ^ 2 ≤ ∑ d ∈ D', (diffCount A d) ^ 2 :=
     Finset.sum_le_sum_of_subset (Finset.subset_union_left)
-  have hchoose : 2 * A.card.choose 2 = A.card * (A.card - 1) := by
-    rw [Nat.choose_two_right, Nat.mul_div_cancel' (Nat.even_mul_pred_self A.card).two_dvd]
+  have hchoose : 2 * A.card.choose 2 = A.card * (A.card - 1) := two_mul_choose_two A.card
   have hsq : A.card ^ 2 = A.card * (A.card - 1) + A.card := by
     cases A.card with
     | zero => simp
