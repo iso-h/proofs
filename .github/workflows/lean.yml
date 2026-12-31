@@ -1,1 +1,45 @@
+name: Lean 4 CI (Erdos 158)
 
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'erdos-158/**'
+      - '.github/workflows/lean.yml'
+  pull_request:
+    paths:
+      - 'erdos-158/**'
+      - '.github/workflows/lean.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: erdos-158
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and pinned Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(tr -d '[:space:]' < lean-toolchain)"
+
+      - name: Fetch Mathlib precompiled cache
+        run: lake exe cache get
+
+      - name: Verify Erdos158Fibers.lean
+        run: lake env lean Erdos158Fibers.lean
+
+      - name: Verify Erdos158Extensions.lean
+        run: lake env lean Erdos158Extensions.lean
