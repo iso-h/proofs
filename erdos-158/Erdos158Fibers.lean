@@ -1,0 +1,528 @@
+import Mathlib
+
+/-!
+# Structural Fiber Theorems for Finite `B₂[2]` Sets (Erdős Problem #158)
+
+This file formalizes three elementary, self-contained structural results for
+finite `B₂[2]` sets over `ℤ` (equivalently `ℕ` via `Int.ofNat`):
+
+1. **Theorem 1 (`rect_diff_identity`)**: Exact Rectangle–Difference Identity
+   `∑_{d ≥ 1} C(r_d, 2) = 2 * U₂(A) + D₂(A)`.
+2. **Theorem 2 (`no_nonadjacent_3ap`, `unique_4ap`, `no_5ap`, `sidon_fiber_of_no_4ap`,
+   `one_deletion_sidon_fiber`)**:
+   - No two non-adjacent 3-term arithmetic progressions of the same step `d ≥ 1`.
+   - At most one 4-term AP of step `d ≥ 1` (hence no 5-term AP of step `d ≥ 1`).
+   - Deleting the unique `a + d` from the difference fiber `S_d(A)` (if a 4-AP
+     exists) leaves a strict Sidon set `S_d'(A)` of size `|S_d(A)| - 1`.
+3. **Proposition (`twin_spike_is_b22`, `twin_spike_fiber_one`)**:
+   For any Sidon set `B`, `A = 3B ∪ (3B + 1)` is `B₂[2]` with `S₁(A) = 3B`,
+   so `r_{A-A}(1) = |B|`.
+
+Note: This file uses standard Mathlib definitions over `ℤ` so that edge cases
+such as `0 ∈ A`, empty/singleton sets, and arbitrary integer shifts are handled
+uniformly without truncated natural-number subtraction.
+-/
+
+open Finset
+
+namespace Erdos158Fibers
+
+/-- An unordered-pair representation `(a, b)` of `n` in `A` with `a ≤ b`. -/
+def sumReps (A : Finset ℤ) (n : ℤ) : Finset (ℤ × ℤ) :=
+  (A ×ˢ A).filter fun p => p.1 ≤ p.2 ∧ p.1 + p.2 = n
+
+/-- `A` is a `B₂[g]` set if every integer has at most `g` representations `a + b = n`
+with `a, b ∈ A` and `a ≤ b`. -/
+def IsB2g (A : Finset ℤ) (g : ℕ) : Prop :=
+  ∀ n : ℤ, (sumReps A n).card ≤ g
+
+/-- `A` is a `B₂[2]` set. -/
+def IsB22 (A : Finset ℤ) : Prop := IsB2g A 2
+
+/-- `A` is a strict Sidon (`B₂[1]`) set. -/
+def IsSidon (A : Finset ℤ) : Prop := IsB2g A 1
+
+/-- Difference fiber `S_d(A) = {a ∈ A | a + d ∈ A}`. -/
+def diffFiber (A : Finset ℤ) (d : ℤ) : Finset ℤ :=
+  A.filter fun a => a + d ∈ A
+
+/-- Helper: if three distinct ordered pairs `(a, b)` with `a ≤ b` in `A` sum to `s`,
+then `A` is not `B₂[2]`. -/
+lemma not_three_sumReps {A : Finset ℤ} (hA : IsB22 A) {s : ℤ}
+    {p₁ p₂ p₃ : ℤ × ℤ}
+    (hp₁ : p₁ ∈ sumReps A s) (hp₂ : p₂ ∈ sumReps A s) (hp₃ : p₃ ∈ sumReps A s)
+    (h12 : p₁ ≠ p₂) (h13 : p₁ ≠ p₃) (h23 : p₂ ≠ p₃) : False := by
+  have hsub : ({p₁, p₂, p₃} : Finset (ℤ × ℤ)) ⊆ sumReps A s := by
+    intro p hp
+    simp only [mem_insert, mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl <;> assumption
+  have hcard : ({p₁, p₂, p₃} : Finset (ℤ × ℤ)).card = 3 := by
+    simp [h12, h13, h23]
+  have hle : 3 ≤ (sumReps A s).card := hcard ▸ card_le_card hsub
+  exact absurd (hA s) (by omega)
+
+/-- **Theorem 2(i) (No non-adjacent 3-APs of step `d ≥ 1`)**:
+In any `B₂[2]` set `A`, if `a < b` are both starts of 3-term arithmetic progressions
+of step `d ≥ 1` contained in `A`, then `b = a + d`. -/
+theorem no_nonadjacent_3ap {A : Finset ℤ} (hA : IsB22 A) {d a b : ℤ} (hd : 1 ≤ d)
+    (ha0 : a ∈ A) (ha1 : a + d ∈ A) (ha2 : a + 2 * d ∈ A)
+    (hb0 : b ∈ A) (hb1 : b + d ∈ A) (hb2 : b + 2 * d ∈ A)
+    (hab : a < b) : b = a + d := by
+  by_contra hne
+  have hlt_or_gt : b < a + d ∨ a + d < b := lt_or_gt_of_ne hne
+  let s : ℤ := a + b + 2 * d
+  have hp1 : (a, b + 2 * d) ∈ sumReps A s := by
+    simp only [sumReps, mem_filter, mem_product]
+    exact ⟨⟨ha0, hb2⟩, by omega, by omega⟩
+  rcases hlt_or_gt with hlt | hgt
+  · have hp2 : (b, a + 2 * d) ∈ sumReps A s := by
+      simp only [sumReps, mem_filter, mem_product]
+      exact ⟨⟨hb0, ha2⟩, by omega, by omega⟩
+    have hp3 : (a + d, b + d) ∈ sumReps A s := by
+      simp only [sumReps, mem_filter, mem_product]
+      exact ⟨⟨ha1, hb1⟩, by omega, by omega⟩
+    exact not_three_sumReps hA hp1 hp2 hp3
+      (by intro h; simp only [Prod.mk.injEq] at h; omega)
+      (by intro h; simp only [Prod.mk.injEq] at h; omega)
+      (by intro h; simp only [Prod.mk.injEq] at h; omega)
+  · have hp2 : (a + d, b + d) ∈ sumReps A s := by
+      simp only [sumReps, mem_filter, mem_product]
+      exact ⟨⟨ha1, hb1⟩, by omega, by omega⟩
+    have hp3 : (min (a + 2 * d) b, max (a + 2 * d) b) ∈ sumReps A s := by
+      simp only [sumReps, mem_filter, mem_product]
+      refine ⟨⟨?_, ?_⟩, min_le_max, by omega⟩
+      · rcases min_cases (a + 2 * d) b with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, ha2, hb0]
+      · rcases max_cases (a + 2 * d) b with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, ha2, hb0]
+    exact not_three_sumReps hA hp1 hp2 hp3
+      (by intro h; simp only [Prod.mk.injEq] at h; omega)
+      (by intro h; simp only [Prod.mk.injEq] at h; omega)
+      (by intro h; simp only [Prod.mk.injEq] at h; omega)
+
+/-- **Theorem 2(ii) (Uniqueness of 4-APs of step `d ≥ 1`)**:
+A `B₂[2]` set contains at most one 4-term arithmetic progression of any fixed step `d ≥ 1`. -/
+theorem unique_4ap {A : Finset ℤ} (hA : IsB22 A) {d a b : ℤ} (hd : 1 ≤ d)
+    (ha0 : a ∈ A) (ha1 : a + d ∈ A) (ha2 : a + 2 * d ∈ A) (ha3 : a + 3 * d ∈ A)
+    (hb0 : b ∈ A) (hb1 : b + d ∈ A) (hb2 : b + 2 * d ∈ A) (hb3 : b + 3 * d ∈ A) :
+    a = b := by
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · have hb_eq : b = a + d :=
+      no_nonadjacent_3ap hA hd ha0 ha1 ha2 hb0 hb1 hb2 hlt
+    have hcontra : b + d = a + d :=
+      no_nonadjacent_3ap hA hd ha0 ha1 ha2 hb1
+        (by convert hb2 using 1; ring) (by convert hb3 using 1; ring) (by omega)
+    omega
+  · have ha_eq : a = b + d :=
+      no_nonadjacent_3ap hA hd hb0 hb1 hb2 ha0 ha1 ha2 hgt
+    have hcontra : a + d = b + d :=
+      no_nonadjacent_3ap hA hd hb0 hb1 hb2 ha1
+        (by convert ha2 using 1; ring) (by convert ha3 using 1; ring) (by omega)
+    omega
+
+/-- **Corollary (No 5-APs of step `d ≥ 1`)**:
+No `B₂[2]` set contains a 5-term arithmetic progression of step `d ≥ 1`. -/
+theorem no_5ap {A : Finset ℤ} (hA : IsB22 A) {d a : ℤ} (hd : 1 ≤ d)
+    (ha0 : a ∈ A) (ha1 : a + d ∈ A) (ha2 : a + 2 * d ∈ A)
+    (ha3 : a + 3 * d ∈ A) (ha4 : a + 4 * d ∈ A) : False := by
+  have heq : a = a + d :=
+    unique_4ap hA hd ha0 ha1 ha2 ha3 ha1
+      (by convert ha2 using 1; ring)
+      (by convert ha3 using 1; ring)
+      (by convert ha4 using 1; ring)
+  omega
+
+/-- Key collision lemma for Theorem 2(iii): any nontrivial sum collision inside
+the difference fiber `S_d(A)` must come from a 4-AP `{u₁, u₁+d, u₁+2d, u₁+3d} ⊆ A`
+with `u₁ < u₂ = v₂ = u₁ + d < v₁ = u₁ + 2d`. -/
+theorem fiber_collision_forces_4ap {A : Finset ℤ} (hA : IsB22 A) {d u₁ v₁ u₂ v₂ : ℤ}
+    (hd : 1 ≤ d)
+    (hu₁ : u₁ ∈ diffFiber A d) (hv₁ : v₁ ∈ diffFiber A d)
+    (hu₂ : u₂ ∈ diffFiber A d) (hv₂ : v₂ ∈ diffFiber A d)
+    (h1 : u₁ ≤ v₁) (h2 : u₂ ≤ v₂) (h12 : u₁ < u₂)
+    (hsum : u₁ + v₁ = u₂ + v₂) :
+    u₂ = u₁ + d ∧ v₂ = u₁ + d ∧ v₁ = u₁ + 2 * d ∧
+    u₁ ∈ A ∧ u₁ + d ∈ A ∧ u₁ + 2 * d ∈ A ∧ u₁ + 3 * d ∈ A := by
+  simp only [diffFiber, mem_filter] at hu₁ hv₁ hu₂ hv₂
+  let s : ℤ := u₁ + v₁ + d
+  have hp1 : (u₁, v₁ + d) ∈ sumReps A s := by
+    simp only [sumReps, mem_filter, mem_product]
+    exact ⟨⟨hu₁.1, hv₁.2⟩, by omega, by omega⟩
+  have hp2 : (min (u₁ + d) v₁, max (u₁ + d) v₁) ∈ sumReps A s := by
+    simp only [sumReps, mem_filter, mem_product]
+    refine ⟨⟨?_, ?_⟩, min_le_max, by omega⟩
+    · rcases min_cases (u₁ + d) v₁ with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu₁.2, hv₁.1]
+    · rcases max_cases (u₁ + d) v₁ with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu₁.2, hv₁.1]
+  have hp3 : (u₂, v₂ + d) ∈ sumReps A s := by
+    simp only [sumReps, mem_filter, mem_product]
+    exact ⟨⟨hu₂.1, hv₂.2⟩, by omega, by omega⟩
+  have hp4 : (min (u₂ + d) v₂, max (u₂ + d) v₂) ∈ sumReps A s := by
+    simp only [sumReps, mem_filter, mem_product]
+    refine ⟨⟨?_, ?_⟩, min_le_max, by omega⟩
+    · rcases min_cases (u₂ + d) v₂ with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu₂.2, hv₂.1]
+    · rcases max_cases (u₂ + d) v₂ with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu₂.2, hv₂.1]
+  have h12_ne : (u₁, v₁ + d) ≠ (min (u₁ + d) v₁, max (u₁ + d) v₁) := by
+    intro h; simp only [Prod.mk.injEq] at h; omega
+  have h13_ne : (u₁, v₁ + d) ≠ (u₂, v₂ + d) := by
+    intro h; simp only [Prod.mk.injEq] at h; omega
+  have h23_eq : (min (u₁ + d) v₁, max (u₁ + d) v₁) = (u₂, v₂ + d) := by
+    by_contra hne
+    exact not_three_sumReps hA hp1 hp2 hp3 h12_ne h13_ne hne
+  have h14_ne : (u₁, v₁ + d) ≠ (min (u₂ + d) v₂, max (u₂ + d) v₂) := by
+    intro h; simp only [Prod.mk.injEq] at h; omega
+  have h24_eq : (min (u₁ + d) v₁, max (u₁ + d) v₁) = (min (u₂ + d) v₂, max (u₂ + d) v₂) := by
+    by_contra hne
+    exact not_three_sumReps hA hp1 hp2 hp4 h12_ne h14_ne hne
+  simp only [Prod.mk.injEq] at h23_eq h24_eq
+  have hu2_eq : u₂ = u₁ + d := by omega
+  have hv2_eq : v₂ = u₁ + d := by omega
+  have hv1_eq : v₁ = u₁ + 2 * d := by omega
+  refine ⟨hu2_eq, hv2_eq, hv1_eq, hu₁.1, ?_, ?_, ?_⟩
+  · simpa [hu2_eq] using hu₂.1
+  · simpa [hv1_eq] using hv₁.1
+  · have : v₁ + d = u₁ + 3 * d := by omega
+    simpa [this] using hv₁.2
+
+/-- **Theorem 2(iii), Case 1**: If `A` has no 4-AP of step `d ≥ 1`, then `S_d(A)` is
+already a strict Sidon set. -/
+theorem sidon_fiber_of_no_4ap {A : Finset ℤ} (hA : IsB22 A) {d : ℤ} (hd : 1 ≤ d)
+    (hno4 : ∀ a : ℤ, ¬ (a ∈ A ∧ a + d ∈ A ∧ a + 2 * d ∈ A ∧ a + 3 * d ∈ A)) :
+    IsSidon (diffFiber A d) := by
+  intro s
+  by_contra hgt
+  have h2 : 2 ≤ (sumReps (diffFiber A d) s).card := by omega
+  obtain ⟨p, hp, q, hq, hpq⟩ := one_lt_card.mp (by omega : 1 < (sumReps (diffFiber A d) s).card)
+  simp only [sumReps, mem_filter, mem_product] at hp hq
+  have hneq1 : p.1 ≠ q.1 := by
+    intro heq
+    apply hpq
+    ext
+    · exact heq
+    · omega
+  rcases lt_or_gt_of_ne hneq1 with hlt | hgt'
+  · have hcol := fiber_collision_forces_4ap hA hd hp.1.1 hp.1.2 hq.1.1 hq.1.2
+      hp.2.1 hq.2.1 hlt (by omega)
+    exact hno4 p.1 ⟨hcol.2.2.2.1, hcol.2.2.2.2.1, hcol.2.2.2.2.2.1, hcol.2.2.2.2.2.2⟩
+  · have hcol := fiber_collision_forces_4ap hA hd hq.1.1 hq.1.2 hp.1.1 hp.1.2
+      hq.2.1 hp.2.1 hgt' (by omega)
+    exact hno4 q.1 ⟨hcol.2.2.2.1, hcol.2.2.2.2.1, hcol.2.2.2.2.2.1, hcol.2.2.2.2.2.2⟩
+
+/-- **Theorem 2(iii), Case 2 (1-Deletion Sidon Fiber Theorem)**:
+If `{a, a+d, a+2d, a+3d} ⊆ A` is the unique 4-AP of step `d ≥ 1` in a `B₂[2]` set `A`,
+then `(diffFiber A d).erase (a + d)` is a strict Sidon set of size `|diffFiber A d| - 1`. -/
+theorem one_deletion_sidon_fiber {A : Finset ℤ} (hA : IsB22 A) {d a : ℤ} (hd : 1 ≤ d)
+    (ha0 : a ∈ A) (ha1 : a + d ∈ A) (ha2 : a + 2 * d ∈ A) (ha3 : a + 3 * d ∈ A) :
+    IsSidon ((diffFiber A d).erase (a + d)) ∧
+    ((diffFiber A d).erase (a + d)).card + 1 = (diffFiber A d).card := by
+  refine ⟨?_, ?_⟩
+  · intro s
+    by_contra hgt
+    obtain ⟨p, hp, q, hq, hpq⟩ := one_lt_card.mp
+      (by omega : 1 < (sumReps ((diffFiber A d).erase (a + d)) s).card)
+    simp only [sumReps, mem_filter, mem_product, mem_erase] at hp hq
+    have hneq1 : p.1 ≠ q.1 := by
+      intro heq; apply hpq; ext
+      · exact heq
+      · omega
+    rcases lt_or_gt_of_ne hneq1 with hlt | hgt'
+    · have hcol := fiber_collision_forces_4ap hA hd hp.1.1.2 hp.1.2.2 hq.1.1.2 hq.1.2.2
+        hp.2.1 hq.2.1 hlt (by omega)
+      have heq_a : p.1 = a := unique_4ap hA hd hcol.2.2.2.1 hcol.2.2.2.2.1
+        hcol.2.2.2.2.2.1 hcol.2.2.2.2.2.2 ha0 ha1 ha2 ha3
+      exact hq.1.1.1 (by omega)
+    · have hcol := fiber_collision_forces_4ap hA hd hq.1.1.2 hq.1.2.2 hp.1.1.2 hp.1.2.2
+        hq.2.1 hp.2.1 hgt' (by omega)
+      have heq_a : q.1 = a := unique_4ap hA hd hcol.2.2.2.1 hcol.2.2.2.2.1
+        hcol.2.2.2.2.2.1 hcol.2.2.2.2.2.2 ha0 ha1 ha2 ha3
+      exact hp.1.1.1 (by omega)
+  · have hmem : a + d ∈ diffFiber A d := by
+      simp only [diffFiber, mem_filter]
+      exact ⟨ha1, by convert ha2 using 1; ring⟩
+    exact card_erase_add_one hmem
+
+/-- Ordered pairs `((x₁, y₁), (x₂, y₂))` with `x₁ < x₂`, `y₁ - x₁ = y₂ - x₂ ≥ 1`, all in `A`. -/
+def rectPairs (A : Finset ℤ) : Finset ((ℤ × ℤ) × (ℤ × ℤ)) :=
+  ((A ×ˢ A) ×ˢ (A ×ˢ A)).filter fun q =>
+    q.1.1 < q.2.1 ∧ 1 ≤ q.1.2 - q.1.1 ∧ q.1.2 - q.1.1 = q.2.2 - q.2.1
+
+/-- Sums `s` with `r_A(s) = 2` and no diagonal representation `s = 2a` (`a ∈ A`). -/
+def U2Sums (A : Finset ℤ) : Finset ℤ :=
+  ((A ×ˢ A).image fun p => p.1 + p.2).filter fun s =>
+    (sumReps A s).card = 2 ∧ ∀ a ∈ A, 2 * a ≠ s
+
+/-- Sums `s` with `r_A(s) = 2` and a diagonal representation `s = 2a` (`a ∈ A`). -/
+def D2Sums (A : Finset ℤ) : Finset ℤ :=
+  ((A ×ˢ A).image fun p => p.1 + p.2).filter fun s =>
+    (sumReps A s).card = 2 ∧ ∃ a ∈ A, 2 * a = s
+
+/-- **Theorem 1 (Exact Rectangle–Difference Identity)**:
+For any finite `B₂[2]` set `A ⊆ ℤ`,
+`∑_{d ∈ (A - A)_{≥1}} C(r_d, 2) = 2 * |U₂(A)| + |D₂(A)|`.
+Here the LHS is counted directly as `(rectPairs A).card`. -/
+theorem rect_diff_identity {A : Finset ℤ} (hA : IsB22 A) :
+    (rectPairs A).card = 2 * (U2Sums A).card + (D2Sums A).card := by
+  let f : (ℤ × ℤ) × (ℤ × ℤ) → ℤ := fun q => q.1.1 + q.2.2
+  have hmaps : ∀ q ∈ rectPairs A, f q ∈ U2Sums A ∪ D2Sums A := by
+    intro q hq
+    simp only [rectPairs, mem_filter, mem_product] at hq
+    have hsum_eq : q.1.1 + q.2.2 = q.2.1 + q.1.2 := by omega
+    have hp1 : (q.1.1, q.2.2) ∈ sumReps A (f q) := by
+      simp only [sumReps, mem_filter, mem_product, f]
+      exact ⟨⟨hq.1.1.1, hq.1.2.2⟩, by omega, rfl⟩
+    have hp2 : (min q.2.1 q.1.2, max q.2.1 q.1.2) ∈ sumReps A (f q) := by
+      simp only [sumReps, mem_filter, mem_product, f]
+      refine ⟨⟨?_, ?_⟩, min_le_max, by omega⟩
+      · rcases min_cases q.2.1 q.1.2 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hq.1.2.1, hq.1.1.2]
+      · rcases max_cases q.2.1 q.1.2 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hq.1.2.1, hq.1.1.2]
+    have hne : (q.1.1, q.2.2) ≠ (min q.2.1 q.1.2, max q.2.1 q.1.2) := by
+      intro h; simp only [Prod.mk.injEq] at h; omega
+    have hcard_ge : 2 ≤ (sumReps A (f q)).card := by
+      have hsub : ({(q.1.1, q.2.2), (min q.2.1 q.1.2, max q.2.1 q.1.2)} : Finset (ℤ × ℤ)) ⊆
+          sumReps A (f q) := by
+        intro p hp; simp only [mem_insert, mem_singleton] at hp
+        rcases hp with rfl | rfl <;> assumption
+      exact (by simp [hne] : ({(q.1.1, q.2.2), (min q.2.1 q.1.2, max q.2.1 q.1.2)} : Finset (ℤ × ℤ)).card = 2) ▸
+        card_le_card hsub
+    have hcard_eq : (sumReps A (f q)).card = 2 := le_antisymm (hA (f q)) hcard_ge
+    have himg : f q ∈ (A ×ˢ A).image (fun p => p.1 + p.2) := by
+      exact mem_image.mpr ⟨(q.1.1, q.2.2), mem_product.mpr ⟨hq.1.1.1, hq.1.2.2⟩, rfl⟩
+    by_cases hd : ∃ a ∈ A, 2 * a = f q
+    · exact mem_union_right _ (mem_filter.mpr ⟨himg, hcard_eq, hd⟩)
+    · push_neg at hd
+      exact mem_union_left _ (mem_filter.mpr ⟨himg, hcard_eq, hd⟩)
+  have hdisj : Disjoint (U2Sums A) (D2Sums A) := by
+    rw [disjoint_left]
+    intro s hu hd
+    simp only [U2Sums, D2Sums, mem_filter] at hu hd
+    obtain ⟨a, ha, heq⟩ := hd.2.2
+    exact hu.2.2 a ha heq
+  calc (rectPairs A).card
+        = ((U2Sums A ∪ D2Sums A).biUnion fun s => (rectPairs A).filter fun q => f q = s).card := by
+            congr 1; ext q; simp only [mem_biUnion, mem_filter]
+            exact ⟨fun hq => ⟨f q, hmaps q hq, hq, rfl⟩, fun ⟨_, _, hq, _⟩ => hq⟩
+      _ = ∑ s ∈ U2Sums A ∪ D2Sums A, ((rectPairs A).filter fun q => f q = s).card := by
+            rw [card_biUnion]
+            intro s₁ _ s₂ _ hne
+            rw [disjoint_left]; intro q h1 h2
+            simp only [mem_filter] at h1 h2
+            exact hne (h1.2.symm.trans h2.2)
+      _ = ∑ s ∈ U2Sums A, ((rectPairs A).filter fun q => f q = s).card +
+          ∑ s ∈ D2Sums A, ((rectPairs A).filter fun q => f q = s).card := by
+            rw [sum_union hdisj]
+      _ = ∑ _s ∈ U2Sums A, 2 + ∑ _s ∈ D2Sums A, 1 := by
+            congr 1
+            · apply sum_congr rfl
+              intro s hs
+              simp only [U2Sums, mem_filter] at hs
+              obtain ⟨p₁, p₂, hne, heq_set⟩ := card_eq_two.mp hs.2.1
+              have hp₁ : p₁ ∈ sumReps A s := by rw [heq_set]; simp
+              have hp₂ : p₂ ∈ sumReps A s := by rw [heq_set]; simp
+              simp only [sumReps, mem_filter, mem_product] at hp₁ hp₂
+              have hfst_ne : p₁.1 ≠ p₂.1 := by
+                intro h; apply hne; ext
+                · exact h
+                · omega
+              wlog hlt : p₁.1 < p₂.1 generalizing p₁ p₂
+              · exact this p₂ p₁ hne.symm (by rw [heq_set]; ext; simp [or_comm]) hp₂ hp₁ hfst_ne.symm
+                  (lt_of_le_of_ne (le_of_not_gt hlt) hfst_ne.symm)
+              have hnd1 : p₁.1 < p₁.2 := lt_of_le_of_ne hp₁.2.1 (by intro h; exact hs.2.2 p₁.1 hp₁.1.1 (by omega))
+              have hnd2 : p₂.1 < p₂.2 := lt_of_le_of_ne hp₂.2.1 (by intro h; exact hs.2.2 p₂.1 hp₂.1.1 (by omega))
+              let q₁ : (ℤ × ℤ) × (ℤ × ℤ) := ((p₁.1, p₂.2), (p₂.1, p₁.2))
+              let q₂ : (ℤ × ℤ) × (ℤ × ℤ) := ((p₁.1, p₂.1), (p₂.2, p₁.2))
+              have hq12 : q₁ ≠ q₂ := by
+                intro h; simp only [q₁, q₂, Prod.mk.injEq] at h; omega
+              have hfib : (rectPairs A).filter (fun q => f q = s) = {q₁, q₂} := by
+                ext q
+                simp only [mem_filter, rectPairs, mem_product, mem_insert, mem_singleton, f]
+                constructor
+                · rintro ⟨⟨⟨⟨hx1, hy1⟩, ⟨hx2, hy2⟩⟩, hlt_x, hpos, hdiff⟩, hfs⟩
+                  have h1 : (q.1.1, q.2.2) ∈ sumReps A s := by
+                    simp only [sumReps, mem_filter, mem_product]
+                    exact ⟨⟨hx1, hy2⟩, by omega, by omega⟩
+                  have h2 : (min q.2.1 q.1.2, max q.2.1 q.1.2) ∈ sumReps A s := by
+                    simp only [sumReps, mem_filter, mem_product]
+                    refine ⟨⟨?_, ?_⟩, min_le_max, by omega⟩
+                    · rcases min_cases q.2.1 q.1.2 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hx2, hy1]
+                    · rcases max_cases q.2.1 q.1.2 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hx2, hy1]
+                  rw [heq_set] at h1 h2
+                  simp only [mem_insert, mem_singleton] at h1 h2
+                  have h1_ne_2 : (q.1.1, q.2.2) ≠ (min q.2.1 q.1.2, max q.2.1 q.1.2) := by
+                    intro h; simp only [Prod.mk.injEq] at h; omega
+                  rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
+                  · exact absurd (h1.trans h2.symm) h1_ne_2
+                  · simp only [Prod.mk.injEq] at h1 h2
+                    rcases le_total q.2.1 q.1.2 with hle | hle
+                    · left; ext <;> simp [q₁] <;> omega
+                    · right; ext <;> simp [q₂] <;> omega
+                  · simp only [Prod.mk.injEq] at h1 h2; omega
+                  · exact absurd (h1.trans h2.symm) h1_ne_2
+                · rintro (rfl | rfl)
+                  · exact ⟨⟨⟨⟨hp₁.1.1, hp₂.1.2⟩, ⟨hp₂.1.1, hp₁.1.2⟩⟩, hlt, by omega, by omega⟩, by omega⟩
+                  · exact ⟨⟨⟨⟨hp₁.1.1, hp₂.1.1⟩, ⟨hp₂.1.2, hp₁.1.2⟩⟩, hlt, by omega, by omega⟩, by omega⟩
+              rw [hfib, card_pair hq12]
+            · apply sum_congr rfl
+              intro s hs
+              simp only [D2Sums, mem_filter] at hs
+              obtain ⟨a, ha, h2a⟩ := hs.2.2
+              obtain ⟨p₁, p₂, hne, heq_set⟩ := card_eq_two.mp hs.2.1
+              have hdiag : (a, a) ∈ sumReps A s := by
+                simp only [sumReps, mem_filter, mem_product]
+                exact ⟨⟨ha, ha⟩, le_rfl, by omega⟩
+              rw [heq_set] at hdiag
+              simp only [mem_insert, mem_singleton] at hdiag
+              wlog hp2_eq : p₂ = (a, a) generalizing p₁ p₂
+              · rcases hdiag with h | h
+                · exact this p₂ p₁ hne.symm (by rw [heq_set]; ext; simp [or_comm]) (Or.inr h) h
+                · exact absurd h hp2_eq
+              have hp₁ : p₁ ∈ sumReps A s := by rw [heq_set]; simp
+              simp only [sumReps, mem_filter, mem_product] at hp₁
+              have hlt : p₁.1 < a ∧ a < p₁.2 := by
+                have hne_a : p₁.1 ≠ a := by
+                  intro h; apply hne; rw [hp2_eq]; ext <;> omega
+                omega
+              let q₀ : (ℤ × ℤ) × (ℤ × ℤ) := ((p₁.1, a), (a, p₁.2))
+              have hfib : (rectPairs A).filter (fun q => f q = s) = {q₀} := by
+                ext q
+                simp only [mem_filter, rectPairs, mem_product, mem_singleton, f]
+                constructor
+                · rintro ⟨⟨⟨⟨hx1, hy1⟩, ⟨hx2, hy2⟩⟩, hlt_x, hpos, hdiff⟩, hfs⟩
+                  have h1 : (q.1.1, q.2.2) ∈ sumReps A s := by
+                    simp only [sumReps, mem_filter, mem_product]
+                    exact ⟨⟨hx1, hy2⟩, by omega, by omega⟩
+                  have h2 : (min q.2.1 q.1.2, max q.2.1 q.1.2) ∈ sumReps A s := by
+                    simp only [sumReps, mem_filter, mem_product]
+                    refine ⟨⟨?_, ?_⟩, min_le_max, by omega⟩
+                    · rcases min_cases q.2.1 q.1.2 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hx2, hy1]
+                    · rcases max_cases q.2.1 q.1.2 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hx2, hy1]
+                  rw [heq_set, hp2_eq] at h1 h2
+                  simp only [mem_insert, mem_singleton] at h1 h2
+                  have h1_ne_2 : (q.1.1, q.2.2) ≠ (min q.2.1 q.1.2, max q.2.1 q.1.2) := by
+                    intro h; simp only [Prod.mk.injEq] at h; omega
+                  rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
+                  · exact absurd (h1.trans h2.symm) h1_ne_2
+                  · simp only [Prod.mk.injEq] at h1 h2; ext <;> simp [q₀] <;> omega
+                  · simp only [Prod.mk.injEq] at h1 h2; omega
+                  · exact absurd (h1.trans h2.symm) h1_ne_2
+                · rintro rfl
+                  exact ⟨⟨⟨⟨hp₁.1.1, ha⟩, ⟨ha, hp₁.1.2⟩⟩, hlt.1, by omega, by omega⟩, by omega⟩
+              rw [hfib, card_singleton]
+      _ = 2 * (U2Sums A).card + (D2Sums A).card := by
+            simp [sum_const, mul_comm]
+
+/-- The Twin-Spike construction `A = 3B ∪ (3B + 1)`. -/
+def twinSpike (B : Finset ℤ) : Finset ℤ :=
+  (B.image fun b => 3 * b) ∪ (B.image fun b => 3 * b + 1)
+
+/-- **Proposition (Twin-Spike Obstruction)**:
+For any finite Sidon set `B ⊆ ℤ`, `twinSpike B = 3B ∪ (3B + 1)` is a `B₂[2]` set. -/
+theorem twin_spike_is_b22 {B : Finset ℤ} (hB : IsSidon B) :
+    IsB22 (twinSpike B) := by
+  intro s
+  have hB_eq : ∀ b₁ b₂ c₁ c₂, b₁ ∈ B → b₂ ∈ B → c₁ ∈ B → c₂ ∈ B →
+      b₁ ≤ b₂ → c₁ ≤ c₂ → b₁ + b₂ = c₁ + c₂ → (b₁, b₂) = (c₁, c₂) := by
+    intro b₁ b₂ c₁ c₂ hb1 hb2 hc1 hc2 hle1 hle2 hsum
+    have hp1 : (b₁, b₂) ∈ sumReps B (b₁ + b₂) := by
+      simp only [sumReps, mem_filter, mem_product]; exact ⟨⟨hb1, hb2⟩, hle1, rfl⟩
+    have hp2 : (c₁, c₂) ∈ sumReps B (b₁ + b₂) := by
+      simp only [sumReps, mem_filter, mem_product]; exact ⟨⟨hc1, hc2⟩, hle2, hsum.symm⟩
+    exact card_le_one.mp (hB (b₁ + b₂)) hp1 hp2
+  have hmem_ts : ∀ x ∈ twinSpike B,
+      (∃ b ∈ B, x = 3 * b) ∨ (∃ b ∈ B, x = 3 * b + 1) := by
+    intro x hx
+    simp only [twinSpike, mem_union, mem_image] at hx
+    rcases hx with ⟨b, hb, rfl⟩ | ⟨b, hb, rfl⟩
+    · exact Or.inl ⟨b, hb, rfl⟩
+    · exact Or.inr ⟨b, hb, rfl⟩
+  have hmod : s % 3 = 0 ∨ s % 3 = 1 ∨ s % 3 = 2 := by omega
+  rcases hmod with hm0 | hm1 | hm2
+  · -- s ≡ 0 (mod 3): at most 1 representation (both in 3B)
+    apply le_trans _ (by decide : 1 ≤ 2)
+    rw [card_le_one]
+    intro p hp q hq
+    simp only [sumReps, mem_filter, mem_product] at hp hq
+    rcases hmem_ts p.1 hp.1.1 with ⟨a1, ha1, hpa1⟩ | ⟨a1, _, hpa1⟩ <;>
+    rcases hmem_ts p.2 hp.1.2 with ⟨a2, ha2, hpa2⟩ | ⟨a2, _, hpa2⟩ <;>
+    rcases hmem_ts q.1 hq.1.1 with ⟨c1, hc1, hqc1⟩ | ⟨c1, _, hqc1⟩ <;>
+    rcases hmem_ts q.2 hq.1.2 with ⟨c2, hc2, hqc2⟩ | ⟨c2, _, hqc2⟩ <;>
+    try omega
+    have heq := hB_eq a1 a2 c1 c2 ha1 ha2 hc1 hc2 (by omega) (by omega) (by omega)
+    simp only [Prod.mk.injEq] at heq
+    ext <;> omega
+  · -- s ≡ 1 (mod 3): at most 2 representations (one in 3B, one in 3B + 1)
+    by_contra hgt
+    obtain ⟨p, hp, q, hq, r, hr, hpq, hpr, hqr⟩ :=
+      two_lt_card.mp (by omega : 2 < (sumReps (twinSpike B) s).card)
+    simp only [sumReps, mem_filter, mem_product] at hp hq hr
+    -- Extract the (0 mod 3, 1 mod 3) preimage pair for any such sumRep
+    have extract : ∀ x ∈ sumReps (twinSpike B) s,
+        ∃ u v : ℤ, u ∈ B ∧ v ∈ B ∧ u + v = (s - 1) / 3 ∧
+          ((x.1 = 3 * u ∧ x.2 = 3 * v + 1) ∨ (x.1 = 3 * v + 1 ∧ x.2 = 3 * u)) := by
+      intro x hx
+      simp only [sumReps, mem_filter, mem_product] at hx
+      rcases hmem_ts x.1 hx.1.1 with ⟨a1, ha1, h1⟩ | ⟨a1, ha1, h1⟩ <;>
+      rcases hmem_ts x.2 hx.1.2 with ⟨a2, ha2, h2⟩ | ⟨a2, ha2, h2⟩ <;>
+      try omega
+      · exact ⟨a1, a2, ha1, ha2, by omega, Or.inl ⟨h1, h2⟩⟩
+      · exact ⟨a2, a1, ha2, ha1, by omega, Or.inr ⟨h1, h2⟩⟩
+    obtain ⟨u1, v1, hu1, hv1, hs1, hp_form⟩ := extract p (by simp [sumReps, hp])
+    obtain ⟨u2, v2, hu2, hv2, hs2, hq_form⟩ := extract q (by simp [sumReps, hq])
+    obtain ⟨u3, v3, hu3, hv3, hs3, hr_form⟩ := extract r (by simp [sumReps, hr])
+    -- By Sidon, the sorted pair (min u v, max u v) is identical across p, q, r
+    have hsort12 : (min u1 v1, max u1 v1) = (min u2 v2, max u2 v2) :=
+      hB_eq _ _ _ _
+        (by rcases min_cases u1 v1 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu1, hv1])
+        (by rcases max_cases u1 v1 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu1, hv1])
+        (by rcases min_cases u2 v2 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu2, hv2])
+        (by rcases max_cases u2 v2 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu2, hv2])
+        min_le_max min_le_max (by omega)
+    have hsort13 : (min u1 v1, max u1 v1) = (min u3 v3, max u3 v3) :=
+      hB_eq _ _ _ _
+        (by rcases min_cases u1 v1 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu1, hv1])
+        (by rcases max_cases u1 v1 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu1, hv1])
+        (by rcases min_cases u3 v3 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu3, hv3])
+        (by rcases max_cases u3 v3 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h, hu3, hv3])
+        min_le_max min_le_max (by omega)
+    simp only [Prod.mk.injEq] at hsort12 hsort13
+    have hpair12 : (u2 = u1 ∧ v2 = v1) ∨ (u2 = v1 ∧ v2 = u1) := by omega
+    have hpair13 : (u3 = u1 ∧ v3 = v1) ∨ (u3 = v1 ∧ v3 = u1) := by omega
+    -- Pigeonhole on the 2 possible assignments of (3u, 3v+1) to ordered pairs
+    rcases hp_form with ⟨hp1, hp2⟩ | ⟨hp1, hp2⟩ <;>
+    rcases hq_form with ⟨hq1, hq2⟩ | ⟨hq1, hq2⟩ <;>
+    rcases hr_form with ⟨hr1, hr2⟩ | ⟨hr1, hr2⟩ <;>
+    rcases hpair12 with ⟨hu2e, hv2e⟩ | ⟨hu2e, hv2e⟩ <;>
+    rcases hpair13 with ⟨hu3e, hv3e⟩ | ⟨hu3e, hv3e⟩ <;>
+    first
+      | exact hpq (by ext <;> omega)
+      | exact hpr (by ext <;> omega)
+      | exact hqr (by ext <;> omega)
+  · -- s ≡ 2 (mod 3): at most 1 representation (both in 3B + 1)
+    apply le_trans _ (by decide : 1 ≤ 2)
+    rw [card_le_one]
+    intro p hp q hq
+    simp only [sumReps, mem_filter, mem_product] at hp hq
+    rcases hmem_ts p.1 hp.1.1 with ⟨a1, _, hpa1⟩ | ⟨a1, ha1, hpa1⟩ <;>
+    rcases hmem_ts p.2 hp.1.2 with ⟨a2, _, hpa2⟩ | ⟨a2, ha2, hpa2⟩ <;>
+    rcases hmem_ts q.1 hq.1.1 with ⟨c1, _, hqc1⟩ | ⟨c1, hc1, hqc1⟩ <;>
+    rcases hmem_ts q.2 hq.1.2 with ⟨c2, _, hqc2⟩ | ⟨c2, hc2, hqc2⟩ <;>
+    try omega
+    have heq := hB_eq a1 a2 c1 c2 ha1 ha2 hc1 hc2 (by omega) (by omega) (by omega)
+    simp only [Prod.mk.injEq] at heq
+    ext <;> omega
+
+/-- **Proposition (Exact Step-1 Fiber of Twin-Spike)**:
+`S₁(twinSpike B) = 3B`, so `r_{A-A}(1) = |B|`. -/
+theorem twin_spike_fiber_one (B : Finset ℤ) :
+    diffFiber (twinSpike B) 1 = B.image (fun b => 3 * b) := by
+  ext x
+  simp only [diffFiber, twinSpike, mem_filter, mem_union, mem_image]
+  constructor
+  · rintro ⟨⟨b, hb, rfl⟩ | ⟨b, hb, rfl⟩, ⟨c, hc, h⟩ | ⟨c, hc, h⟩⟩ <;> try omega
+    exact ⟨b, hb, rfl⟩
+  · rintro ⟨b, hb, rfl⟩
+    exact ⟨Or.inl ⟨b, hb, rfl⟩, Or.inr ⟨b, hb, rfl⟩⟩
+
+theorem twin_spike_diff_one_card (B : Finset ℤ) :
+    (diffFiber (twinSpike B) 1).card = B.card := by
+  rw [twin_spike_fiber_one, card_image_of_injective]
+  intro a b h; omega
+
+end Erdos158Fibers
