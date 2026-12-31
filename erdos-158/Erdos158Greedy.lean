@@ -114,7 +114,7 @@ lemma two_mul_card_unordered_pairs (A : Finset ℕ) :
     · intro a ha
       refine ⟨(a, a), ?_, rfl⟩
       simp only [P_eq, mem_filter, mem_product]
-      exact ⟨⟨ha, ha⟩, rfl⟩
+      exact ⟨⟨ha, ha⟩, trivial⟩
   linarith
 
 /-- Each saturated sum contributes `g` distinct unordered pairs `(a, b) ∈ A × A` with `a ≤ b`. -/
@@ -168,16 +168,13 @@ lemma card_unorderedSumReps_insert_le (A : Finset ℕ) (x s : ℕ) :
     obtain ⟨⟨ha, hb⟩, hle, hsum⟩ := h
     rcases ha with rfl | haA
     · left
-      have hcond : 2 * x ≤ s := by omega
-      simp only [q, if_pos hcond, Prod.mk.injEq]
-      exact ⟨rfl, by omega⟩
+      have hcond : 2 * a ≤ s := by omega
+      ext <;> simp [q, hcond] <;> omega
     · rcases hb with rfl | hbA
       · left
-        by_cases hcond : 2 * x ≤ s
-        · simp only [q, if_pos hcond, Prod.mk.injEq]
-          exact ⟨by omega, by omega⟩
-        · simp only [q, if_neg hcond, Prod.mk.injEq]
-          exact ⟨by omega, rfl⟩
+        by_cases hcond : 2 * b ≤ s
+        · ext <;> simp [q, hcond] <;> omega
+        · ext <;> simp [q, hcond] <;> omega
       · right
         exact ⟨⟨haA, hbA⟩, hle, hsum⟩
   calc (unorderedSumReps (insert x A) s).card
@@ -218,14 +215,14 @@ lemma rejected_mem_blocking {A : Finset ℕ} {N g x : ℕ}
     · exact Finset.mem_range.mp (hsub hbA)
   have hs_sat : s ∈ satSums A N g := by
     refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hsat_eq⟩
-  rcases ha with rfl | haA
-  · rcases hb with rfl | hbA
+  rcases ha with hax | haA
+  · rcases hb with hbx | hbA
     · left
       have : 2 * x = s := by omega
       rwa [this]
     · right
-      exact ⟨b, hbA, s, hs_sat, hsum⟩
-  · rcases hb with rfl | hbA
+      exact ⟨b, hbA, s, hs_sat, by omega⟩
+  · rcases hb with hbx | hbA
     · right
       exact ⟨a, haA, s, hs_sat, by omega⟩
     · exfalso
