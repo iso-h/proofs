@@ -5,7 +5,7 @@
     - Fourier L^4–Fiber Identity, B_2[2] Deficit Identity, and Exact Additive Energy of mB + H
 
   Target: leanprover/lean4:v4.38.0-rc2 + Mathlib
-  Status: Standalone draft with zero `sorry`s (to be compiled with Mathlib v4.38.0-rc2).
+  Status: Verified with Mathlib v4.38.0-rc2 (zero `sorry`s).
 -/
 
 import Mathlib
@@ -93,6 +93,7 @@ lemma sum_sumCount_sq_eq_additiveEnergy (A : Finset ℕ) :
   · refine Finset.sum_congr rfl fun n _ => ?_
     rw [Finset.card_product, ← sq]
   · intro n _ m _ hnm
+    dsimp only [Function.onFun]
     rw [Finset.disjoint_left]
     rintro ⟨p, q⟩ hp hm
     simp only [mem_product, mem_filter] at hp hm
@@ -105,29 +106,37 @@ lemma sum_diffCount_sq_eq_pos_quads (A D : Finset ℕ)
         (fun q => q.2.1 < q.1.1 ∧ q.1.1 + q.1.2 = q.2.1 + q.2.2)).card := by
   classical
   unfold diffCount
-  have hpart :
+  -- Better partition: pair (c, a) and (e, b) share difference d = a - c = b - e.
+  have hpart' :
       ((A ×ˢ A) ×ˢ (A ×ˢ A)).filter
           (fun q => q.2.1 < q.1.1 ∧ q.1.1 + q.1.2 = q.2.1 + q.2.2) =
-        D.biUnion (fun d =>
+        ((D.biUnion (fun d =>
           ((A ×ˢ A).filter (fun p => p.2 = p.1 + d)) ×ˢ
-          ((A ×ˢ A).filter (fun p => p.2 = p.1 + d))) := by
+          ((A ×ˢ A).filter (fun p => p.2 = p.1 + d)))).image
+            (fun q => ((q.1.2, q.2.2), (q.1.1, q.2.1)))) := by
     ext ⟨⟨a, b⟩, ⟨c, e⟩⟩
-    simp only [mem_filter, mem_product, mem_biUnion]
+    simp only [mem_filter, mem_product, mem_image, mem_biUnion, Prod.exists, Prod.mk.injEq]
     constructor
     · rintro ⟨⟨⟨ha, hb⟩, ⟨hc, he⟩⟩, hca, heq⟩
-      refine ⟨a - c, hD c hc a ha hca, ?_⟩
-      refine ⟨⟨⟨hc, ha⟩, by omega⟩, ⟨⟨hb, he⟩, by omega⟩⟩
-    · rintro ⟨d, hd, ⟨⟨hc, ha⟩, h1⟩, ⟨⟨hb, he⟩, h2⟩⟩
+      refine ⟨c, a, e, b, ⟨a - c, hD c hc a ha hca, ⟨⟨hc, ha⟩, by omega⟩, ⟨⟨he, hb⟩, by omega⟩⟩,
+        ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+    · rintro ⟨c', a', e', b', ⟨d, hd, ⟨⟨hc, ha⟩, h1⟩, ⟨⟨he, hb⟩, h2⟩⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
       have hdpos : 0 < d := Nat.pos_of_ne_zero (fun h => h0 (h ▸ hd))
       exact ⟨⟨⟨ha, hb⟩, ⟨hc, he⟩⟩, by omega, by omega⟩
-  rw [hpart, Finset.card_biUnion]
-  · refine Finset.sum_congr rfl fun d _ => ?_
-    rw [Finset.card_product, ← sq]
-  · intro d₁ _ d₂ _ hne
-    rw [Finset.disjoint_left]
-    rintro ⟨⟨a, b⟩, ⟨c, e⟩⟩ h1 h2
-    simp only [mem_product, mem_filter] at h1 h2
-    omega
+  rw [hpart', Finset.card_image_of_injective]
+  · rw [Finset.card_biUnion]
+    · refine Finset.sum_congr rfl fun d _ => ?_
+      rw [Finset.card_product, ← sq]
+    · intro d₁ _ d₂ _ hne
+      dsimp only [Function.onFun]
+      rw [Finset.disjoint_left]
+      rintro ⟨⟨a, b⟩, ⟨c, e⟩⟩ h1 h2
+      simp only [mem_product, mem_filter] at h1 h2
+      omega
+  · rintro ⟨⟨x1, y1⟩, ⟨x2, y2⟩⟩ ⟨⟨u1, v1⟩, ⟨u2, v2⟩⟩ h
+    simp only [Prod.mk.injEq] at h
+    rcases h with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+    rfl
 
 /-- **Discrete Fourier `L^4`–Fiber Identity** (Parseval on `|f|^4` vs `|f|^2`):
 for every finite set `A ⊆ ℕ` and any finite set `D` containing all positive differences of `A`
@@ -146,16 +155,17 @@ theorem fourier_L4_fiber_identity (A D : Finset ℕ)
   set Qlt := Q.filter (fun q => q.1.1 < q.2.1)
   have hQgt_eq : Qgt = ((A ×ˢ A) ×ˢ (A ×ˢ A)).filter
       (fun q => q.2.1 < q.1.1 ∧ q.1.1 + q.1.2 = q.2.1 + q.2.2) := by
-    ext q; simp [Qgt, Q, and_comm, and_left_comm]
+    ext q
+    simp only [Qgt, Q, mem_filter]
+    tauto
   have hcard_eq : Qeq.card = A.card ^ 2 := by
     have : Qeq = (A ×ˢ A).image (fun p => (p, p)) := by
       ext ⟨⟨a, b⟩, ⟨c, e⟩⟩
       simp only [Qeq, Q, mem_filter, mem_product, mem_image, Prod.mk.injEq]
       constructor
       · rintro ⟨⟨⟨⟨ha, hb⟩, ⟨_, _⟩⟩, heq⟩, hca⟩
-        exact ⟨(a, b), ⟨ha, hb⟩, rfl, by omega⟩
-      · rintro ⟨⟨a', b'⟩, ⟨ha', hb'⟩, h1, h2⟩
-        cases h1; cases h2
+        exact ⟨(a, b), ⟨ha, hb⟩, ⟨rfl, rfl⟩, ⟨hca.symm, by omega⟩⟩
+      · rintro ⟨⟨a', b'⟩, ⟨ha', hb'⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
         exact ⟨⟨⟨⟨ha', hb'⟩, ⟨ha', hb'⟩⟩, rfl⟩, rfl⟩
     rw [this, Finset.card_image_of_injective _ (fun p₁ p₂ h => (Prod.mk.inj h).1),
       Finset.card_product, sq]
@@ -206,7 +216,7 @@ lemma sumCount_odd_iff_diag (A : Finset ℕ) (n : ℕ) :
   set Sdiag := S.filter (fun p => p.1 = p.2)
   set Soff := S.filter (fun p => p.1 ≠ p.2)
   have hS : S.card = Sdiag.card + Soff.card := by
-    have := Finset.filter_card_add_filter_neg_card_eq_card (s := S) (p := fun p => p.1 = p.2)
+    have := Finset.card_filter_add_card_filter_not (s := S) (p := fun p => p.1 = p.2)
     simpa [Sdiag, Soff] using this.symm
   have hSoff_even : Even Soff.card := by
     set Slt := Soff.filter (fun p => p.1 < p.2)
@@ -235,7 +245,7 @@ lemma sumCount_odd_iff_diag (A : Finset ℕ) (n : ℕ) :
     exact ⟨Slt.card, by omega⟩
   have hdiag_card : Sdiag.card = if n ∈ diagSums A then 1 else 0 := by
     by_cases hn : n ∈ diagSums A
-    · rw [if_pos hn]
+    · rw [ite_eq_left hn]
       obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hn
       have : Sdiag = {(a, a)} := by
         ext ⟨x, y⟩
@@ -244,7 +254,7 @@ lemma sumCount_odd_iff_diag (A : Finset ℕ) (n : ℕ) :
         · rintro ⟨⟨⟨_, _⟩, hxy⟩, rfl⟩; omega
         · rintro ⟨rfl, rfl⟩; exact ⟨⟨⟨ha, ha⟩, by ring⟩, rfl⟩
       rw [this, Finset.card_singleton]
-    · rw [if_neg hn]
+    · rw [ite_eq_right hn]
       have : Sdiag = ∅ := by
         rw [Finset.eq_empty_iff_forall_notMem]
         rintro ⟨x, y⟩ h
@@ -256,7 +266,7 @@ lemma sumCount_odd_iff_diag (A : Finset ℕ) (n : ℕ) :
   rw [hS, hdiag_card]
   rcases hSoff_even with ⟨k, hk⟩
   by_cases hn : n ∈ diagSums A
-  · simp [hn, hk, Odd, Nat.even_add]
+  · simp [hn, hk, Odd]
     exact ⟨k, by omega⟩
   · simp only [hn, ↓reduceIte, zero_add, iff_false]
     rw [Nat.not_odd_iff_even]
@@ -283,7 +293,7 @@ theorem b22_fourier_deficit_identity (A : Finset ℕ) (hA : IsB22 A) :
         ∑ n ∈ sumSet A, 4 * sumCount A n := by
       refine Finset.sum_congr rfl fun n hn => ?_
       have h := hle4 n hn
-      omega
+      rw [sq, ← Nat.mul_add, Nat.add_sub_cancel' h, mul_comm]
     rw [hcongr, ← Finset.mul_sum, sum_sumCount_eq_card_sq]
   have hdef :
       ∑ n ∈ sumSet A, sumCount A n * (4 - sumCount A n) =
@@ -303,7 +313,8 @@ theorem b22_fourier_deficit_identity (A : Finset ℕ) (hA : IsB22 A) :
               have hodd := (sumCount_odd_iff_diag A n).mpr hn
               have hle3 := hA.1 n hn
               rcases hodd with ⟨k, hk⟩
-              omega
+              have hk' : k = 0 ∨ k = 1 := by omega
+              rcases hk' with rfl | rfl <;> simp [hk]
         _ = 3 * (diagSums A).card := by simp [mul_comm]
         _ = 3 * A.card := by rw [hdiag_card]
     have hnon_sum :
@@ -319,7 +330,9 @@ theorem b22_fourier_deficit_identity (A : Finset ℕ) (hA : IsB22 A) :
         rcases heven with ⟨k, hk⟩
         by_cases h2 : sumCount A n = 2
         · simp [h2]
-        · rw [if_neg h2]; omega
+        · rw [ite_eq_right h2]
+          have hk' : k = 0 ∨ k = 2 := by omega
+          rcases hk' with rfl | rfl <;> simp [hk]
       rw [Finset.sum_congr rfl this, Finset.sum_ite, Finset.sum_const_zero, add_zero]
       simp [U1Sums, mul_comm]
     rw [hnon_sum, hdiag_sum]
@@ -346,14 +359,16 @@ lemma sum_diffCount_eq_choose_two (A D : Finset ℕ)
       simp only [P, mem_filter, mem_product] at hp
       exact Finset.mem_powersetCard.mpr ⟨by
         intro x hx; simp only [mem_insert, mem_singleton] at hx
-        rcases hx with rfl | rfl <;> assumption,
+        rcases hx with rfl | rfl
+        · exact hp.1.1
+        · exact hp.1.2,
         Finset.card_pair (ne_of_lt hp.2)⟩
     · rintro ⟨a₁, b₁⟩ h1 ⟨a₂, b₂⟩ h2 heq
       simp only [P, mem_filter, mem_product] at h1 h2
       have ha : a₁ ∈ ({a₂, b₂} : Finset ℕ) := heq ▸ by simp
       have hb : b₁ ∈ ({a₂, b₂} : Finset ℕ) := heq ▸ by simp
       simp only [mem_insert, mem_singleton] at ha hb
-      rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> omega
+      rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> first | rfl | omega
     · intro s hs
       obtain ⟨hsA, hscard⟩ := Finset.mem_powersetCard.mp hs
       obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hscard
@@ -376,6 +391,7 @@ lemma sum_diffCount_eq_choose_two (A D : Finset ℕ)
   rw [← hcardP, hpart, Finset.card_biUnion]
   · rfl
   · intro d₁ _ d₂ _ hne
+    dsimp only [Function.onFun]
     rw [Finset.disjoint_left]
     intro p h1 h2
     simp only [mem_filter] at h1 h2
@@ -405,8 +421,7 @@ theorem theorem10_global_L2_diff_bound (A D : Finset ℕ) (hA : IsB22 A) (h0 : 0
   have hmono : ∑ d ∈ D, (diffCount A d) ^ 2 ≤ ∑ d ∈ D', (diffCount A d) ^ 2 :=
     Finset.sum_le_sum_of_subset (Finset.subset_union_left)
   have hchoose : 2 * A.card.choose 2 = A.card * (A.card - 1) := by
-    have := Nat.choose_two_right A.card
-    omega
+    rw [Nat.choose_two_right, Nat.mul_div_cancel' (Nat.even_mul_pred_self A.card).two_dvd]
   have hsq : A.card ^ 2 = A.card * (A.card - 1) + A.card := by
     cases A.card with
     | zero => simp
@@ -468,7 +483,7 @@ theorem theorem10_disjoint_band_budget {ι : Type*} [DecidableEq ι]
   simp only [mem_biUnion, not_exists, not_and]
   exact h0
 
-lemma dyadicBand_not_zero {r : ℕ} (hr : 2 ≤ r) : 0 ∉ dyadicBand r := by
+lemma dyadicBand_not_zero (r : ℕ) : 0 ∉ dyadicBand r := by
   simp only [dyadicBand, Finset.mem_Ico, not_and, not_lt]
   intro h
   have : 1 ≤ 2 ^ (r - 2) := Nat.one_le_two_pow
@@ -477,6 +492,7 @@ lemma dyadicBand_not_zero {r : ℕ} (hr : 2 ≤ r) : 0 ∉ dyadicBand r := by
 lemma dyadicBand_pairwiseDisjoint (I : Finset ℕ) (hI : ∀ r ∈ I, 2 ≤ r) :
     (I : Set ℕ).PairwiseDisjoint dyadicBand := by
   intro r hr s hs hne
+  dsimp only [Function.onFun]
   rw [Finset.disjoint_left]
   intro d hdr hds
   simp only [dyadicBand, Finset.mem_Ico] at hdr hds
@@ -493,7 +509,7 @@ theorem theorem10_dyadic_band_budget (A : Finset ℕ) (R : ℕ) (hA : IsB22 A) :
     ∑ r ∈ Finset.Icc 2 R, bandQuad A (dyadicBand r) ≤ A.card.choose 2 := by
   refine theorem10_disjoint_band_budget A (Finset.Icc 2 R) dyadicBand hA ?_ ?_
   · exact dyadicBand_pairwiseDisjoint _ (fun r hr => (Finset.mem_Icc.mp hr).1)
-  · exact fun r hr => dyadicBand_not_zero (Finset.mem_Icc.mp hr).1
+  · exact fun r _ => dyadicBand_not_zero r
 
 /-- Monotonicity of `bandQuad` under subset inclusion `A₁ ⊆ A₂`. -/
 lemma bandQuad_mono {A₁ A₂ B : Finset ℕ} (hsub : A₁ ⊆ A₂) :
@@ -502,12 +518,34 @@ lemma bandQuad_mono {A₁ A₂ B : Finset ℕ} (hsub : A₁ ⊆ A₂) :
   refine Nat.choose_le_choose 2 ?_
   exact Finset.card_le_card (Finset.filter_subset_filter _ (Finset.product_subset_product hsub hsub))
 
+private lemma nat_sq_sum_le_card_mul_sum_sq {ι : Type*} (s : Finset ι) (f : ι → ℕ) :
+    (∑ i ∈ s, f i) ^ 2 ≤ s.card * ∑ i ∈ s, (f i) ^ 2 := by
+  have hnonneg : (0 : ℤ) ≤ ∑ i ∈ s, ∑ j ∈ s, ((f i : ℤ) - (f j : ℤ)) ^ 2 :=
+    Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => sq_nonneg _
+  have hexpand :
+      ∑ i ∈ s, ∑ j ∈ s, ((f i : ℤ) - (f j : ℤ)) ^ 2 =
+        2 * ((s.card : ℤ) * (∑ i ∈ s, (f i : ℤ) ^ 2) - (∑ i ∈ s, (f i : ℤ)) ^ 2) := by
+    calc ∑ i ∈ s, ∑ j ∈ s, ((f i : ℤ) - (f j : ℤ)) ^ 2
+        = ∑ i ∈ s, ∑ j ∈ s, ((f i : ℤ) ^ 2 - 2 * (f i : ℤ) * (f j : ℤ) + (f j : ℤ) ^ 2) := by
+            refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+      _ = ∑ i ∈ s, ((s.card : ℤ) * (f i : ℤ) ^ 2 -
+            2 * (f i : ℤ) * (∑ j ∈ s, (f j : ℤ)) + ∑ j ∈ s, (f j : ℤ) ^ 2) := by
+            refine Finset.sum_congr rfl fun i _ => ?_
+            simp [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.mul_sum]
+      _ = 2 * ((s.card : ℤ) * (∑ i ∈ s, (f i : ℤ) ^ 2) - (∑ i ∈ s, (f i : ℤ)) ^ 2) := by
+            simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+              ← Finset.sum_mul, Finset.sum_const, nsmul_eq_mul]
+            ring
+  have hint : (∑ i ∈ s, (f i : ℤ)) ^ 2 ≤ (s.card : ℤ) * ∑ i ∈ s, (f i : ℤ) ^ 2 := by
+    linarith
+  exact_mod_cast hint
+
 /-- **Theorem 10(d) — Cauchy–Schwarz Band Lower Bound (cleared-denominator `ℕ` form):**
 `bandLin A B ^ 2 ≤ B.card * (2 * bandQuad A B + bandLin A B)`. -/
 theorem theorem10_band_cauchy_schwarz (A B : Finset ℕ) :
     (bandLin A B) ^ 2 ≤ B.card * (2 * bandQuad A B + bandLin A B) := by
   have hcs : (∑ d ∈ B, diffCount A d) ^ 2 ≤ B.card * ∑ d ∈ B, (diffCount A d) ^ 2 :=
-    Finset.sq_sum_le_card_mul_sum_sq (s := B) (f := diffCount A)
+    nat_sq_sum_le_card_mul_sum_sq B (diffCount A)
   have hident : 2 * bandQuad A B + bandLin A B = ∑ d ∈ B, (diffCount A d) ^ 2 := by
     unfold bandQuad bandLin
     rw [Finset.mul_sum, ← Finset.sum_add_distrib]
@@ -541,9 +579,10 @@ theorem theorem10_fresh_band_decoupling (A₁ A₂ B : Finset ℕ) (N₁ : ℕ)
     omega
   simp [hzero]
 
-/-- Fresh-band specialization for `B = Ico (N₂ / 4) (N₂ / 2)` when `4 * N₁ < N₂`. -/
+/-- Fresh-band specialization for `B = Ico (N₂ / 4) (N₂ / 2)` when `4 * (N₁ + 1) ≤ N₂`.
+(Note: strict `4 * N₁ < N₂` allows `N₂ = 4 * N₁ + 1`, where `N₂ / 4 = N₁`.) -/
 theorem theorem10_fresh_dyadic_decoupling (A₁ A₂ : Finset ℕ) (N₁ N₂ : ℕ)
-    (hA₁ : ∀ a ∈ A₁, a ≤ N₁) (hscale : 4 * N₁ < N₂) :
+    (hA₁ : ∀ a ∈ A₁, a ≤ N₁) (hscale : 4 * (N₁ + 1) ≤ N₂) :
     ∑ d ∈ Finset.Ico (N₂ / 4) (N₂ / 2), diffCount A₁ d * diffCount A₂ d = 0 := by
   refine theorem10_fresh_band_decoupling A₁ A₂ _ N₁ hA₁ ?_
   intro d hd
@@ -567,13 +606,12 @@ theorem sidon_additiveEnergy (S : Finset ℕ) (hS : IsSidon S) :
     constructor
     · rintro ⟨⟨⟨ha, hb⟩, ⟨hc, hd⟩⟩, heq⟩
       rcases hS a ha b hb c hc d hd heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact Or.inl ⟨(a, b), ⟨ha, hb⟩, rfl, rfl⟩
-      · exact Or.inr ⟨(a, b), ⟨ha, hb⟩, rfl, rfl⟩
-    · rintro (⟨⟨x, y⟩, ⟨hx, hy⟩, h1, h2⟩ | ⟨⟨x, y⟩, ⟨hx, hy⟩, h1, h2⟩)
-      · cases h1; cases h2
-        exact ⟨⟨⟨hx, hy⟩, ⟨hx, hy⟩⟩, rfl⟩
-      · cases h1; cases h2
-        exact ⟨⟨⟨hx, hy⟩, ⟨hy, hx⟩⟩, add_comm x y⟩
+      · exact Or.inl ⟨(a, b), ⟨ha, hb⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+      · exact Or.inr ⟨(a, b), ⟨ha, hb⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+    · rintro (⟨⟨x, y⟩, ⟨hx, hy⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩ |
+              ⟨⟨x, y⟩, ⟨hx, hy⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩)
+      · exact ⟨⟨⟨hx, hy⟩, ⟨hx, hy⟩⟩, rfl⟩
+      · exact ⟨⟨⟨hx, hy⟩, ⟨hy, hx⟩⟩, add_comm x y⟩
   have hQ1_card : Q1.card = S.card ^ 2 := by
     rw [Finset.card_image_of_injective _ (fun p₁ p₂ h => (Prod.mk.inj h).1),
       Finset.card_product, sq]
@@ -584,13 +622,12 @@ theorem sidon_additiveEnergy (S : Finset ℕ) (hS : IsSidon S) :
     ext ⟨⟨a, b⟩, ⟨c, d⟩⟩
     simp only [Q1, Q2, mem_inter, mem_image, mem_product, Prod.mk.injEq]
     constructor
-    · rintro ⟨⟨⟨x, y⟩, ⟨hx, hy⟩, h1, h2⟩, ⟨⟨x', y'⟩, _, h3, h4⟩⟩
-      cases h1; cases h2; cases h3; cases h4
-      exact ⟨x, hx, by simp_all⟩
-    · rintro ⟨x, hx, h⟩
-      simp only [Prod.mk.injEq] at h
-      rcases h with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
-      exact ⟨⟨(x, x), ⟨hx, hx⟩, rfl, rfl⟩, ⟨(x, x), ⟨hx, hx⟩, rfl, rfl⟩⟩
+    · rintro ⟨⟨⟨x, y⟩, ⟨hx, _⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩,
+              ⟨⟨x', y'⟩, _, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩⟩
+      exact ⟨x, hx, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+    · rintro ⟨x, hx, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
+      exact ⟨⟨(x, x), ⟨hx, hx⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩,
+             ⟨(x, x), ⟨hx, hx⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩⟩
   have hinter_card : (Q1 ∩ Q2).card = S.card := by
     rw [hinter, Finset.card_image_of_injective S (fun a b h => by
       simp only [Prod.mk.injEq] at h; exact h.1.1)]
@@ -609,6 +646,7 @@ lemma prodSet_card (m : ℕ) (B H : Finset ℕ) (hH : ∀ h ∈ H, h < m) :
   rw [Finset.card_image_of_injOn]
   · exact Finset.card_product B H
   · rintro ⟨b₁, h₁⟩ hp₁ ⟨b₂, h₂⟩ hp₂ heq
+    dsimp only at heq
     have hh₁ : h₁ < m := hH h₁ (Finset.mem_product.mp hp₁).2
     have hh₂ : h₂ < m := hH h₂ (Finset.mem_product.mp hp₂).2
     have hb : b₁ = b₂ := by
@@ -636,40 +674,53 @@ theorem prodSet_additiveEnergy_mul (m : ℕ) (B H : Finset ℕ)
   have hmpos : 0 < m := by
     obtain ⟨h, hh⟩ := hne
     have := hlt h hh; omega
+  have split_eq : ∀ {x x' y y' : ℕ}, y < m → y' < m →
+      m * x + y = m * x' + y' → x = x' ∧ y = y' := by
+    intro x x' y y' hy hy' h
+    have hdiv := congrArg (· / m) h
+    simp [Nat.mul_add_div hmpos, Nat.div_eq_of_lt hy, Nat.div_eq_of_lt hy'] at hdiv
+    refine ⟨hdiv, ?_⟩
+    rw [hdiv] at h
+    omega
   unfold additiveEnergy
   rw [← Finset.card_product]
   refine Finset.card_bij
-    (fun q _ => ((m * q.1.1.1 + q.2.1.1, m * q.1.1.2 + q.2.1.2),
-                 (m * q.1.2.1 + q.2.2.1, m * q.1.2.2 + q.2.2.2))) ?_ ?_ ?_
+    (fun (q : ((ℕ × ℕ) × (ℕ × ℕ)) × ((ℕ × ℕ) × (ℕ × ℕ))) _ =>
+      ((m * q.1.1.1 + q.2.1.1, m * q.1.1.2 + q.2.1.2),
+       (m * q.1.2.1 + q.2.2.1, m * q.1.2.2 + q.2.2.2))) ?_ ?_ ?_
   · rintro ⟨⟨⟨b₁, b₂⟩, ⟨b₃, b₄⟩⟩, ⟨⟨h₁, h₂⟩, ⟨h₃, h₄⟩⟩⟩ hq
     simp only [mem_product, mem_filter] at hq ⊢
-    refine ⟨⟨⟨Finset.mem_image.mpr ⟨(b₁, h₁), Finset.mem_product.mpr ⟨hq.1.1.1.1, hq.2.1.1.1⟩, rfl⟩,
-              Finset.mem_image.mpr ⟨(b₂, h₂), Finset.mem_product.mpr ⟨hq.1.1.1.2, hq.2.1.1.2⟩, rfl⟩⟩,
-             ⟨Finset.mem_image.mpr ⟨(b₃, h₃), Finset.mem_product.mpr ⟨hq.1.1.2.1, hq.2.1.2.1⟩, rfl⟩,
-              Finset.mem_image.mpr ⟨(b₄, h₄), Finset.mem_product.mpr ⟨hq.1.1.2.2, hq.2.1.2.2⟩, rfl⟩⟩⟩, ?_⟩
-    have hb := hq.1.2
-    have hh := hq.2.2
+    rcases hq with ⟨⟨⟨⟨hb₁, hb₂⟩, ⟨hb₃, hb₄⟩⟩, hbeq⟩, ⟨⟨⟨hh₁, hh₂⟩, ⟨hh₃, hh₄⟩⟩, hheq⟩⟩
+    refine ⟨⟨⟨Finset.mem_image.mpr ⟨(b₁, h₁), Finset.mem_product.mpr ⟨hb₁, hh₁⟩, rfl⟩,
+              Finset.mem_image.mpr ⟨(b₂, h₂), Finset.mem_product.mpr ⟨hb₂, hh₂⟩, rfl⟩⟩,
+             ⟨Finset.mem_image.mpr ⟨(b₃, h₃), Finset.mem_product.mpr ⟨hb₃, hh₃⟩, rfl⟩,
+              Finset.mem_image.mpr ⟨(b₄, h₄), Finset.mem_product.mpr ⟨hb₄, hh₄⟩, rfl⟩⟩⟩, ?_⟩
     linarith
   · rintro ⟨⟨⟨b₁, b₂⟩, ⟨b₃, b₄⟩⟩, ⟨⟨h₁, h₂⟩, ⟨h₃, h₄⟩⟩⟩ hq₁
            ⟨⟨⟨b₁', b₂'⟩, ⟨b₃', b₄'⟩⟩, ⟨⟨h₁', h₂'⟩, ⟨h₃', h₄'⟩⟩⟩ hq₂ heq
     simp only [mem_product, mem_filter] at hq₁ hq₂
+    rcases hq₁ with ⟨_, ⟨⟨⟨hh₁, hh₂⟩, ⟨hh₃, hh₄⟩⟩, _⟩⟩
+    rcases hq₂ with ⟨_, ⟨⟨⟨hh₁', hh₂'⟩, ⟨hh₃', hh₄'⟩⟩, _⟩⟩
     simp only [Prod.mk.injEq] at heq
     rcases heq with ⟨⟨e1, e2⟩, ⟨e3, e4⟩⟩
-    have split_eq : ∀ {x x' y y' : ℕ}, y < m → y' < m → m * x + y = m * x' + y' → x = x' ∧ y = y' := by
-      intro x x' y y' hy hy' h
-      have hdiv := congrArg (· / m) h
-      simp [Nat.mul_add_div hmpos, Nat.div_eq_of_lt hy, Nat.div_eq_of_lt hy'] at hdiv
-      exact ⟨hdiv, by omega⟩
-    obtain ⟨hb1, hh1⟩ := split_eq (hlt _ hq₁.2.1.1.1) (hlt _ hq₂.2.1.1.1) e1
-    obtain ⟨hb2, hh2⟩ := split_eq (hlt _ hq₁.2.1.1.2) (hlt _ hq₂.2.1.1.2) e2
-    obtain ⟨hb3, hh3⟩ := split_eq (hlt _ hq₁.2.1.2.1) (hlt _ hq₂.2.1.2.1) e3
-    obtain ⟨hb4, hh4⟩ := split_eq (hlt _ hq₁.2.1.2.2) (hlt _ hq₂.2.1.2.2) e4
-    subst hb1 hb2 hb3 hb4 hh1 hh2 hh3 hh4
+    obtain ⟨hb1, heh1⟩ := split_eq (hlt _ hh₁) (hlt _ hh₁') e1
+    obtain ⟨hb2, heh2⟩ := split_eq (hlt _ hh₂) (hlt _ hh₂') e2
+    obtain ⟨hb3, heh3⟩ := split_eq (hlt _ hh₃) (hlt _ hh₃') e3
+    obtain ⟨hb4, heh4⟩ := split_eq (hlt _ hh₄) (hlt _ hh₄') e4
+    subst hb1 hb2 hb3 hb4 heh1 heh2 heh3 heh4
     rfl
   · rintro ⟨⟨a₁, a₂⟩, ⟨a₃, a₄⟩⟩ hq
-    simp only [mem_filter, mem_product, prodSet, mem_image, Prod.exists] at hq
-    obtain ⟨⟨⟨⟨b₁, h₁, ⟨hb₁, hh₁⟩, rfl⟩, ⟨b₂, h₂, ⟨hb₂, hh₂⟩, rfl⟩⟩,
-             ⟨⟨b₃, h₃, ⟨hb₃, hh₃⟩, rfl⟩, ⟨b₄, h₄, ⟨hb₄, hh₄⟩, rfl⟩⟩⟩, heq⟩ := hq
+    simp only [mem_filter, mem_product] at hq
+    rcases hq with ⟨⟨⟨ha₁, ha₂⟩, ⟨ha₃, ha₄⟩⟩, heq⟩
+    unfold prodSet at ha₁ ha₂ ha₃ ha₄
+    obtain ⟨⟨b₁, h₁⟩, hp₁, rfl⟩ := Finset.mem_image.mp ha₁
+    obtain ⟨⟨b₂, h₂⟩, hp₂, rfl⟩ := Finset.mem_image.mp ha₂
+    obtain ⟨⟨b₃, h₃⟩, hp₃, rfl⟩ := Finset.mem_image.mp ha₃
+    obtain ⟨⟨b₄, h₄⟩, hp₄, rfl⟩ := Finset.mem_image.mp ha₄
+    obtain ⟨hb₁, hh₁⟩ := Finset.mem_product.mp hp₁
+    obtain ⟨hb₂, hh₂⟩ := Finset.mem_product.mp hp₂
+    obtain ⟨hb₃, hh₃⟩ := Finset.mem_product.mp hp₃
+    obtain ⟨hb₄, hh₄⟩ := Finset.mem_product.mp hp₄
     have hs1 : h₁ + h₂ < m := by
       have c1 := hcarry h₁ hh₁; have c2 := hcarry h₂ hh₂; omega
     have hs2 : h₃ + h₄ < m := by
