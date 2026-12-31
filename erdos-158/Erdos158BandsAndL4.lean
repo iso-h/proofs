@@ -164,7 +164,7 @@ theorem fourier_L4_fiber_identity (A D : Finset ℕ)
       simp only [Qeq, Q, mem_filter, mem_product, mem_image]
       constructor
       · rintro ⟨⟨⟨⟨ha, hb⟩, ⟨_, _⟩⟩, heq⟩, hca⟩
-        exact ⟨(a, b), ⟨ha, hb⟩, by dsimp only at heq hca ⊢; exact Prod.ext rfl (Prod.ext hca.symm (by omega))⟩
+        exact ⟨(a, b), ⟨ha, hb⟩, by change a + b = c + e at heq; change c = a at hca; exact Prod.ext rfl (Prod.ext hca.symm (by omega))⟩
       · rintro ⟨⟨a', b'⟩, ⟨ha', hb'⟩, h⟩
         simp only [Prod.mk.injEq] at h
         rcases h with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
@@ -634,7 +634,7 @@ theorem sidon_additiveEnergy (S : Finset ℕ) (hS : IsSidon S) :
       have hab : b = a := by omega
       refine ⟨a, hxa ▸ hx, ?_⟩
       simp only [Prod.mk.injEq]
-      exact ⟨⟨rfl, hab.symm⟩, ⟨hxc.symm.trans hxa, hyd.symm.trans (hyb.trans hab)⟩⟩
+      exact ⟨⟨trivial, hab.symm⟩, ⟨hxa.symm.trans hxc, (hyb.trans hab).symm.trans hyd⟩⟩
     · rintro ⟨x, hx, h⟩
       simp only [Prod.mk.injEq] at h
       rcases h with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
