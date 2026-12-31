@@ -620,18 +620,23 @@ theorem three_fiber_overlap_identity (A D : Finset ℕ)
         refine Finset.mem_powersetCard.mpr ⟨?_, ?_⟩
         · intro u hu; simp only [mem_insert, mem_singleton] at hu
           rcases hu with rfl | rfl | rfl <;> tauto
-        · rw [Finset.card_insert_of_notMem, Finset.card_pair]
+        · change ({x, y, z} : Finset ℕ).card = 3
+          rw [Finset.card_insert_of_notMem, Finset.card_pair]
           · omega
           · simp only [mem_insert, mem_singleton, not_or]; omega
       · rintro ⟨⟨x₁, y₁⟩, z₁⟩ h1 ⟨⟨x₂, y₂⟩, z₂⟩ h2 heq
         simp only [mem_filter, mem_product] at h1 h2
         have hlt1 : x₁ < y₁ ∧ y₁ < z₁ := h1.2
         have hlt2 : x₂ < y₂ ∧ y₂ < z₂ := h2.2
+        change ({x₁, y₁, z₁} : Finset ℕ) = {x₂, y₂, z₂} at heq
         have hx1 : x₁ ∈ ({x₂, y₂, z₂} : Finset ℕ) := heq ▸ by simp
         have hy1 : y₁ ∈ ({x₂, y₂, z₂} : Finset ℕ) := heq ▸ by simp
         have hz1 : z₁ ∈ ({x₂, y₂, z₂} : Finset ℕ) := heq ▸ by simp
         simp only [mem_insert, mem_singleton] at hx1 hy1 hz1
-        exact Prod.ext (Prod.ext (by omega) (by omega)) (by omega)
+        have hx_eq : x₁ = x₂ := by omega
+        have hy_eq : y₁ = y₂ := by omega
+        have hz_eq : z₁ = z₂ := by omega
+        exact Prod.ext (Prod.ext hx_eq hy_eq) hz_eq
       · intro s hs
         obtain ⟨hsS, hsc⟩ := Finset.mem_powersetCard.mp hs
         obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hsc
