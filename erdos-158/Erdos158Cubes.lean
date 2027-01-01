@@ -376,6 +376,9 @@ lemma excessIncidences_card_eq_sum (B : Finset ℕ) (C : ℕ → Finset ℕ) :
 
 /-- If the normalized offsets from the minimum of each fiber are injective
 on the excess incidences, then their total number is at most D. -/
+/-- If the normalized offsets from the minimum of each fiber are injective
+on the excess incidences, then their total number is at most D - 1.
+Every excess offset is positive and strictly smaller than D. -/
 theorem excessIncidences_card_le
     (B : Finset ℕ) (C : ℕ → Finset ℕ) (D : ℕ)
     (hsub : ∀ b ∈ B, C b ⊆ Finset.range D)
@@ -385,9 +388,9 @@ theorem excessIncidences_card_le
       h₂ ∈ excessFiber (C b₂) →
       excessDifference C ⟨b₁, h₁⟩ = excessDifference C ⟨b₂, h₂⟩ →
       b₁ = b₂ ∧ h₁ = h₂) :
-    (excessIncidences B C).card ≤ D := by
+    (excessIncidences B C).card ≤ D - 1 := by
   let E := excessIncidences B C
-  have hmaps : ∀ p ∈ E, excessDifference C p ∈ Finset.range D := by
+  have hmaps : ∀ p ∈ E, excessDifference C p ∈ Finset.Ico 1 D := by
     intro p hp
     simp only [E, excessIncidences, Finset.mem_sigma] at hp
     rcases hp with ⟨hb, hh⟩
@@ -400,7 +403,11 @@ theorem excessIncidences_card_le
     have hlt := hsub p.1 hb hmem
     simp only [Finset.mem_range] at hlt
     by_cases hne : (C p.1).Nonempty
-    · simp only [excessDifference, dif_pos hne, Finset.mem_range]
+    · have he : p.2 ∈ (C p.1).erase ((C p.1).min' hne) := by
+        simpa [excessFiber, hne] using hh
+      have hnot := (Finset.mem_erase.mp he).1
+      have hmin := Finset.min'_le (C p.1) hne hmem
+      simp only [excessDifference, dif_pos hne, Finset.mem_Ico]
       omega
     · simp [excessFiber, hne] at hh
   have hinjOn : Set.InjOn (excessDifference C) (E : Set (Σ b : ℕ, ℕ)) := by
@@ -413,7 +420,11 @@ theorem excessIncidences_card_le
     have h := hinj b₁ b₂ h₁ h₂ hb₁ hb₂ hh₁ hh₂ hxy
     rcases h with ⟨rfl, rfl⟩
     rfl
-  simpa using Finset.card_le_card_of_injOn (excessDifference C) hmaps hinjOn
+  have hle : E.card ≤ (Finset.Ico 1 D).card :=
+    Finset.card_le_card_of_injOn (excessDifference C) hmaps hinjOn
+  rw [Nat.card_Ico] at hle
+  omega
+
 
 /-!
 ## Section 1: Exact Dyadic Shell-Pair Partition Identity for `M₂(j)`
