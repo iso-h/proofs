@@ -1,4 +1,7 @@
 import Defs
+import Erdos158Cubes
+import Erdos158Fibers
+import Mathlib.Data.Nat.Sqrt
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Action.Defs
@@ -1392,6 +1395,106 @@ private lemma sidon_sq_le_four_mul_posDiffs {S : Finset ℕ} (hS : Erdos158.N.Is
   have hsq : S.card ^ 2 ≤ 2 * (S.card * (S.card - 1)) :=
     sq_le_two_mul_mul_pred h2
   omega
+
+
+/-- Every natural difference fiber of a B₂[2] set is one deletion away
+from a Sidon set. A Sidon subset of [0,N) has square-cardinality at most
+4N, so the full fiber has size at most sqrt(4N)+1. -/
+theorem fiber_card_le_sqrt_four_mul
+    {A : Finset ℕ} (hA : Erdos158.N.Unordered.IsB22 A)
+    {N d : ℕ} (hAsub : A ⊆ Finset.range N) (hd : 1 ≤ d) :
+    (Erdos158.N.fiber A d).card ≤ Nat.sqrt (4 * N) + 1 := by
+  obtain ⟨x, hSidon, hcard⟩ :=
+    Erdos158Fibers.nat_fiber_sidon_after_delete hA d hd
+  let S : Finset ℕ := (Erdos158.N.fiber A d).erase x
+  have hSsub : S ⊆ Finset.range N := by
+    intro a ha
+    have ha' :
+        a ∈ Erdos158.N.fiber A d :=
+      (Finset.mem_erase.mp (by simpa [S] using ha)).2
+    exact hAsub ha'
+  have hSsidon : Erdos158.N.IsSidon S :=
+    (Erdos158.N.IsSidon_iff_unordered S).2 (by simpa [S] using hSidon)
+  have hpdsub : posDiffs S ⊆ Finset.range N := by
+    intro e he
+    rcases Finset.mem_image.mp he with ⟨p, hp, rfl⟩
+    simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hp
+    have hp1 : p.1 < N := Finset.mem_range.mp (hSsub hp.1.1)
+    have hp2 : p.2 < N := Finset.mem_range.mp (hSsub hp.1.2)
+    simp only [Finset.mem_range]
+    omega
+  have hpdcard : (posDiffs S).card ≤ N := by
+    calc
+      (posDiffs S).card ≤ (Finset.range N).card :=
+        Finset.card_le_card hpdsub
+      _ = N := by simp
+  have hsq : S.card ^ 2 ≤ 4 * N := by
+    by_cases h2 : 2 ≤ S.card
+    · exact (sidon_sq_le_four_mul_posDiffs hSsidon h2).trans
+        (Nat.mul_le_mul_left 4 hpdcard)
+    · by_cases hN : 0 < N
+      · have hsmall : S.card ≤ 1 := by omega
+        have hsmallSq : S.card ^ 2 ≤ 1 := by nlinarith
+        have hOne : 1 ≤ 4 * N := by omega
+        exact hsmallSq.trans hOne
+      · have hN0 : N = 0 := by omega
+        have hSempty : S = ∅ := by
+          apply Finset.eq_empty_iff_forall_not_mem.mpr
+          intro a ha
+          have ha' := hSsub ha
+          simp [hN0] at ha'
+        simp [hSempty, hN0]
+  have hk : S.card ≤ Nat.sqrt (4 * N) := Nat.le_sqrt'.mpr hsq
+  have hcard' :
+      (Erdos158.N.fiber A d).card ≤ S.card + 1 := by
+    simpa [S] using hcard
+  omega
+
+/-- The fiber-based incidence estimate becomes explicit: for a set in
+[0,N), the total common-neighbor count over all block separations is at most
+(M-1)(sqrt(4N)+D), independently of the number of blocks. -/
+theorem blockPair_total_common_neighbors_le_sqrt
+    {A : Finset ℕ} (hA : Erdos158.N.Unordered.IsB22 A)
+    {N M T D : ℕ} (hD : 0 < D)
+    (hAsub : A ⊆ Finset.range N) :
+    (∑ Δ ∈ Finset.Ico 1 M,
+      (Erdos158Cubes.blockPairStarts M T Δ).sum
+        (fun i =>
+          (Erdos158Cubes.horizontalPairHeights A D (D * Δ) i).card))
+      ≤ (M - 1) * (Nat.sqrt (4 * N) + D) := by
+  have hsum :
+      (∑ Δ ∈ Finset.Ico 1 M,
+        (Erdos158.N.fiber A (D * Δ)).card)
+        ≤ (M - 1) * (Nat.sqrt (4 * N) + 1) := by
+    calc
+      (∑ Δ ∈ Finset.Ico 1 M,
+        (Erdos158.N.fiber A (D * Δ)).card)
+          ≤ ∑ Δ ∈ Finset.Ico 1 M, (Nat.sqrt (4 * N) + 1) := by
+            apply Finset.sum_le_sum
+            intro Δ hΔ
+            have hΔpos : 1 ≤ Δ := (Finset.mem_Ico.mp hΔ).1
+            have hDΔ : 1 ≤ D * Δ := by
+              have hpos : 0 < D * Δ := Nat.mul_pos hD (by omega)
+              omega
+            exact fiber_card_le_sqrt_four_mul hA hAsub hDΔ
+      _ = (M - 1) * (Nat.sqrt (4 * N) + 1) := by
+        simp [Nat.card_Ico]
+  have hbase :=
+    Erdos158Cubes.blockPair_total_common_neighbors_le_fibers hA M T D hD
+  calc
+    (∑ Δ ∈ Finset.Ico 1 M,
+      (Erdos158Cubes.blockPairStarts M T Δ).sum
+        (fun i =>
+          (Erdos158Cubes.horizontalPairHeights A D (D * Δ) i).card))
+        ≤ (∑ Δ ∈ Finset.Ico 1 M,
+            (Erdos158.N.fiber A (D * Δ)).card) +
+          (M - 1) * (D - 1) := hbase
+    _ ≤ (M - 1) * (Nat.sqrt (4 * N) + 1) +
+        (M - 1) * (D - 1) := Nat.add_le_add_right hsum _
+    _ = (M - 1) * (Nat.sqrt (4 * N) + D) := by
+      rw [← Nat.mul_add]
+      congr 1
+      omega
 
 private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ} {τ : ℕ → ℕ} (hJ2 : 2 * J ≤ m₀) (hτ : ∀ b ∈ B, τ b < J) (hB : Erdos158.N.IsSidon B) (h2 : 2 ≤ B.card) : B.card ^ 2 ≤ 4 * (posDiffs (jitterBase m₀ B τ)).card := by
   let f : ℕ → ℕ := fun b => m₀ * b + τ b
