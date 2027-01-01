@@ -1547,15 +1547,16 @@ private lemma crossB22_of_isB22_of_disjoint {A X Y : Finset ℕ}
   have hdisj : Disjoint C (C.image Prod.swap) := by
     rw [Finset.disjoint_left]
     intro p hp hp'
+    rcases p with ⟨c, d⟩
     rcases Finset.mem_image.mp hp' with ⟨q, hq, hqp⟩
     rcases q with ⟨a, b⟩
     simp only [C, crossSumReps, Finset.mem_filter, Finset.mem_product] at hp hq
     simp only [Prod.swap, Prod.mk.injEq] at hqp
-    have hX : p.1 ∈ X := hp.1.1
-    have hY : p.1 ∈ Y := by
+    have hX : c ∈ X := hp.1.1
+    have hY : c ∈ Y := by
       rw [← hqp.1]
       exact hq.1.2
-    exact (Finset.disjoint_left.mp hXY) p.1 hX hY
+    exact (Finset.disjoint_left.mp hXY) hX hY
   have hsub : C ∪ C.image Prod.swap ⊆
       ((A ×ˢ A).filter (fun p => p.1 + p.2 = s)) := by
     intro p hp
