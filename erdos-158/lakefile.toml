@@ -43,4 +43,7 @@ name = "Erdos158Cremona"
 name = "Erdos158Cubes"
 
 [[lean_lib]]
+name = "Erdos158P1P2"
+
+[[lean_lib]]
 name = "Erdos158"
