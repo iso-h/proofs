@@ -1361,7 +1361,22 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
     · intro h hh; exact Finset.mem_range.mp (hH_sub i hi.1 hh)
     · intro x₁ hx₁ x₂ hx₂ hlt; rcases Finset.mem_image.mp hx₁ with ⟨b₁, hb₁, rfl⟩; rcases Finset.mem_image.mp hx₂ with ⟨b₂, hb₂, rfl⟩
       have hτ1 := hτ_lt i hi.1 b₁ hb₁; have hτ2 := hτ_lt i hi.1 b₂ hb₂
-      have hb_lt : b₁ < b₂ := by by_contra hge; rcases eq_or_lt_of_le (Nat.le_of_not_lt hge) with rfl | hgt; · omega; · have := Nat.mul_le_mul_left m₀ hgt; omega
+      have hb_lt : b₁ < b₂ := by
+        by_contra hge
+        have hle : b₂ ≤ b₁ := Nat.le_of_not_lt hge
+        rcases eq_or_lt_of_le hle with heq | hgt
+        · omega
+        · have hstep : m₀ * (b₂ + 1) ≤ m₀ * b₁ :=
+            Nat.mul_le_mul_left m₀ (Nat.succ_le_iff.mpr hgt)
+          have hJle : J ≤ m₀ := by omega
+          have hgap : m₀ * b₂ + J ≤ m₀ * b₁ := by
+            calc
+              m₀ * b₂ + J ≤ m₀ * b₂ + m₀ := Nat.add_le_add_left hJle _
+              _ = m₀ * (b₂ + 1) := by omega
+              _ ≤ m₀ * b₁ := hstep
+          have hx₂ : m₀ * b₂ + τ t b₂ < m₀ * b₂ + J :=
+            Nat.add_lt_add_left hτ2 _
+          omega
       have := Nat.mul_le_mul_left m₀ hb_lt; omega
     · exact hcross i hi.1 j hj.1 hij
   have hsub_U : S_act.biUnion (fun t => posDiffs (jitterBase m₀ (B t) (τ t)) ×ˢ posDiffs (H t)) ⊆ U_X ×ˢ U_H := by
@@ -1371,13 +1386,39 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
       rcases Finset.mem_image.mp hx.1.1 with ⟨b₁, hb₁, rfl⟩; rcases Finset.mem_image.mp hx.1.2 with ⟨b₂, hb₂, rfl⟩
       have hb₁_lt := Finset.mem_range.mp (hB_sub t ht.1 hb₁); have hb₂_lt := Finset.mem_range.mp (hB_sub t ht.1 hb₂)
       have hτ1 := hτ_lt t ht.1 b₁ hb₁; have hτ2 := hτ_lt t ht.1 b₂ hb₂
-      have hb_lt : b₁ < b₂ := by by_contra hge; rcases eq_or_lt_of_le (Nat.le_of_not_lt hge) with rfl | hgt; · omega; · have := Nat.mul_le_mul_left m₀ hgt; omega
+      have hb_lt : b₁ < b₂ := by
+        by_contra hge
+        have hle : b₂ ≤ b₁ := Nat.le_of_not_lt hge
+        rcases eq_or_lt_of_le hle with heq | hgt
+        · omega
+        · have hstep : m₀ * (b₂ + 1) ≤ m₀ * b₁ :=
+            Nat.mul_le_mul_left m₀ (Nat.succ_le_iff.mpr hgt)
+          have hJle : J ≤ m₀ := by omega
+          have hgap : m₀ * b₂ + J ≤ m₀ * b₁ := by
+            calc
+              m₀ * b₂ + J ≤ m₀ * b₂ + m₀ := Nat.add_le_add_left hJle _
+              _ = m₀ * (b₂ + 1) := by omega
+              _ ≤ m₀ * b₁ := hstep
+          have hx₂ : m₀ * b₂ + τ t b₂ < m₀ * b₂ + J :=
+            Nat.add_lt_add_left hτ2 _
+          omega
       refine Finset.mem_biUnion.mpr ⟨b₂ - b₁, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩; rw [Finset.mem_Ico]
       have := (Nat.mul_sub_left_distrib m₀ b₂ b₁).symm; have := Nat.le_mul_of_pos_right m₀ (by omega); omega
     · rcases Finset.mem_image.mp hp_t.2 with ⟨⟨h₁, h₂⟩, hh, rfl⟩; simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hh
       have hh₂_lt := Finset.mem_range.mp (hH_sub t ht.1 hh.1.2); rw [Finset.mem_Ico]; omega
-  have hUX_card : U_X.card ≤ (M_B - 1) * (2 * J - 1) :=
-    (Finset.card_biUnion_le.trans (Finset.sum_le_sum fun k hk => by rw [Finset.mem_Ico] at hk; have := Nat.le_mul_of_pos_right m₀ hk.1; rw [Nat.card_Ico]; omega)).trans_eq (by rw [Finset.sum_const, Nat.card_Ico, smul_eq_mul])
+  have hUX_card : U_X.card ≤ (M_B - 1) * (2 * J - 1) := by
+    calc
+      U_X.card ≤ ∑ k ∈ Finset.Ico 1 M_B,
+          (Finset.Ico (m₀ * k + 1 - J) (m₀ * k + J)).card :=
+        Finset.card_biUnion_le
+      _ = ∑ k ∈ Finset.Ico 1 M_B, (2 * J - 1) := by
+        apply Finset.sum_congr rfl
+        intro k hk
+        rw [Finset.mem_Ico] at hk
+        rw [Nat.card_Ico]
+        omega
+      _ = (M_B - 1) * (2 * J - 1) := by
+        simp [Nat.card_Ico]
   have hsum_card : ∑ t ∈ S_act, (posDiffs (jitterBase m₀ (B t) (τ t)) ×ˢ posDiffs (H t)).card ≤ (M_B - 1) * (2 * J - 1) * (D - 1) := by
     rw [← Finset.card_biUnion hdisj]; exact ((Finset.card_le_card hsub_U).trans_eq (Finset.card_product _ _)).trans (by rw [Nat.card_Ico]; exact Nat.mul_le_mul_right (D - 1) hUX_card)
   calc ∑ t ∈ S_act, (jitterProdWindow m₀ (B t) (H t) (τ t)).card ^ 2 ≤ 16 * ∑ t ∈ S_act, (posDiffs (jitterBase m₀ (B t) (τ t)) ×ˢ posDiffs (H t)).card := by rw [Finset.mul_sum]; exact Finset.sum_le_sum hterm
