@@ -1294,10 +1294,10 @@ private lemma jitterBase_separated {m J D : ℕ} {B : Finset ℕ}
     have hle : b₂ ≤ b₁ := Nat.le_of_not_lt hnot
     rcases eq_or_lt_of_le hle with heq | hgt
     · subst b₂
-      rw [heq₁] at hlt
+      rw [← heq₁, ← heq₂] at hlt
       exact (Nat.lt_irrefl _ hlt)
     · have hmono := jitter_map_strict_mono hJ2 hτ b₂ hb₂ b₁ hb₁ hgt
-      rw [heq₁, heq₂] at hlt
+      rw [← heq₁, ← heq₂] at hlt
       omega
   have hbounds := jittered_diff_bounds hJ hJ2 (hτ b₁ hb₁) (hτ b₂ hb₂) hb_lt
   have hmgap : m ≤ m * (b₂ - b₁) := by
