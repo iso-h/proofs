@@ -438,11 +438,11 @@ rectangle, which is impossible in a B₂[2] set. Hence there are at most
 D - 1 excess incidences across all D-blocks. -/
 theorem fixed_horizontal_excess_budget
     {A : Finset ℕ} (hA : IsB22 A)
-    (D q T : ℕ) (hD : 0 < D) (hDq : D ≤ q) :
-    (excessIncidences (Finset.range T) (horizontalPairHeights A D q)).card
+    (D q : ℕ) (B : Finset ℕ) (hD : 0 < D) (hDq : D ≤ q) :
+    (excessIncidences B (horizontalPairHeights A D q)).card
       ≤ D - 1 := by
   let C : ℕ → Finset ℕ := horizontalPairHeights A D q
-  apply excessIncidences_card_le (Finset.range T) C D
+  apply excessIncidences_card_le B C D
   · intro i hi h hh
     have htmp := hh
     simp only [C, horizontalPairHeights, Finset.mem_filter, Finset.mem_range] at htmp
@@ -569,6 +569,48 @@ theorem fixed_horizontal_excess_budget
       exact ⟨rfl, hh_k⟩
     · exact False.elim (b22_rect_translate_unique hA hqpos hdpos hqd haa
         ha haq had haqd ha' haq' had' ha'qd)
+
+/-- Column-pair starts in the flattened array of T blocks of M columns.
+The condition ensures that i and i + Δ lie in the same M-column block. -/
+def blockPairStarts (M T Δ : ℕ) : Finset ℕ :=
+  (Finset.range (T * M)).filter (fun i => i % M + Δ < M)
+
+/-- For a fixed column separation Δ, the excess common-neighbor incidences
+across every block are bounded by D - 1. -/
+theorem blockPair_excess_budget
+    {A : Finset ℕ} (hA : IsB22 A)
+    (M T D Δ : ℕ) (hD : 0 < D) (hΔ : 0 < Δ) :
+    (excessIncidences (blockPairStarts M T Δ)
+      (horizontalPairHeights A D (D * Δ))).card ≤ D - 1 := by
+  have hDq : D ≤ D * Δ := by
+    simpa using Nat.mul_le_mul_left D (show 1 ≤ Δ by omega)
+  exact fixed_horizontal_excess_budget hA D (D * Δ)
+    (blockPairStarts M T Δ) hD hDq
+
+/-- Summing the fixed-separation excess budget over all column separations
+gives a global budget of (M - 1)(D - 1), independent of the number T of
+blocks. -/
+theorem blockPair_total_excess_budget
+    {A : Finset ℕ} (hA : IsB22 A)
+    (M T D : ℕ) (hD : 0 < D) :
+    (∑ Δ ∈ Finset.Ico 1 M,
+      (excessIncidences (blockPairStarts M T Δ)
+        (horizontalPairHeights A D (D * Δ))).card)
+      ≤ (M - 1) * (D - 1) := by
+  calc
+    (∑ Δ ∈ Finset.Ico 1 M,
+      (excessIncidences (blockPairStarts M T Δ)
+        (horizontalPairHeights A D (D * Δ))).card)
+        ≤ ∑ Δ ∈ Finset.Ico 1 M, (D - 1) := by
+          apply Finset.sum_le_sum
+          intro Δ hΔ
+          exact blockPair_excess_budget hA M T D Δ hD
+            (Finset.mem_Ico.mp hΔ).1
+    _ = (Finset.Ico 1 M).card * (D - 1) := by simp
+    _ = (M - 1) * (D - 1) := by
+      rw [Nat.card_Ico]
+      omega
+
 
 
 /-!
