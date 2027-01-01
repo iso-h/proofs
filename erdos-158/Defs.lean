@@ -259,16 +259,20 @@ theorem isSidon_of_toIntFinset {A : Finset ℕ}
     · intro p hp
       simp only [Finset.mem_coe, unorderedSumReps, Finset.mem_filter,
         Finset.mem_product] at hp
-      simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
-        Finset.mem_product]
+      simp only [Finset.mem_coe, Z.sumReps, toIntFinset,
+        Finset.mem_filter, Finset.mem_product]
       refine ⟨⟨Finset.mem_image.mpr ⟨p.1, hp.1.1, rfl⟩,
         Finset.mem_image.mpr ⟨p.2, hp.1.2, rfl⟩⟩, ?_, ?_⟩
       · exact_mod_cast hp.2.1
       · exact_mod_cast hp.2.2
     · intro p hp q hq heq
       apply Prod.ext
-      · exact_mod_cast congrArg Prod.fst heq
-      · exact_mod_cast congrArg Prod.snd heq
+      · have hfst : (p.1 : ℤ) = (q.1 : ℤ) := by
+          simpa using congrArg Prod.fst heq
+        exact_mod_cast hfst
+      · have hsnd : (p.2 : ℤ) = (q.2 : ℤ) := by
+          simpa using congrArg Prod.snd heq
+        exact_mod_cast hsnd
   exact hle.trans (hS (n : ℤ))
 
 /-- Erasing one natural number commutes with the embedding into integers. -/
