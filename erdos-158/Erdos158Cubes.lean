@@ -567,8 +567,8 @@ theorem fixed_horizontal_excess_budget
       have hmi_mj : mi = mj := by omega
       have hh_k : h = k := by omega
       exact ⟨rfl, hh_k⟩
-    · exact b22_rect_translate_unique hA hqpos hdpos hqd haa
-        ha haq had haqd ha' haq' had' ha'qd
+    · exact False.elim (b22_rect_translate_unique hA hqpos hdpos hqd haa
+        ha haq had haqd ha' haq' had' ha'qd)
 
 
 /-!
