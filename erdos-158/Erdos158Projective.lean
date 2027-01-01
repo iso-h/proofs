@@ -1529,7 +1529,7 @@ theorem quadWindow_isSidon {p c : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2)
 /-- Pairwise non-translate overlap: for `1 ≤ i, j < p` with `i ≠ j` and every shift `t : ℤ`,
 `|H_i ∩ (H_j + t)| ≤ 2`. -/
 theorem quadWindow_translate_overlap_le_two {p i j : ℕ} (hp : Nat.Prime p)
-    (hi1 : 1 ≤ i) (hip : i < p) (hj1 : 1 ≤ j) (hjp : j < p) (hij : i ≠ j) (t : ℤ) :
+    (_hi1 : 1 ≤ i) (hip : i < p) (_hj1 : 1 ≤ j) (hjp : j < p) (hij : i ≠ j) (t : ℤ) :
     ((quadWindow p i).filter (fun (x : ℕ) => ∃ y ∈ quadWindow p j, (x : ℤ) = (y : ℤ) + t)).card ≤ 2 := by
   let S : Finset ℕ := (quadWindow p i).filter
     (fun (x : ℕ) => ∃ y ∈ quadWindow p j, (x : ℤ) = (y : ℤ) + t)
@@ -1760,7 +1760,7 @@ theorem quadPencilLift_isB22 {p m : ℕ} {u : ℕ → ℕ}
         omega
       have hpair_eq : (u d₁, u d₂) = (u c₁, u c₂) := by
         have hsid := hu_sidon (u c₁ + u c₂)
-        refine Finset.card_le_one.mp hsid (a := (u d₁, u d₂)) ?_ (b := (u c₁, u c₂)) ?_
+        refine (Finset.card_le_one.mp hsid) (u d₁, u d₂) ?_ (u c₁, u c₂) ?_
         · simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
           exact ⟨⟨⟨d₁, hd₁, rfl⟩, ⟨d₂, hd₂, rfl⟩⟩, hud_le, hu_sum⟩
         · simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
