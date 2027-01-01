@@ -1620,4 +1620,32 @@ theorem multi_window_jitter_density_cap (m₀ M_B D J L R : ℕ) (B H : ℕ → 
   have hfilt : (Finset.range (4 ^ L)).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card) = Finset.range (4 ^ L) := by ext t; simp only [Finset.mem_filter, Finset.mem_range, and_iff_left_iff_imp]; exact hnondeg t
   rw [hfilt] at h2; exact h1.trans (Nat.mul_le_mul_left (3 * L + 4) h2)
 
+/-- Full density-cap wrapper for windows cut from one ambient B₂[2] set.
+The only cross-window input is pairwise disjointness; CrossB22 is derived. -/
+theorem multi_window_jitter_density_cap_of_global_B22
+    {A : Finset ℕ} (hA : Erdos158.N.IsB22 A)
+    (m₀ M_B D J L R : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ)
+    (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : J + D ≤ m₀)
+    (hB_sub : ∀ t < 4 ^ L, B t ⊆ Finset.range M_B)
+    (hH_sub : ∀ t < 4 ^ L, H t ⊆ Finset.range D)
+    (hτ_lt : ∀ t < 4 ^ L, ∀ b ∈ B t, τ t b < J)
+    (hB_sid : ∀ t < 4 ^ L, Erdos158.N.IsSidon (B t))
+    (hH_sid : ∀ t < 4 ^ L, Erdos158.N.IsSidon (H t))
+    (hnondeg : ∀ t < 4 ^ L, 2 ≤ (B t).card ∧ 2 ≤ (H t).card)
+    (hW_sub : ∀ t < 4 ^ L, jitterProdWindow m₀ (B t) (H t) (τ t) ⊆ A)
+    (hW_disjoint : ∀ i < 4 ^ L, ∀ j < 4 ^ L, i ≠ j →
+      Disjoint (jitterProdWindow m₀ (B i) (H i) (τ i))
+        (jitterProdWindow m₀ (B j) (H j) (τ j))
+    (hden : ∀ j ≤ L, 2 ^ j * R ≤
+      ∑ t ∈ Finset.range (4 ^ j),
+        (jitterProdWindow m₀ (B t) (H t) (τ t)).card) :
+    (L + 2) ^ 2 * R ^ 2 ≤
+      (3 * L + 4) * (16 * (M_B - 1) * (2 * J - 1) * (D - 1)) := by
+  apply multi_window_jitter_density_cap m₀ M_B D J L R B H τ
+    hJ hJ2 hcarry hB_sub hH_sub hτ_lt hB_sid hH_sid hnondeg
+  · intro i hi j hj hij
+    exact crossB22_of_isB22_of_disjoint hA (hW_sub i hi) (hW_sub j hj)
+      (hW_disjoint i hi j hj hij)
+  · exact hden
+
 end Erdos158MultiScale
