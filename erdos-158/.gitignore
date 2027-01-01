@@ -3,3 +3,5 @@ __pycache__/
 .lake/build/
 .lake/packages/
 lake-manifest.json
+
+.baseline-audit/
