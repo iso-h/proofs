@@ -1253,7 +1253,8 @@ private lemma jittered_diff_bounds {m J b₁ b₂ t₁ t₂ : ℕ}
   have hmul : m * b₂ = m * b₁ + m * (b₂ - b₁) := by
     have h := (Nat.mul_sub_left_distrib m b₂ b₁).symm
     omega
-  have hmgap : m ≤ m * (b₂ - b₁) := Nat.mul_le_mul_left m hgap
+  have hmgap : m ≤ m * (b₂ - b₁) := by
+    simpa using Nat.mul_le_mul_left m hgap
   have hle : m * b₁ + t₁ ≤ m * b₂ + t₂ := by
     rw [hmul]
     omega
@@ -1261,82 +1262,47 @@ private lemma jittered_diff_bounds {m J b₁ b₂ t₁ t₂ : ℕ}
   rw [hmul] at hcancel
   omega
 
-/-- Distinct positive differences of a Sidon set remain separated after
-bounded jitter, provided the block scale dominates both jitter widths and D. -/
-private lemma jittered_posDiffs_separated {m J D : ℕ} {B : Finset ℕ}
-    {τ : ℕ → ℕ} (hJ : 0 < J) (hJ2 : 2 * J ≤ m)
-    (hcarry : 2 * J + D ≤ m) (hτ : ∀ b ∈ B, τ b < J)
-    (hB : Erdos158.N.IsSidon B) :
-    ∀ x₁ ∈ posDiffs (jitterBase m B τ),
-      ∀ x₂ ∈ posDiffs (jitterBase m B τ), x₁ < x₂ → D ≤ x₂ - x₁ := by
-  have hf_mono : ∀ b₁ ∈ B, ∀ b₂ ∈ B, b₁ < b₂ →
+/-- The jitter map is strictly increasing when the perturbation is smaller
+than the block scale. -/
+private lemma jitter_map_strict_mono {m J : ℕ} {B : Finset ℕ} {τ : ℕ → ℕ}
+    (hJ2 : 2 * J ≤ m) (hτ : ∀ b ∈ B, τ b < J) :
+    ∀ b₁ ∈ B, ∀ b₂ ∈ B, b₁ < b₂ →
       m * b₁ + τ b₁ < m * b₂ + τ b₂ := by
-    intro b₁ hb₁ b₂ hb₂ hlt
-    have ht₁ := hτ b₁ hb₁
-    have ht₂ := hτ b₂ hb₂
-    have hJle : J ≤ m := by omega
-    calc
-      m * b₁ + τ b₁ < m * b₁ + J := Nat.add_lt_add_left ht₁ _
-      _ ≤ m * b₁ + m := Nat.add_le_add_left hJle _
-      _ = m * (b₁ + 1) := by rw [Nat.mul_succ]
-      _ ≤ m * b₂ := Nat.mul_le_mul_left m (Nat.succ_le_iff.mpr hlt)
-      _ ≤ m * b₂ + τ b₂ := Nat.le_add_right _ _
+  intro b₁ hb₁ b₂ hb₂ hlt
+  have ht₁ := hτ b₁ hb₁
+  have ht₂ := hτ b₂ hb₂
+  have hJle : J ≤ m := by omega
+  calc
+    m * b₁ + τ b₁ < m * b₁ + J := Nat.add_lt_add_left ht₁ _
+    _ ≤ m * b₁ + m := Nat.add_le_add_left hJle _
+    _ = m * (b₁ + 1) := by rw [Nat.mul_succ]
+    _ ≤ m * b₂ := Nat.mul_le_mul_left m (Nat.succ_le_iff.mpr hlt)
+    _ ≤ m * b₂ + τ b₂ := Nat.le_add_right _ _
+
+/-- Distinct points of a jittered block are separated by D when J+D
+fits inside one base block. -/
+private lemma jitterBase_separated {m J D : ℕ} {B : Finset ℕ}
+    {τ : ℕ → ℕ} (hJ : 0 < J) (hJ2 : 2 * J ≤ m)
+    (hcarry : J + D ≤ m) (hτ : ∀ b ∈ B, τ b < J) :
+    ∀ x₁ ∈ jitterBase m B τ, ∀ x₂ ∈ jitterBase m B τ,
+      x₁ < x₂ → D ≤ x₂ - x₁ := by
   intro x₁ hx₁ x₂ hx₂ hlt
-  rcases Finset.mem_image.mp hx₁ with ⟨p₁, hp₁, rfl⟩
-  rcases Finset.mem_image.mp hx₂ with ⟨p₂, hp₂, rfl⟩
-  simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hp₁ hp₂
-  rcases hp₁ with ⟨⟨ha₁, ha₂⟩, horder₁⟩
-  rcases hp₂ with ⟨⟨hb₁, hb₂⟩, horder₂⟩
-  simp only [jitterBase, Finset.mem_image] at ha₁ ha₂ hb₁ hb₂
-  rcases ha₁ with ⟨a₁, ha₁, rfl⟩
-  rcases ha₂ with ⟨a₂, ha₂, rfl⟩
-  rcases hb₁ with ⟨b₁, hb₁, rfl⟩
-  rcases hb₂ with ⟨b₂, hb₂, rfl⟩
-  have ha_lt : a₁ < a₂ := by
-    by_contra hnot
-    have hle : a₂ ≤ a₁ := Nat.le_of_not_lt hnot
-    rcases eq_or_lt_of_le hle with heq | hgt
-    · subst a₂
-      exact (Nat.lt_irrefl _ horder₁)
-    · have hmono := hf_mono a₂ ha₂ a₁ ha₁ hgt
-      omega
+  rcases Finset.mem_image.mp hx₁ with ⟨b₁, hb₁, heq₁⟩
+  rcases Finset.mem_image.mp hx₂ with ⟨b₂, hb₂, heq₂⟩
   have hb_lt : b₁ < b₂ := by
     by_contra hnot
     have hle : b₂ ≤ b₁ := Nat.le_of_not_lt hnot
     rcases eq_or_lt_of_le hle with heq | hgt
     · subst b₂
-      exact (Nat.lt_irrefl _ horder₂)
-    · have hmono := hf_mono b₂ hb₂ b₁ hb₁ hgt
+      rw [heq₁] at hlt
+      exact (Nat.lt_irrefl _ hlt)
+    · have hmono := jitter_map_strict_mono hJ2 hτ b₂ hb₂ b₁ hb₁ hgt
+      rw [heq₁, heq₂] at hlt
       omega
-  have hbound₁ := jittered_diff_bounds hJ hJ2 (hτ a₁ ha₁) (hτ a₂ ha₂) ha_lt
-  have hbound₂ := jittered_diff_bounds hJ hJ2 (hτ b₁ hb₁) (hτ b₂ hb₂) hb_lt
-  have hgap : a₂ - a₁ < b₂ - b₁ := by
-    by_contra hnot
-    have hle : b₂ - b₁ ≤ a₂ - a₁ := Nat.le_of_not_lt hnot
-    rcases eq_or_lt_of_le hle with heq | hgt
-    · have hsum : a₂ + b₁ = b₂ + a₁ := by
-        calc
-          a₂ + b₁ = (a₂ - a₁ + a₁) + b₁ := by
-            rw [Nat.sub_add_cancel (Nat.le_of_lt ha_lt)]
-          _ = (b₂ - b₁ + b₁) + a₁ := by rw [heq]; omega
-          _ = b₂ + a₁ := by
-            rw [Nat.sub_add_cancel (Nat.le_of_lt hb_lt)]
-      rcases hB a₂ ha₂ b₁ hb₁ b₂ hb₂ a₁ ha₁ hsum with
-        ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
-      · rw [h₁, h₂] at hlt
-        exact (Nat.lt_irrefl _ hlt).elim
-      · omega
-    · have hstep : m * (b₂ - b₁) + m ≤ m * (a₂ - a₁) := by
-        have h := Nat.mul_le_mul_left m (Nat.succ_le_iff.mpr hgt)
-        simpa [Nat.mul_succ] using h
-      have hsep : m * (b₂ - b₁) + J ≤ m * (a₂ - a₁) + 1 - J := by omega
-      have hrev : m * b₂ + τ b₂ - (m * b₁ + τ b₁) <
-          m * a₂ + τ a₂ - (m * a₁ + τ a₁) := by omega
-      omega
-  have hstep : m * (a₂ - a₁) + m ≤ m * (b₂ - b₁) := by
-    have h := Nat.mul_le_mul_left m (Nat.succ_le_iff.mpr hgap)
-    simpa [Nat.mul_succ] using h
-  have hsep : m * (a₂ - a₁) + J + D ≤ m * (b₂ - b₁) + 1 - J := by omega
+  have hbounds := jittered_diff_bounds hJ hJ2 (hτ b₁ hb₁) (hτ b₂ hb₂) hb_lt
+  have hmgap : m ≤ m * (b₂ - b₁) := by
+    simpa using Nat.mul_le_mul_left m (show 1 ≤ b₂ - b₁ by omega)
+  rw [← heq₁, ← heq₂]
   omega
 
 
@@ -1491,7 +1457,7 @@ private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ}
     sq_le_two_mul_mul_pred h2
   omega
 
-theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : 2 * J + D ≤ m₀)
+theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : J + D ≤ m₀)
     (hB_sub : ∀ t < T, B t ⊆ Finset.range M_B) (hH_sub : ∀ t < T, H t ⊆ Finset.range D) (hτ_lt : ∀ t < T, ∀ b ∈ B t, τ t b < J) (hB_sid : ∀ t < T, Erdos158.N.IsSidon (B t)) (hH_sid : ∀ t < T, Erdos158.N.IsSidon (H t)) (hcross : ∀ i < T, ∀ j < T, i ≠ j → CrossB22 (jitterProdWindow m₀ (B i) (H i) (τ i)) (jitterProdWindow m₀ (B j) (H j) (τ j))) : ∑ t ∈ (Finset.range T).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card), (jitterProdWindow m₀ (B t) (H t) (τ t)).card ^ 2 ≤ 16 * (M_B - 1) * (2 * J - 1) * (D - 1) := by
   let S_act := (Finset.range T).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card)
   let U_X : Finset ℕ := (Finset.Ico 1 M_B).biUnion (fun k => Finset.Ico (m₀ * k + 1 - J) (m₀ * k + J))
@@ -1505,10 +1471,10 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
     have hBsq := jitterBase_sq_le_four_mul_posDiffs hJ2 (hτ_lt t htT) (hB_sid t htT) hB2
     have hHsq := sidon_sq_le_four_mul_posDiffs (hH_sid t htT) hH2
     rw [Finset.card_product]; nlinarith
-  have hgap_sep : ∀ t < T, ∀ x₁ ∈ posDiffs (jitterBase m₀ (B t) (τ t)),
-      ∀ x₂ ∈ posDiffs (jitterBase m₀ (B t) (τ t)), x₁ < x₂ → D ≤ x₂ - x₁ := by
+  have hgap_sep : ∀ t < T, ∀ x₁ ∈ jitterBase m₀ (B t) (τ t),
+      ∀ x₂ ∈ jitterBase m₀ (B t) (τ t), x₁ < x₂ → D ≤ x₂ - x₁ := by
     intro t ht
-    exact jittered_posDiffs_separated hJ hJ2 hcarry (hτ_lt t ht) (hB_sid t ht)
+    exact jitterBase_separated hJ hJ2 hcarry (hτ_lt t ht)
   have hdisj : Set.PairwiseDisjoint (S_act : Set ℕ) (fun t => posDiffs (jitterBase m₀ (B t) (τ t)) ×ˢ posDiffs (H t)) := by
     intro i hi j hj hij; simp only [Finset.mem_coe, S_act, Finset.mem_filter, Finset.mem_range] at hi hj
     apply sumset_window_diffs_disjoint (D := D)
@@ -1569,7 +1535,7 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
     _ ≤ 16 * ((M_B - 1) * (2 * J - 1) * (D - 1)) := Nat.mul_le_mul_left 16 hsum_card
     _ = 16 * (M_B - 1) * (2 * J - 1) * (D - 1) := by ring
 
-theorem multi_window_jitter_density_cap (m₀ M_B D J L R : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : 2 * J + D ≤ m₀)
+theorem multi_window_jitter_density_cap (m₀ M_B D J L R : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : J + D ≤ m₀)
     (hB_sub : ∀ t < 4 ^ L, B t ⊆ Finset.range M_B) (hH_sub : ∀ t < 4 ^ L, H t ⊆ Finset.range D) (hτ_lt : ∀ t < 4 ^ L, ∀ b ∈ B t, τ t b < J) (hB_sid : ∀ t < 4 ^ L, Erdos158.N.IsSidon (B t)) (hH_sid : ∀ t < 4 ^ L, Erdos158.N.IsSidon (H t)) (hnondeg : ∀ t < 4 ^ L, 2 ≤ (B t).card ∧ 2 ≤ (H t).card) (hcross : ∀ i < 4 ^ L, ∀ j < 4 ^ L, i ≠ j → CrossB22 (jitterProdWindow m₀ (B i) (H i) (τ i)) (jitterProdWindow m₀ (B j) (H j) (τ j))) (hden : ∀ j ≤ L, 2 ^ j * R ≤ ∑ t ∈ Finset.range (4 ^ j), (jitterProdWindow m₀ (B t) (H t) (τ t)).card) : (L + 2) ^ 2 * R ^ 2 ≤ (3 * L + 4) * (16 * (M_B - 1) * (2 * J - 1) * (D - 1)) := by
   have h1 := harmonic_l2_block_lb (fun t => (jitterProdWindow m₀ (B t) (H t) (τ t)).card) L R hden
   have h2 := weighted_multi_window_jitter_lock m₀ M_B D J (4 ^ L) B H τ hJ hJ2 hcarry hB_sub hH_sub hτ_lt hB_sid hH_sid hcross
