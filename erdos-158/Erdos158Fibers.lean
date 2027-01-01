@@ -990,6 +990,19 @@ theorem nat_fiber_sidon_after_delete {A : Finset ℕ}
     by_cases h0 : 0 ∈ Erdos158.N.fiber A d
     · have hcard := Finset.card_erase_add_one h0
       omega
-    · simp [Finset.erase_eq_of_not_mem h0]
+    · have hErase :
+          (Erdos158.N.fiber A d).erase 0 = Erdos158.N.fiber A d := by
+        ext x
+        simp only [Finset.mem_erase]
+        constructor
+        · rintro ⟨_, hx⟩
+          exact hx
+        · intro hx
+          refine ⟨?_, hx⟩
+          intro hEq
+          subst x
+          exact h0 hx
+      rw [hErase]
+      omega
 
 end Erdos158Fibers
