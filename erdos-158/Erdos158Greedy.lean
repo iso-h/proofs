@@ -165,12 +165,12 @@ lemma card_unorderedSumReps_insert_le (A : Finset ℕ) (x s : ℕ) :
     rcases ha with rfl | haA
     · left
       have hcond : 2 * a ≤ s := by omega
-      ext <;> (simp [q, hcond]; try omega)
+      simp [q, hcond]; omega
     · rcases hb with rfl | hbA
       · left
         by_cases hcond : 2 * b ≤ s
-        · ext <;> (simp [q, hcond]; try omega)
-        · ext <;> (simp [q, hcond]; try omega)
+        · simp [q, hcond]; exact ⟨by omega, by omega⟩
+        · simp [q, hcond]; omega
       · right
         exact ⟨⟨haA, hbA⟩, hle, hsum⟩
   calc (unorderedSumReps (insert x A) s).card
