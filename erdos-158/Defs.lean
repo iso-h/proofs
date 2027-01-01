@@ -186,7 +186,7 @@ def toIntFinset (A : Finset ℕ) : Finset ℤ :=
 
 /-- The unordered B₂[2] property is preserved by the canonical embedding
 of a finite natural-number set into the integers. -/
-theorem Unordered.isB22_toIntFinset {A : Finset ℕ}
+theorem isB22_toIntFinset {A : Finset ℕ}
     (hA : Unordered.IsB22 A) :
     Z.IsB22 (toIntFinset A) := by
   intro s
