@@ -1434,20 +1434,25 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
         by_contra hge
         have hle : b₂ ≤ b₁ := Nat.le_of_not_lt hge
         rcases eq_or_lt_of_le hle with heq | hgt
-        · omega
+        · subst b₂
+          exact (Nat.lt_irrefl _ hlt)
         · have hstep : m₀ * (b₂ + 1) ≤ m₀ * b₁ :=
             Nat.mul_le_mul_left m₀ (Nat.succ_le_iff.mpr hgt)
           have hJle : J ≤ m₀ := by omega
           have hgap : m₀ * b₂ + J ≤ m₀ * b₁ := by
             calc
               m₀ * b₂ + J ≤ m₀ * b₂ + m₀ := Nat.add_le_add_left hJle _
-              _ = m₀ * (b₂ + 1) := by omega
+              _ = m₀ * (b₂ + 1) := by rw [Nat.mul_succ]
               _ ≤ m₀ * b₁ := hstep
           have hx₂ : m₀ * b₂ + τ i b₂ < m₀ * b₂ + J :=
             Nat.add_lt_add_left hτ2 _
+          change m₀ * b₁ + τ i b₁ < m₀ * b₂ + τ i b₂ at hlt
           omega
-      have := Nat.mul_le_mul_left m₀ hb_lt; omega
-    · exact hcross i hi.1 j hj.1 hij
+      have hbounds := jittered_diff_bounds hJ hJ2 hτ1 hτ2 hb_lt
+      have hmgap : m₀ ≤ m₀ * (b₂ - b₁) :=
+        Nat.mul_le_mul_left m₀ (by omega)
+      omega
+    exact hcross i hi.1 j hj.1 hij
   have hsub_U : S_act.biUnion (fun t => posDiffs (jitterBase m₀ (B t) (τ t)) ×ˢ posDiffs (H t)) ⊆ U_X ×ˢ U_H := by
     intro p hp; rcases Finset.mem_biUnion.mp hp with ⟨t, ht, hp_t⟩; simp only [S_act, Finset.mem_filter, Finset.mem_range] at ht
     rcases p with ⟨Δ, d⟩; rw [Finset.mem_product] at hp_t ⊢; constructor
@@ -1459,21 +1464,24 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
         by_contra hge
         have hle : b₂ ≤ b₁ := Nat.le_of_not_lt hge
         rcases eq_or_lt_of_le hle with heq | hgt
-        · omega
+        · subst b₂
+          exact (Nat.lt_irrefl _ hx.2)
         · have hstep : m₀ * (b₂ + 1) ≤ m₀ * b₁ :=
             Nat.mul_le_mul_left m₀ (Nat.succ_le_iff.mpr hgt)
           have hJle : J ≤ m₀ := by omega
           have hgap : m₀ * b₂ + J ≤ m₀ * b₁ := by
             calc
               m₀ * b₂ + J ≤ m₀ * b₂ + m₀ := Nat.add_le_add_left hJle _
-              _ = m₀ * (b₂ + 1) := by omega
+              _ = m₀ * (b₂ + 1) := by rw [Nat.mul_succ]
               _ ≤ m₀ * b₁ := hstep
           have hx₂ : m₀ * b₂ + τ t b₂ < m₀ * b₂ + J :=
             Nat.add_lt_add_left hτ2 _
+          change m₀ * b₁ + τ t b₁ < m₀ * b₂ + τ t b₂ at hx.2
           omega
-      refine Finset.mem_biUnion.mpr ⟨b₂ - b₁, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩; rw [Finset.mem_Ico]
-      have := (Nat.mul_sub_left_distrib m₀ b₂ b₁).symm; have := Nat.le_mul_of_pos_right m₀ (by omega); omega
-    · rcases Finset.mem_image.mp hp_t.2 with ⟨⟨h₁, h₂⟩, hh, rfl⟩; simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hh
+      have hbounds := jittered_diff_bounds hJ hJ2 hτ1 hτ2 hb_lt
+      refine Finset.mem_biUnion.mpr ⟨b₂ - b₁, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+      exact Finset.mem_Ico.mpr hbounds
+    rcases Finset.mem_image.mp hp_t.2 with ⟨⟨h₁, h₂⟩, hh, rfl⟩; simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hh
       have hh₂_lt := Finset.mem_range.mp (hH_sub t ht.1 hh.1.2); rw [Finset.mem_Ico]; omega
   have hUX_card : U_X.card ≤ (M_B - 1) * (2 * J - 1) := by
     calc
