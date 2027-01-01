@@ -730,7 +730,9 @@ theorem fixed_horizontal_pair_count_le_fiber
     exact (Erdos158.mul_add_eq_mul_add_iff hmi.1 hmj.1 hcoord).1
   have hbaseEq :
       B.sum (fun i => if (C i).Nonempty then 1 else 0) = Bne.card := by
-    simp [Bne, Finset.card_filter]
+    change B.sum (fun i => if (C i).Nonempty then 1 else 0) =
+      (B.filter (fun i => (C i).Nonempty)).card
+    rw [Finset.card_filter]
   have hbase :
       B.sum (fun i => if (C i).Nonempty then 1 else 0)
         ≤ (Erdos158.N.fiber A q).card := by
