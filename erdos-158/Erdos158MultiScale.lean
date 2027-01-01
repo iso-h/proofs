@@ -1248,6 +1248,8 @@ private lemma jittered_diff_bounds {m J b₁ b₂ t₁ t₂ : ℕ}
       (m * b₂ + t₂) - (m * b₁ + t₁) < m * (b₂ - b₁) + J := by
   have hgap : 1 ≤ b₂ - b₁ := by omega
   have hm : J ≤ m := by omega
+  have hlebase : m * b₁ ≤ m * b₂ :=
+    Nat.mul_le_mul_left m (Nat.le_of_lt hb)
   have hmul : m * b₂ = m * b₁ + m * (b₂ - b₁) := by
     have h := (Nat.mul_sub_left_distrib m b₂ b₁).symm
     omega
