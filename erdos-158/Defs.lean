@@ -180,6 +180,64 @@ def IsSidon (A : Finset ℕ) : Prop :=
 def diffCount (A : Finset ℕ) (d : ℕ) : ℕ :=
   (fiber A d).card
 
+/-- A finite nonnegative-integer set viewed inside the integers. -/
+def toIntFinset (A : Finset ℕ) : Finset ℤ :=
+  A.image (fun a => (a : ℤ))
+
+/-- The unordered B₂[2] property is preserved by the canonical embedding
+of a finite natural-number set into the integers. -/
+theorem Unordered.isB22_toIntFinset {A : Finset ℕ}
+    (hA : Unordered.IsB22 A) :
+    Z.IsB22 (toIntFinset A) := by
+  intro s
+  by_cases hs : 0 ≤ s
+  · let n : ℕ := s.toNat
+    have hs_cast : (n : ℤ) = s := Int.toNat_of_nonneg hs
+    have hle :
+        (Z.sumReps (toIntFinset A) s).card
+          ≤ (unorderedSumReps A n).card := by
+      apply Finset.card_le_card_of_injOn (fun p : ℤ × ℤ =>
+        (p.1.toNat, p.2.toNat))
+      · intro p hp
+        simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
+          Finset.mem_product] at hp
+        rcases hp.1.1 with ⟨a, ha, rfl⟩
+        rcases hp.1.2 with ⟨b, hb, rfl⟩
+        simp only [Int.toNat_ofNat, unorderedSumReps,
+          Finset.mem_filter, Finset.mem_product]
+        have hsum : ((a + b : ℕ) : ℤ) = (n : ℤ) := by
+          calc
+            ((a + b : ℕ) : ℤ) = (a : ℤ) + (b : ℤ) := by simp
+            _ = s := hp.2.2
+            _ = (n : ℤ) := hs_cast.symm
+        exact ⟨⟨ha, hb⟩, by exact_mod_cast hp.2.1,
+          by exact_mod_cast hsum⟩
+      · intro p hp q hq heq
+        rcases p with ⟨x, y⟩
+        rcases q with ⟨u, v⟩
+        simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
+          Finset.mem_product] at hp hq
+        rcases hp.1.1 with ⟨a, ha, rfl⟩
+        rcases hp.1.2 with ⟨b, hb, rfl⟩
+        rcases hq.1.1 with ⟨c, hc, rfl⟩
+        rcases hq.1.2 with ⟨d, hd, rfl⟩
+        simp only [Int.toNat_ofNat, Prod.mk.injEq] at heq
+        rcases heq with ⟨hab, hcd⟩
+        subst c
+        subst d
+        rfl
+    exact hle.trans (hA n)
+  · have hempty : Z.sumReps (toIntFinset A) s = ∅ := by
+      ext p
+      simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
+        Finset.mem_product, Finset.not_mem_empty]
+      intro hp
+      rcases hp.1.1 with ⟨a, ha, rfl⟩
+      rcases hp.1.2 with ⟨b, hb, rfl⟩
+      omega
+    rw [hempty]
+    simp
+
 end Unordered
 
 /-! #### Ordered ↔ Unordered Bridge Theorems -/
