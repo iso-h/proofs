@@ -4,59 +4,42 @@
 
 > **Status: OPEN.** Erdős Problem #158 asks whether every infinite $B_2[2]$ set $A \subset \mathbb{N}$ satisfies $\liminf_{N \to \infty} A(N)/\sqrt{N} = 0$ (equivalently, whether $A(N) \ge \varepsilon\sqrt{N}$ for all $N$ is impossible). That main conjecture remains **open**. This directory formally verifies structural obstructions, exact identities, projective/Cremona lifts, greedy lower bounds, cube/graph locks, and a finite $S_2$-energy bridge in Lean 4 (`v4.38.0-rc2` / Mathlib `v4.38.0-rc2`).
 
-## Lean 4 Modules
+## Lean 4 Modules & Theorem Index
 
-All 12 proof modules share canonical definitions via `Defs.lean`, compile from a single root barrel (`Erdos158.lean`), and pass an automated `#print axioms` gate (`Verify.lean`: **118 public theorems verified**, zero `sorryAx`, standard axioms `[propext, Classical.choice, Quot.sound]` only).
+All 12 proof modules share canonical definitions via `Defs.lean`, build from `Erdos158.lean`, and pass `Verify.lean` (**118 public theorems verified**, zero `sorryAx`, standard axioms `[propext, Classical.choice, Quot.sound]` only).
 
-| Module | Status | Contents |
+| Module | Key Results & Declarations | Companion Script (`scripts/`) |
 |---|---|---|
-| `Defs.lean` | **CI Green** | Shared core: `Erdos158` arithmetic helpers (`two_mul_choose_two`, `two_mul_le_sq_add_sq`, `mul_add_eq_mul_add_iff`), `Erdos158.Z` (`sumReps`, `IsB2g`, `IsB22`, `IsSidon`, `prodSet`), `Erdos158.N` (`diffCount`, `sumCount`, `diagSums`, `IsB22`, `IsSidon`, `unorderedSumReps`, `fiber`, `crossSumReps`, `CrossB22`, `strictPairs`, `posDiffs`, `prodSet`), `Erdos158.N.Unordered` (`IsB22`, `IsSidon`, `diffCount`), and 5 ordered ↔ unordered bridge theorems. |
-| `Erdos158Fibers.lean` | **CI Green** | Theorems 1–4 and the Twin-Spike Proposition: Rectangle–Difference Identity, 1-Deletion Sidon Fiber, Product Multi-Spike Obstruction ($mB + H$), and Sharp Heavy-Difference Saturation Bound. |
-| `Erdos158Extensions.lean` | **CI Green** | Theorems 5–7 & 9: Finite-Union Thickness core, exact Sidon partition number $\chi_{\mathrm{Sidon}}(mB + H) = h$, single-scale O'Bryant blow-up, and `product_multi_spike_sidon_subset_ub`. |
-| `Erdos158BandsAndL4.lean` | **CI Green** | Theorem 10 & Fourier $L^4$–Fiber Identity: fresh dyadic band budget, decoupling for $4(N_1 + 1) \le N_2$, $\sum r_+(n)^2 + 4U_1 + 3|A| = 4|A|^2$, and the exact additive energy $E(mB + H)$. |
-| `Erdos158Duality.lean` | **CI Green** | Theorems 11–12 & 3-Fiber Overlap Identity: triple duality $\sum \binom{r_d^{\mathrm{cross}}}{2} = \sum r_{d'}(A_1) r_{d'}(A_2) = \sum \binom{r_+^{\mathrm{cross}}(n)}{2}$, complementary-spectrum dichotomy, and the $\varepsilon^4 X$ wall. |
-| `Erdos158Greedy.lean` | **CI Green** | Generalized Stöhr lower bound for inclusion-maximal / greedy $B_2[g]$ sets: $2g(N - |A|) \le |A|(|A| + 1)^2$, plus the $g = 1$ Stöhr Sidon corollary and unboundedness form. |
-| `Erdos158Thm13.lean` | **CI Green** | Theorem 13 (`S_2`-energy bridge): $\sum_{d \in D} r(d)(r(d) - 1) \le 4|S_2(A)|$ and $3\,\max(0, E_{\mathrm{num}}(A, N) - N(N - 1))^2 \le 8N(N - 1)(2N - 1)|S_2(A)|$, i.e. $E_{\mathrm{pair}}(N)/N \le 1 + \frac{4}{\sqrt{3}}\sqrt{|S_2(A)|/N}$. |
-| `Erdos158Locks.lean` | **CI Green** | Theorem 15 & structural locks: cherry-reflection bounds, box-fiber uniqueness, rectangle-subset lock, and $P_4$-free bipartite cardinality bound. |
-| `Erdos158MultiScale.lean` | **CI Green** | Multi-scale harmonic $L^2$ block lower bound, linear-density $S_2$ lower bound, multi-window product locks and density cap, sheared modulus lock, and Sidon product collapse. |
-| `Erdos158Projective.lean` | **CI Green** | Theorems 20, 21 & 23: projective/Singer variance collapse, quadratic pencil lift (`quadPencilLift_isB22`), $2 \times 2$ escape & $3 \times 2$ Legendre parity lock, and exact Singer-product self-sealing. |
-| `Erdos158Cremona.lean` | **CI Green** | Theorem 22: Cremona–$\mathrm{PGL}(3, q)$ integer Sidon escape, empty collinear orbit 3, deterministic $\Omega(m^{1/3})$ alteration, and verified $q = 2$ native-Sidon witness. |
-| `Erdos158Cubes.lean` | **CI Green** | Theorem 24: dyadic shell-pair partition, multiplicity-3 threshold identity, $\max r(d) \le 2$ saturation cap, triangle-free $G_a$, Hilbert 3-cube / punctured-cube locks, and $U_1$-conflict isolation. |
-| `Erdos158.lean` | **CI Green** | Root umbrella barrel (`defaultTargets = ["Erdos158"]`) importing all 12 modules for single-command `lake build`. |
-| `Verify.lean` | **CI Green** | Automated `#print axioms` audit over all 118 public theorems across the repository. |
-
-## Theorem Index
-
-| Result | Lean Module | Key Declarations | Companion Script (`scripts/`) |
-|---|---|---|---|
-| Ordered ↔ Unordered Bridges | `Defs.lean` | `diffCount_eq_unordered`, `IsSidon_iff_unordered`, `IsB22_iff_unordered` | — |
-| Theorems 1–4 & Twin-Spike | `Erdos158Fibers.lean` | `rect_diff_identity`, `one_deletion_sidon_fiber`, `product_multi_spike_is_b22`, `heavy_diff_card_bound` | `verify_erdos_158.py`, `erdos_158_saturation_verify.py` |
-| Theorems 5–7 & 9 | `Erdos158Extensions.lean` | `union_sidon_shift_energy_le`, `product_multi_spike_sidon_partition_lb`, `product_multi_spike_epair_lb`, `product_multi_spike_sidon_subset_ub` | `erdos_158_theorem5_verify.py`, `erdos_158_thm6_thm7.py` |
-| Theorem 10 & $L^4$–Fiber Identity | `Erdos158BandsAndL4.lean` | `fourier_L4_fiber_identity`, `b22_fourier_deficit_identity`, `theorem10_dyadic_band_budget`, `theorem10_fresh_dyadic_decoupling`, `prodSet_L4_sidon_closed_form` | `erdos_158_multiscale.py` |
-| Theorems 11–12 & 3-Fiber Overlap | `Erdos158Duality.lean` | `theorem12_crossDiff_eq_shared`, `theorem12a_complementary_sidon_isB22`, `theorem12b_shared_diff_cap`, `three_fiber_overlap_identity` | `erdos_158_cross_scale.py` |
-| Generalized Stöhr Greedy LB | `Erdos158Greedy.lean` | `generalized_stohr_greedy_b2g_lb`, `stohr_greedy_sidon_lb`, `greedy_b2g_unbounded` | `erdos_158_multiscale.py` |
-| Theorem 13 ($S_2$-Energy Bridge) | `Erdos158Thm13.lean` | `theorem13_short_s2_energy_bridge`, `theorem13_s2_energy_bridge` | `erdos_158_cross_scale.py` |
-| Theorem 15 & Cherry/Box Locks | `Erdos158Locks.lean` | `cherry_reflection_card_sum_le_four`, `box_fiber_card_le_one`, `theorem15_rect_subset_lock`, `p4_free_bipartite_card_le` | `erdos_158_blocking_audit.py` |
-| Multi-Scale & Window Locks | `Erdos158MultiScale.lean` | `harmonic_l2_block_lb`, `linear_density_s2_lb`, `weighted_multi_window_product_lock`, `multi_window_product_density_cap`, `sidon_product_collapse` | `erdos_158_multiscale.py`, `erdos_158_cross_scale.py` |
-| Theorems 20, 21 & 23 | `Erdos158Projective.lean` | `theorem20_singer_variance_collapse`, `quadPencilLift_isB22`, `theorem21_two_by_two_escape`, `theorem21_three_by_two_legendre_parity_lock`, `theorem23_nat_prod_self_sealing` | `erdos_158_proj_sidon.py` |
-| Theorem 22 (Cremona Escape) | `Erdos158Cremona.lean` | `cremonaLift_crossB22`, `orbit3_collinear_collisions_empty`, `theorem22_cremona_sidon_extension`, `theorem22_witness_q2` | `erdos_158_cremona_pgl.py`, `erdos_158_proj_sidon.py` |
-| Theorem 24 (Shells, Cubes, $G_{U_1}$) | `Erdos158Cubes.lean` | `theorem24_dyadic_shell_pair_partition`, `theorem24_mult3_threshold_identity`, `theorem24_rectGraph_triangle_free`, `theorem24_no_hilbert_3cube`, `theorem24_prod_isolated_in_u1_graph` | `erdos_158_blocking_audit.py`, `erdos_158_u1_forward_audit.py`, `erdos_158_high_sat_search.py` |
+| `Defs.lean` | Shared `Erdos158` helpers, `Z`/`N`/`N.Unordered` defs, and 5 ordered ↔ unordered bridges (`IsB22_iff_unordered`, `IsSidon_iff_unordered`, `diffCount_eq_unordered`). | — |
+| `Erdos158Fibers.lean` | Theorems 1–4 & Twin-Spike (`rect_diff_identity`, `one_deletion_sidon_fiber`, `product_multi_spike_is_b22`, `heavy_diff_card_bound`). | `verify_erdos_158.py`, `erdos_158_saturation_verify.py` |
+| `Erdos158Extensions.lean` | Theorems 5–7 & 9 (`union_sidon_shift_energy_le`, `product_multi_spike_sidon_partition_lb`, `product_multi_spike_epair_lb`, `product_multi_spike_sidon_subset_ub`). | `erdos_158_theorem5_verify.py`, `erdos_158_thm6_thm7.py` |
+| `Erdos158BandsAndL4.lean` | Theorem 10 & Fourier $L^4$–Fiber Identity (`fourier_L4_fiber_identity`, `theorem10_dyadic_band_budget`, `theorem10_fresh_dyadic_decoupling`, `prodSet_L4_sidon_closed_form`). | `erdos_158_multiscale.py` |
+| `Erdos158Duality.lean` | Theorems 11–12 & 3-Fiber Overlap (`theorem12_crossDiff_eq_shared`, `theorem12a_complementary_sidon_isB22`, `theorem12b_shared_diff_cap`, `three_fiber_overlap_identity`). | `erdos_158_cross_scale.py` |
+| `Erdos158Greedy.lean` | Generalized Stöhr lower bound (`generalized_stohr_greedy_b2g_lb`, `stohr_greedy_sidon_lb`, `greedy_b2g_unbounded`). | `erdos_158_multiscale.py` |
+| `Erdos158Thm13.lean` | Theorem 13 $S_2$-energy bridge (`theorem13_short_s2_energy_bridge`, `theorem13_s2_energy_bridge`). | `erdos_158_cross_scale.py` |
+| `Erdos158Locks.lean` | Theorem 15 & structural locks (`cherry_reflection_card_sum_le_four`, `box_fiber_card_le_one`, `theorem15_rect_subset_lock`, `p4_free_bipartite_card_le`). | `erdos_158_blocking_audit.py` |
+| `Erdos158MultiScale.lean` | Harmonic $L^2$ block LB, linear-density $S_2$ LB, multi-window product locks/cap, sheared modulus lock, Sidon product collapse. | `erdos_158_multiscale.py`, `erdos_158_cross_scale.py` |
+| `Erdos158Projective.lean` | Theorems 20, 21 & 23: Singer variance collapse, `quadPencilLift_isB22`, $2\times 2$ escape, $3\times 2$ parity lock, Singer-product self-sealing. | `erdos_158_proj_sidon.py` |
+| `Erdos158Cremona.lean` | Theorem 22: Cremona–$\mathrm{PGL}(3, q)$ integer Sidon escape, empty orbit 3, $\Omega(m^{1/3})$ alteration, $q=2$ witness. | `erdos_158_cremona_pgl.py`, `erdos_158_proj_sidon.py` |
+| `Erdos158Cubes.lean` | Theorem 24: dyadic shell-pair partition, mult-3 threshold, triangle-free $G_a$, Hilbert 3-cube/punctured-cube locks, $U_1$-conflict isolation. | `erdos_158_blocking_audit.py`, `erdos_158_u1_forward_audit.py`, `erdos_158_high_sat_search.py` |
+| `Erdos158.lean` | Root umbrella barrel (`defaultTargets = ["Erdos158"]`) importing all 12 modules. | — |
+| `Verify.lean` | Automated `#print axioms` audit over all 118 public theorems. | — |
 
 ## Python Verification Scripts (`scripts/`)
 
-All numerical verification and stress-test scripts live under `scripts/` (run from `erdos-158/`, e.g., `python3 scripts/verify_erdos_158.py`):
+Run any script from `erdos-158/` via `python3 scripts/<name>.py`:
 
-- `scripts/verify_erdos_158.py` — Independent adversarial stress-test for Theorems 1–2 and core fiber identities.
-- `scripts/erdos_158_saturation_verify.py` — Verification of Theorem 3 (product multi-spike) and Theorem 4 (heavy-difference saturation bounds).
-- `scripts/erdos_158_theorem5_verify.py` — Numerical checks for Theorem 5 (finite unions of Sidon sets and shifted-block energy).
-- `scripts/erdos_158_thm6_thm7.py` — Checks for Theorem 6 ($\chi_{\mathrm{Sidon}}(mB + H) = h$) and Theorem 7 (O'Bryant block energy).
-- `scripts/erdos_158_multiscale.py` — Multi-scale $B_2[2]$ construction and greedy scaling benchmarks.
-- `scripts/erdos_158_cross_scale.py` — Cross-scale packing, 3-fiber scaling, and Theorem 13 audits.
-- `scripts/erdos_158_proj_sidon.py` — Projective / cyclic-group 1-per-slice, Sidon, and $B_2[2]$ extension audits on Singer difference sets.
-- `scripts/erdos_158_cremona_pgl.py` — Cremona–$\mathrm{PGL}(3, q)$ escape audit in $\mathbb{Z}$ for Priority 2 ($q \le 11$).
-- `scripts/erdos_158_blocking_audit.py` — `(j, k)` rectangle matrix, exact `M_2(j)` partition check, per-shell blocking efficiency, and global third-order energy $E(S_2, A)$ up to $X = 262{,}144$.
-- `scripts/erdos_158_u1_forward_audit.py` — Forward blocking split into `M1` / `M2a` (`G_{U_1}`) / `M2b` / `M3`, detrended inner-quarter compression, and adversarial `Comp-Spec Ep` / `U1-Min Greedy` baselines.
-- `scripts/erdos_158_high_sat_search.py` — Multiplicity-3 identity verification, triangle-free $G_a$ checks, and simulated-annealing saturation/anti-corner stress tests.
+- `scripts/erdos_158_blocking_audit.py`
+- `scripts/erdos_158_cremona_pgl.py`
+- `scripts/erdos_158_cross_scale.py`
+- `scripts/erdos_158_high_sat_search.py`
+- `scripts/erdos_158_multiscale.py`
+- `scripts/erdos_158_proj_sidon.py`
+- `scripts/erdos_158_saturation_verify.py`
+- `scripts/erdos_158_theorem5_verify.py`
+- `scripts/erdos_158_thm6_thm7.py`
+- `scripts/erdos_158_u1_forward_audit.py`
+- `scripts/verify_erdos_158.py`
 
 ## Empirical Greedy $B_2[g]$ Scaling Summary ($N = 2^{21} = 2{,}097{,}152$)
 
@@ -107,11 +90,7 @@ Let $H \subseteq G$ be a planar difference set of size $q_0 + 1$ ($q_0 \ge 1$, $
 
 ## Build & CI
 
-GitHub Actions (`.github/workflows/lean.yml`) pins Lean `v4.38.0-rc2` via `erdos-158/lean-toolchain` and Mathlib `v4.38.0-rc2` via `erdos-158/lakefile.toml`. The workflow:
-
-- Triggers only on changes to `erdos-158/**/*.lean`, `erdos-158/lakefile.toml`, `erdos-158/lake-manifest.json`, `erdos-158/lean-toolchain`, or `.github/workflows/lean.yml` (so README and Python edits skip CI).
-- Caches `~/.elan`, `.lake/packages` + `lake-manifest.json`, and `.lake/build` via `actions/cache@v4`.
-- Verifies every proof module is imported by `Erdos158.lean`, runs `lake build`, and runs `lake env lean Verify.lean` to enforce zero `sorryAx` and standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
+GitHub Actions (`.github/workflows/lean.yml`) pins Lean `v4.38.0-rc2` and Mathlib `v4.38.0-rc2`, verifies every module is imported by `Erdos158.lean`, runs `lake build`, and runs `lake env lean Verify.lean` to enforce zero `sorryAx` and standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Local Build & Axiom Verification
 
