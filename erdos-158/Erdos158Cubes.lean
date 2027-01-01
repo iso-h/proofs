@@ -694,6 +694,110 @@ theorem blockPair_total_common_neighbors_le
       rw [Nat.card_Ico]
 
 
+/-- The minimum common height in each nonempty block gives a distinct
+point of the q-difference fiber. All remaining common heights are charged
+to one of the D-1 possible positive vertical differences. -/
+theorem fixed_horizontal_pair_count_le_fiber
+    {A : Finset ℕ} (hA : IsB22 A)
+    (D q : ℕ) (B : Finset ℕ) (hD : 0 < D) (hDq : D ≤ q) :
+    B.sum (fun i => (horizontalPairHeights A D q i).card)
+      ≤ (Erdos158.N.fiber A q).card + (D - 1) := by
+  let C : ℕ → Finset ℕ := horizontalPairHeights A D q
+  let Bne : Finset ℕ := B.filter (fun i => (C i).Nonempty)
+  let f : ℕ → ℕ := fun i =>
+    D * i + (if h : (C i).Nonempty then (C i).min' h else 0)
+  have hmap : ∀ i ∈ Bne, f i ∈ Erdos158.N.fiber A q := by
+    intro i hi
+    have hne : (C i).Nonempty := (Finset.mem_filter.mp hi).2
+    have hmin : (C i).min' hne ∈ C i := Finset.min'_mem (C i) hne
+    simp only [C, horizontalPairHeights, Finset.mem_filter,
+      Finset.mem_range] at hmin
+    have hf : f i = D * i + (C i).min' hne := by simp [f, hne]
+    rw [hf]
+    simp only [Erdos158.N.fiber, Finset.mem_filter]
+    exact hmin.2
+  have hinj : Set.InjOn f Bne := by
+    intro i hi j hj heq
+    have hnei : (C i).Nonempty := (Finset.mem_filter.mp hi).2
+    have hnej : (C j).Nonempty := (Finset.mem_filter.mp hj).2
+    have hmi : (C i).min' hnei ∈ C i := Finset.min'_mem (C i) hnei
+    have hmj : (C j).min' hnej ∈ C j := Finset.min'_mem (C j) hnej
+    simp only [C, horizontalPairHeights, Finset.mem_filter,
+      Finset.mem_range] at hmi hmj
+    have hcoord :
+        D * i + (C i).min' hnei = D * j + (C j).min' hnej := by
+      simpa [f, hnei, hnej] using heq
+    exact (Erdos158.mul_add_eq_mul_add_iff hmi.1 hmj.1 hcoord).1
+  have hbaseEq :
+      B.sum (fun i => if (C i).Nonempty then 1 else 0) = Bne.card := by
+    simp [Bne, Finset.card_filter]
+  have hbase :
+      B.sum (fun i => if (C i).Nonempty then 1 else 0)
+        ≤ (Erdos158.N.fiber A q).card := by
+    rw [hbaseEq]
+    exact Finset.card_le_card_of_injOn f hmap hinj
+  have hEx : (excessIncidences B C).card ≤ D - 1 :=
+    fixed_horizontal_excess_budget hA D q B hD hDq
+  have hExSum :
+      B.sum (fun i => (C i).card -
+        (if (C i).Nonempty then 1 else 0)) ≤ D - 1 := by
+    rw [← excessIncidences_card_eq_sum B C]
+    exact hEx
+  have hdecomp :
+      B.sum (fun i => (C i).card) =
+        B.sum (fun i => (C i).card -
+          (if (C i).Nonempty then 1 else 0)) +
+        B.sum (fun i => if (C i).Nonempty then 1 else 0) := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i hi
+    by_cases hne : (C i).Nonempty
+    · have hpos : 1 ≤ (C i).card := Finset.card_pos.mpr hne
+      simp [hne]
+    · simp [hne]
+  calc
+    B.sum (fun i => (C i).card)
+        = B.sum (fun i => (C i).card -
+            (if (C i).Nonempty then 1 else 0)) +
+          B.sum (fun i => if (C i).Nonempty then 1 else 0) := hdecomp
+    _ ≤ (D - 1) + (Erdos158.N.fiber A q).card :=
+      Nat.add_le_add hExSum hbase
+    _ = (Erdos158.N.fiber A q).card + (D - 1) := by omega
+
+/-- Summing the fiber-based common-neighbor bound over all within-block
+column separations removes the dependence on the number of blocks from the
+baseline term. -/
+theorem blockPair_total_common_neighbors_le_fibers
+    {A : Finset ℕ} (hA : IsB22 A)
+    (M T D : ℕ) (hD : 0 < D) :
+    (∑ Δ ∈ Finset.Ico 1 M,
+      (blockPairStarts M T Δ).sum
+        (fun i => (horizontalPairHeights A D (D * Δ) i).card))
+      ≤ (∑ Δ ∈ Finset.Ico 1 M,
+          (Erdos158.N.fiber A (D * Δ)).card) +
+        (M - 1) * (D - 1) := by
+  calc
+    (∑ Δ ∈ Finset.Ico 1 M,
+      (blockPairStarts M T Δ).sum
+        (fun i => (horizontalPairHeights A D (D * Δ) i).card))
+        ≤ ∑ Δ ∈ Finset.Ico 1 M,
+            ((Erdos158.N.fiber A (D * Δ)).card + (D - 1)) := by
+          apply Finset.sum_le_sum
+          intro Δ hΔ
+          have hΔpos : 1 ≤ Δ := (Finset.mem_Ico.mp hΔ).1
+          have hDq : D ≤ D * Δ := by
+            calc
+              D = D * 1 := by simp
+              _ ≤ D * Δ := Nat.mul_le_mul_left D hΔpos
+          exact fixed_horizontal_pair_count_le_fiber hA D (D * Δ)
+            (blockPairStarts M T Δ) hD hDq
+    _ = (∑ Δ ∈ Finset.Ico 1 M,
+          (Erdos158.N.fiber A (D * Δ)).card) +
+        (M - 1) * (D - 1) := by
+          rw [Finset.sum_add_distrib]
+          simp [Nat.card_Ico]
+
+
 /-!
 ## Section 1: Exact Dyadic Shell-Pair Partition Identity for `M₂(j)`
 -/
