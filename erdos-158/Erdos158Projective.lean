@@ -2677,14 +2677,18 @@ theorem theorem23_nat_prod_self_sealing
       intro h
       dsimp only [q₁, q₃] at h
       split_ifs at h with hle
-      · exact hnot (congrArg Prod.fst h ▸ hmem0 hu₁ hv₁)
-      · exact hnot (congrArg Prod.snd h ▸ hmem0 hu₂ hv₂)
+      · have hx : m * u₁ + v₁ = x := congrArg Prod.fst h
+        exact hnot (by rw [← hx]; exact hmem0 hu₁ hv₁)
+      · have hx : m * u₂ + v₂ = x := congrArg Prod.snd h
+        exact hnot (by rw [← hx]; exact hmem0 hu₂ hv₂)
     have h23 : q₂ ≠ q₃ := by
       intro h
       dsimp only [q₂, q₃] at h
       split_ifs at h with hle
-      · exact hnot (congrArg Prod.fst h ▸ hmem0 hu₁ hv₂)
-      · exact hnot (congrArg Prod.snd h ▸ hmem0 hu₂ hv₁)
+      · have hx : m * u₁ + v₂ = x := congrArg Prod.fst h
+        exact hnot (by rw [← hx]; exact hmem0 hu₁ hv₂)
+      · have hx : m * u₂ + v₁ = x := congrArg Prod.snd h
+        exact hnot (by rw [← hx]; exact hmem0 hu₂ hv₁)
     have hsub : ({q₁, q₂, q₃} : Finset (ℕ × ℕ)) ⊆ unorderedSumReps A s := by
       intro q hq
       simp only [Finset.mem_insert, Finset.mem_singleton] at hq
