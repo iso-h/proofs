@@ -1536,6 +1536,82 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
     _ ≤ 16 * ((M_B - 1) * (2 * J - 1) * (D - 1)) := Nat.mul_le_mul_left 16 hsum_card
     _ = 16 * (M_B - 1) * (2 * J - 1) * (D - 1) := by ring
 
+/-- A global ordered B₂[2] bound gives a cross-B₂[2] bound for
+disjoint subsets. Each cross representation and its reversal are distinct
+ordered representations in the ambient set. -/
+private lemma crossB22_of_isB22_of_disjoint {A X Y : Finset ℕ}
+    (hA : Erdos158.N.IsB22 A) (hXA : X ⊆ A) (hYA : Y ⊆ A)
+    (hXY : Disjoint X Y) : CrossB22 X Y := by
+  intro s
+  let C : Finset (ℕ × ℕ) := crossSumReps X Y s
+  have hdisj : Disjoint C (C.image Prod.swap) := by
+    rw [Finset.disjoint_left]
+    intro p hp hp'
+    rcases Finset.mem_image.mp hp' with ⟨q, hq, hqp⟩
+    rcases q with ⟨a, b⟩
+    simp only [C, crossSumReps, Finset.mem_filter, Finset.mem_product] at hp hq
+    simp only [Prod.swap, Prod.mk.injEq] at hqp
+    have hX : p.1 ∈ X := hp.1.1
+    have hY : p.1 ∈ Y := by
+      rw [← hqp.1]
+      exact hq.1.2
+    exact (Finset.disjoint_left.mp hXY) p.1 hX hY
+  have hsub : C ∪ C.image Prod.swap ⊆
+      ((A ×ˢ A).filter (fun p => p.1 + p.2 = s)) := by
+    intro p hp
+    rcases Finset.mem_union.mp hp with hp | hp
+    · simp only [C, crossSumReps, Finset.mem_filter, Finset.mem_product] at hp
+      simp only [Finset.mem_filter, Finset.mem_product]
+      exact ⟨⟨hXA hp.1.1, hYA hp.1.2⟩, hp.2⟩
+    · rcases Finset.mem_image.mp hp with ⟨q, hq, rfl⟩
+      simp only [C, crossSumReps, Finset.mem_filter, Finset.mem_product] at hq
+      simp only [Prod.swap, Finset.mem_filter, Finset.mem_product]
+      exact ⟨⟨hYA hq.1.2, hXA hq.1.1⟩, by omega⟩
+  have hcard : 2 * C.card ≤ ((A ×ˢ A).filter (fun p => p.1 + p.2 = s)).card := by
+    calc
+      2 * C.card = (C ∪ C.image Prod.swap).card := by
+        rw [Finset.card_union_of_disjoint hdisj,
+          Finset.card_image_of_injective _ Prod.swap_injective]
+        omega
+      _ ≤ ((A ×ˢ A).filter (fun p => p.1 + p.2 = s)).card :=
+        Finset.card_le_card hsub
+  by_cases hs : s ∈ Erdos158.N.diagSums A
+  · have hsum := hA.1 s hs
+    change 2 * C.card ≤ Erdos158.N.sumCount A s at hcard
+    change C.card ≤ 2
+    change Erdos158.N.sumCount A s ≤ 3 at hsum
+    omega
+  · have hsum := hA.2 s hs
+    change 2 * C.card ≤ Erdos158.N.sumCount A s at hcard
+    change C.card ≤ 2
+    change Erdos158.N.sumCount A s ≤ 4 at hsum
+    omega
+
+/-- Global-B₂[2] version of the jitter lock: cross-window B₂[2] follows
+automatically when the windows are pairwise disjoint subsets of one ambient
+B₂[2] set. The component Sidon hypotheses remain explicit. -/
+theorem weighted_multi_window_jitter_lock_of_global_B22
+    {A : Finset ℕ} (hA : Erdos158.N.IsB22 A)
+    (m₀ M_B D J T : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ)
+    (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : J + D ≤ m₀)
+    (hB_sub : ∀ t < T, B t ⊆ Finset.range M_B)
+    (hH_sub : ∀ t < T, H t ⊆ Finset.range D)
+    (hτ_lt : ∀ t < T, ∀ b ∈ B t, τ t b < J)
+    (hB_sid : ∀ t < T, Erdos158.N.IsSidon (B t))
+    (hH_sid : ∀ t < T, Erdos158.N.IsSidon (H t))
+    (hW_sub : ∀ t < T, jitterProdWindow m₀ (B t) (H t) (τ t) ⊆ A)
+    (hW_disjoint : ∀ i < T, ∀ j < T, i ≠ j →
+      Disjoint (jitterProdWindow m₀ (B i) (H i) (τ i))
+        (jitterProdWindow m₀ (B j) (H j) (τ j))) :
+    ∑ t ∈ (Finset.range T).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card),
+      (jitterProdWindow m₀ (B t) (H t) (τ t)).card ^ 2 ≤
+        16 * (M_B - 1) * (2 * J - 1) * (D - 1) := by
+  apply weighted_multi_window_jitter_lock m₀ M_B D J T B H τ
+    hJ hJ2 hcarry hB_sub hH_sub hτ_lt hB_sid hH_sid
+  intro i hi j hj hij
+  exact crossB22_of_isB22_of_disjoint hA (hW_sub i hi) (hW_sub j hj)
+    (hW_disjoint i hi j hj hij)
+
 theorem multi_window_jitter_density_cap (m₀ M_B D J L R : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : J + D ≤ m₀)
     (hB_sub : ∀ t < 4 ^ L, B t ⊆ Finset.range M_B) (hH_sub : ∀ t < 4 ^ L, H t ⊆ Finset.range D) (hτ_lt : ∀ t < 4 ^ L, ∀ b ∈ B t, τ t b < J) (hB_sid : ∀ t < 4 ^ L, Erdos158.N.IsSidon (B t)) (hH_sid : ∀ t < 4 ^ L, Erdos158.N.IsSidon (H t)) (hnondeg : ∀ t < 4 ^ L, 2 ≤ (B t).card ∧ 2 ≤ (H t).card) (hcross : ∀ i < 4 ^ L, ∀ j < 4 ^ L, i ≠ j → CrossB22 (jitterProdWindow m₀ (B i) (H i) (τ i)) (jitterProdWindow m₀ (B j) (H j) (τ j))) (hden : ∀ j ≤ L, 2 ^ j * R ≤ ∑ t ∈ Finset.range (4 ^ j), (jitterProdWindow m₀ (B t) (H t) (τ t)).card) : (L + 2) ^ 2 * R ^ 2 ≤ (3 * L + 4) * (16 * (M_B - 1) * (2 * J - 1) * (D - 1)) := by
   have h1 := harmonic_l2_block_lb (fun t => (jitterProdWindow m₀ (B t) (H t) (τ t)).card) L R hden
