@@ -88,3 +88,15 @@ Let $H \subseteq G$ be a planar difference set of size $q_0 + 1$ ($q_0 \ge 1$, $
 3. **Multi-Scale Frontier Audit (`erdos_158_multiscale_frontier.py`, $X \in \{4096, 16384, 65536, 262144\}$):**
    - No multi-scale uniform construction (`Epoch-ET`, `Epoch-QP`, `Epoch-Prod`, `TwinSpike`) beats `Greedy B_2[2]` (`c_min: 1.33 → 0.97`, `c_min √ln X: 3.83 → 3.43`), and every uniform architecture has `c_min √ln X` strictly decreasing.
    - Single-scale Diffuse Piece B witnesses (`mB + H`, `QP-Lift`) fail O'Bryant's mid-scale bound at $N \ge \sqrt{mX}$ via the valley law $E_{\mathrm{pair}}(N, X/N)/N \le \sqrt{mX}/N + 1$, and planting their tails onto uniform prefixes on $[0, X/4)$ loses $62\%$–$75\%$ of the tail to cross-sum cherry collisions even in $[X/2, X)$ where direct prefix blocking $S_2(A_0) - A_0$ is zero.
+
+### Theorem 24 (Dyadic Shell-Pair Partition, Multiplicity-3 Threshold, Cube/G_a Locks & U_1-Conflict Isolation; `Erdos158Cubes.lean` — 12/12 Green)
+Standalone `sorry`-free Lean 4 module registered in `lakefile.toml`:
+1. **Exact Shell-Pair Partition (`theorem24_shell_pair_partition`, `theorem24_dyadic_shell_pair_partition`):** Partitions $M_2(j) = \sum_{2^j \le d < 2^{j+1}} \binom{r(d)}{2}$ into 3-AP sums, diagonal/same-shell rectangles, and cross-shell rectangle pairs $(i, j)$ and $(j, k)$.
+2. **Multiplicity-3 Threshold & Saturation Caps (`theorem24_mult3_threshold_identity`, `theorem24_max_diff_le_two_sat_cap`, `theorem24_max_diff_le_three_u1nd_eq`):** Establishes $\binom{|A|}{2} + N_1 = 2|U_1^{\mathrm{nd}}| + \sum_{r(d)\ge 3} r(d)(r(d)-2)$, the $\max_d r(d) \le 2$ ceiling ($8|S_2| \le |A|^2 + 3|A|$), and $|U_1^{\mathrm{nd}}| = N_1 + N_2$ when $\max_d r(d) \le 3$.
+3. **Triangle-Free Rectangle Graph & Cube Locks (`theorem24_rectGraph_triangle_free`, `theorem24_no_hilbert_3cube`, `theorem24_punctured_cube_lock`):** Proves zero-degeneracy triangle-freeness of $G_a$, rules out non-degenerate Hilbert 3-cubes, and bounds `|(R + t) ∩ A| ≤ 2`.
+4. **U_1-Conflict Independence & Product Isolation (`theorem24_u1_conflict_independent`, `theorem24_prod_zero_sum_overlap`, `theorem24_prod_isolated_in_u1_graph`):** Proves disjoint `B_2[2]` extensions avoid M1 blocking and form independent sets in `U1Conflict`, with zero M1/U_1 degree for zero-carry Sidon products.
+
+### Recent Audit Scripts (Added in `erdos-158/`)
+- `erdos_158_blocking_audit.py` — `(j, k)` rectangle matrix, exact `M_2(j)` partition check, per-shell blocking efficiency, and global third-order energy $E(S_2, A)$ up to $X = 262{,}144$.
+- `erdos_158_u1_forward_audit.py` — Forward blocking split into `M1` / `M2a` (`G_{U_1}`) / `M2b` / `M3`, detrended inner-quarter compression, and adversarial `Comp-Spec Ep` / `U1-Min Greedy` baselines.
+- `erdos_158_high_sat_search.py` — Multiplicity-3 identity verification, triangle-free $G_a$ checks, and simulated-annealing saturation/anti-corner stress tests.
