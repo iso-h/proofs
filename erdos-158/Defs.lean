@@ -182,7 +182,7 @@ def diffCount (A : Finset ℕ) (d : ℕ) : ℕ :=
 
 /-- A finite nonnegative-integer set viewed inside the integers. -/
 def toIntFinset (A : Finset ℕ) : Finset ℤ :=
-  A.image (fun a => (a : ℤ))
+  Finset.image (fun a : ℕ => (a : ℤ)) A
 
 /-- The unordered B₂[2] property is preserved by the canonical embedding
 of a finite natural-number set into the integers. -/
@@ -227,14 +227,14 @@ theorem isB22_toIntFinset {A : Finset ℕ}
         subst d
         rfl
     exact hle.trans (hA n)
-  · have hempty : Z.sumReps (toIntFinset A) s = ∅ := by
-      ext p
+  · have hne : ¬ (Z.sumReps (toIntFinset A) s).Nonempty := by
+      rintro ⟨p, hp⟩
       simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
-        Finset.mem_product, Finset.mem_image, Finset.not_mem_empty]
-      intro hp
+        Finset.mem_product, Finset.mem_image] at hp
       rcases hp.1.1 with ⟨a, ha, rfl⟩
       rcases hp.1.2 with ⟨b, hb, rfl⟩
       omega
+    have hempty := Finset.not_nonempty_iff_eq_empty.mp hne
     rw [hempty]
     simp
 
