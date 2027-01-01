@@ -9,6 +9,7 @@ import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
 
 open Erdos158.N (unorderedSumReps crossSumReps CrossB22 fiber strictPairs posDiffs)
+open Erdos158.N.Unordered (IsB22 IsSidon diffCount)
 
 /-!
 # Erdős Problem #158 — Multi-Scale & Multi-Window Locks (Theorems 16–19)
@@ -38,18 +39,6 @@ namespace Erdos158MultiScale
 open scoped BigOperators
 
 /-! ## Section 0: Core Definitions & Elementary `ℕ` / `Finset` Helpers -/
-
-/-- A finite set `A ⊆ ℕ` is `B₂[2]` if every sum has at most `2` unordered representations. -/
-def IsB22 (A : Finset ℕ) : Prop :=
-  ∀ s : ℕ, (unorderedSumReps A s).card ≤ 2
-
-/-- A finite set `A ⊆ ℕ` is Sidon (`B₂[1]`) if every sum has at most `1` unordered representation. -/
-def IsSidon (A : Finset ℕ) : Prop :=
-  ∀ s : ℕ, (unorderedSumReps A s).card ≤ 1
-
-/-- Difference multiplicity `r_A(d) = |S_d(A)|`. -/
-def diffCount (A : Finset ℕ) (d : ℕ) : ℕ :=
-  (fiber A d).card
 
 /-- Short-witnessed saturated sums `S₂^{(<D)}(A)` witnessed by `1 ≤ d < D`. -/
 def shortSatSums (A : Finset ℕ) (D : ℕ) : Finset ℕ :=

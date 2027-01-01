@@ -9,7 +9,8 @@ import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
 
-open Erdos158.N (unorderedSumReps crossSumReps CrossB22)
+open Erdos158.N (unorderedSumReps crossSumReps CrossB22 prodSet)
+open Erdos158.N.Unordered (IsB22 IsSidon)
 
 /-!
 # Erdős Problem #158 — Cremona–Collineation Integer Sidon Escape (Theorem 22)
@@ -39,18 +40,6 @@ namespace Erdos158Cremona
 open scoped BigOperators
 
 /-! ## Section 0: Core Definitions & Elementary `ℕ` / `Finset` Helpers -/
-
-/-- `A ⊆ ℕ` is `B₂[2]` if every sum has at most `2` unordered representations. -/
-def IsB22 (A : Finset ℕ) : Prop :=
-  ∀ s : ℕ, (unorderedSumReps A s).card ≤ 2
-
-/-- `A ⊆ ℕ` is Sidon (`B₂[1]`) if every sum has at most `1` unordered representation. -/
-def IsSidon (A : Finset ℕ) : Prop :=
-  ∀ s : ℕ, (unorderedSumReps A s).card ≤ 1
-
-/-- Product set `m₀ B₀ + H₀ = {m₀ * b + h : b ∈ B₀, h ∈ H₀}`. -/
-def prodSet (m₀ : ℕ) (B₀ H₀ : Finset ℕ) : Finset ℕ :=
-  (B₀ ×ˢ H₀).image (fun p => m₀ * p.1 + p.2)
 
 /-- Negation on `{0, ..., v - 1}` representing `-x mod v`. -/
 def modNeg (v x : ℕ) : ℕ :=

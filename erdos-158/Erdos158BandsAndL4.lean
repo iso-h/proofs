@@ -623,10 +623,6 @@ theorem sidon_additiveEnergy (S : Finset ℕ) (hS : IsSidon S) :
   rw [← hQ_eq, hQ1_card, hQ2_card, hinter_card] at hinc
   omega
 
-/-- Product set `mB + H = {m * b + h : b ∈ B, h ∈ H}`. -/
-def prodSet (m : ℕ) (B H : Finset ℕ) : Finset ℕ :=
-  (B ×ˢ H).image (fun p => m * p.1 + p.2)
-
 /-- No-carry injectivity of `(b, h) ↦ m * b + h` when `∀ h ∈ H, h < m`. -/
 lemma prodSet_card (m : ℕ) (B H : Finset ℕ) (hH : ∀ h ∈ H, h < m) :
     (prodSet m B H).card = B.card * H.card := by

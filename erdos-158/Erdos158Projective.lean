@@ -11,7 +11,8 @@ import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
 
-open Erdos158.N (unorderedSumReps crossSumReps CrossB22)
+open Erdos158.N (unorderedSumReps crossSumReps CrossB22 prodSet)
+open Erdos158.N.Unordered (IsB22 IsSidon)
 
 /-!
 # Erdős Problem #158 — Projective Variance Collapse & Quadratic Pencils (Theorems 20–21)
@@ -759,14 +760,6 @@ theorem theorem20_singer_variance_collapse
   exact theorem20_projective_variance_collapse B₀ H₀ W q₀ hB_ne hB_cov hH_diff hH_card hW
 
 /-! ## Section 2: Theorem 21 (Erdős–Turán Quadratic Pencil & 3×2 Legendre-Parity Lock) -/
-
-/-- `A ⊆ ℕ` is `B₂[2]` if every sum has at most `2` unordered representations. -/
-def IsB22 (A : Finset ℕ) : Prop :=
-  ∀ s : ℕ, (unorderedSumReps A s).card ≤ 2
-
-/-- `A ⊆ ℕ` is Sidon (`B₂[1]`) if every sum has at most `1` unordered representation. -/
-def IsSidon (A : Finset ℕ) : Prop :=
-  ∀ s : ℕ, (unorderedSumReps A s).card ≤ 1
 
 /-- Translated finset `M + S`. -/
 def shiftSet (M : ℕ) (S : Finset ℕ) : Finset ℕ :=
@@ -2320,10 +2313,6 @@ def groupOrderedSumReps {G : Type*} [DecidableEq G] [AddCommGroup G]
 unordered `r_A(s) ≤ 2`). -/
 def IsGroupB22 {G : Type*} [DecidableEq G] [AddCommGroup G] (A : Finset G) : Prop :=
   ∀ s : G, (groupOrderedSumReps A s).card ≤ 4
-
-/-- Integer product set `mB + H = {m * b + h : b ∈ B, h ∈ H}`. -/
-def prodSet (m : ℕ) (B H : Finset ℕ) : Finset ℕ :=
-  (B ×ˢ H).image (fun p => m * p.1 + p.2)
 
 /-- Import-free sum-shift proof of `|G| • a = 0` in any finite abelian group `G`. -/
 private lemma card_nsmul_eq_zero_of_fintype {G : Type*} [Fintype G] [DecidableEq G]

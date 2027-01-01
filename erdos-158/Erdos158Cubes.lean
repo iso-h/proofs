@@ -12,6 +12,7 @@ import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
 
 open Erdos158.N (unorderedSumReps strictPairs posDiffs fiber)
+open Erdos158.N.Unordered (IsB22 IsSidon diffCount)
 
 /-!
 # Theorem 24: Dyadic Shell-Pair Partition, Multiplicity-3 Threshold,
@@ -33,17 +34,8 @@ open scoped BigOperators
 
 /-! ### Core Definitions & Elementary Helpers -/
 
-def IsB22 (A : Finset ℕ) : Prop :=
-  ∀ s : ℕ, (unorderedSumReps A s).card ≤ 2
-
-def IsSidon (A : Finset ℕ) : Prop :=
-  ∀ s : ℕ, (unorderedSumReps A s).card ≤ 1
-
 def sumSet (A : Finset ℕ) : Finset ℕ :=
   A.biUnion (fun a => A.image (fun b => a + b))
-
-def diffCount (A : Finset ℕ) (d : ℕ) : ℕ :=
-  (fiber A d).card
 
 def fiberPairs (A : Finset ℕ) (d : ℕ) : Finset (ℕ × ℕ) :=
   strictPairs (fiber A d)

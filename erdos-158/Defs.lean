@@ -136,6 +136,26 @@ def strictPairs (A : Finset ℕ) : Finset (ℕ × ℕ) :=
 def posDiffs (A : Finset ℕ) : Finset ℕ :=
   (strictPairs A).image (fun p => p.2 - p.1)
 
+/-- Product set `mB + H = {m * b + h : b ∈ B, h ∈ H}`. -/
+def prodSet (m : ℕ) (B H : Finset ℕ) : Finset ℕ :=
+  (B ×ˢ H).image (fun p => m * p.1 + p.2)
+
+namespace Unordered
+
+/-- `A` is a `B₂[2]` set (unordered representation form). -/
+def IsB22 (A : Finset ℕ) : Prop :=
+  ∀ s : ℕ, (unorderedSumReps A s).card ≤ 2
+
+/-- `A` is a Sidon (`B₂[1]`) set (unordered representation form). -/
+def IsSidon (A : Finset ℕ) : Prop :=
+  ∀ s : ℕ, (unorderedSumReps A s).card ≤ 1
+
+/-- Difference multiplicity `r_{A-A}(d) = |S_d(A)|` via `fiber`. -/
+def diffCount (A : Finset ℕ) (d : ℕ) : ℕ :=
+  (fiber A d).card
+
+end Unordered
+
 end N
 
 end Erdos158
