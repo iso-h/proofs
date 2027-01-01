@@ -1412,7 +1412,7 @@ theorem fiber_card_le_sqrt_four_mul
     have ha' :
         a ∈ Erdos158.N.fiber A d :=
       (Finset.mem_erase.mp (by simpa [S] using ha)).2
-    exact hAsub ha'
+    exact hAsub (Finset.mem_filter.mp ha').1
   have hSsidon : Erdos158.N.IsSidon S :=
     (Erdos158.N.IsSidon_iff_unordered S).2 (by simpa [S] using hSidon)
   have hpdsub : posDiffs S ⊆ Finset.range N := by
@@ -1438,11 +1438,12 @@ theorem fiber_card_le_sqrt_four_mul
         have hOne : 1 ≤ 4 * N := by omega
         exact hsmallSq.trans hOne
       · have hN0 : N = 0 := by omega
-        have hSempty : S = ∅ := by
-          apply Finset.eq_empty_iff_forall_not_mem.mpr
-          intro a ha
+        have hSne : ¬ S.Nonempty := by
+          rintro ⟨a, ha⟩
           have ha' := hSsub ha
           simp [hN0] at ha'
+        have hSempty : S = ∅ :=
+          Finset.not_nonempty_iff_eq_empty.mp hSne
         simp [hSempty, hN0]
   have hk : S.card ≤ Nat.sqrt (4 * N) := Nat.le_sqrt'.mpr hsq
   have hcard' :
