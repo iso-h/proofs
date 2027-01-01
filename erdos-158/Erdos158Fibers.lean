@@ -885,4 +885,111 @@ theorem heavy_diff_card_bound {A D : Finset ℤ} (hA : IsB22 A) {T : ℕ}
   rw [sum_const, smul_eq_mul] at hsum
   exact le_trans hsum hrect
 
+
+/-- Natural-number form of the one-deletion Sidon fiber theorem.
+The Nat-to-Int bridge in Defs lets us reuse the integer proof without
+changing the representation-count argument. -/
+theorem nat_fiber_sidon_after_delete {A : Finset ℕ}
+    (hA : Erdos158.N.Unordered.IsB22 A) (d : ℕ) (hd : 1 ≤ d) :
+    ∃ x : ℕ,
+      Erdos158.N.Unordered.IsSidon
+        ((Erdos158.N.fiber A d).erase x) ∧
+      (Erdos158.N.fiber A d).card
+        ≤ ((Erdos158.N.fiber A d).erase x).card + 1 := by
+  let AZ : Finset ℤ := Erdos158.N.Unordered.toIntFinset A
+  have hAZ : Erdos158.Z.IsB22 AZ := by
+    simpa [AZ] using Erdos158.N.Unordered.isB22_toIntFinset hA
+  by_cases h4 : ∃ a : ℕ,
+      a ∈ A ∧ a + d ∈ A ∧ a + 2 * d ∈ A ∧ a + 3 * d ∈ A
+  · rcases h4 with ⟨a, ha0, ha1, ha2, ha3⟩
+    have hZ := one_deletion_sidon_fiber hAZ (by exact_mod_cast hd)
+      (show (a : ℤ) ∈ AZ from Finset.mem_image.mpr ⟨a, ha0, rfl⟩)
+      (show (a : ℤ) + (d : ℤ) ∈ AZ from
+        Finset.mem_image.mpr ⟨a + d, ha1, by simp⟩)
+      (show (a : ℤ) + 2 * (d : ℤ) ∈ AZ from
+        Finset.mem_image.mpr ⟨a + 2 * d, ha2, by simp⟩)
+      (show (a : ℤ) + 3 * (d : ℤ) ∈ AZ from
+        Finset.mem_image.mpr ⟨a + 3 * d, ha3, by simp⟩)
+    have hSidonZ :
+        Erdos158.Z.IsSidon
+          (Erdos158.N.Unordered.toIntFinset
+            ((Erdos158.N.fiber A d).erase (a + d))) := by
+      rw [Erdos158.N.Unordered.toIntFinset_erase,
+        Erdos158.N.Unordered.toIntFinset_fiber]
+      simpa [AZ, diffFiber] using hZ.1
+    have hmem : a + d ∈ Erdos158.N.fiber A d := by
+      simp only [Erdos158.N.fiber, Finset.mem_filter]
+      refine ⟨ha1, ?_⟩
+      have heq : (a + d) + d = a + 2 * d := by omega
+      simpa [heq] using ha2
+    refine ⟨a + d,
+      Erdos158.N.Unordered.isSidon_of_toIntFinset hSidonZ, ?_⟩
+    have hcard := Finset.card_erase_add_one hmem
+    omega
+  · have hno4Z : ∀ z : ℤ,
+        ¬ (z ∈ AZ ∧ z + (d : ℤ) ∈ AZ ∧
+          z + 2 * (d : ℤ) ∈ AZ ∧ z + 3 * (d : ℤ) ∈ AZ) := by
+      intro z hz
+      rcases Finset.mem_image.mp hz.1 with ⟨a, ha, haz⟩
+      have h1 : a + d ∈ A := by
+        rcases Finset.mem_image.mp hz.2.1 with ⟨b, hb, hbz⟩
+        have hba : b = a + d := by
+          have hcast : (b : ℤ) = ((a + d : ℕ) : ℤ) := by
+            calc
+              (b : ℤ) = z + (d : ℤ) := hbz
+              _ = (a : ℤ) + (d : ℤ) := by rw [← haz]
+              _ = ((a + d : ℕ) : ℤ) := by simp
+          exact_mod_cast hcast
+        simpa [hba] using hb
+      have h2 : a + 2 * d ∈ A := by
+        rcases Finset.mem_image.mp hz.2.2.1 with ⟨b, hb, hbz⟩
+        have hba : b = a + 2 * d := by
+          have hcast : (b : ℤ) = ((a + 2 * d : ℕ) : ℤ) := by
+            calc
+              (b : ℤ) = z + 2 * (d : ℤ) := hbz
+              _ = (a : ℤ) + 2 * (d : ℤ) := by rw [← haz]
+              _ = ((a + 2 * d : ℕ) : ℤ) := by simp
+          exact_mod_cast hcast
+        simpa [hba] using hb
+      have h3 : a + 3 * d ∈ A := by
+        rcases Finset.mem_image.mp hz.2.2.2 with ⟨b, hb, hbz⟩
+        have hba : b = a + 3 * d := by
+          have hcast : (b : ℤ) = ((a + 3 * d : ℕ) : ℤ) := by
+            calc
+              (b : ℤ) = z + 3 * (d : ℤ) := hbz
+              _ = (a : ℤ) + 3 * (d : ℤ) := by rw [← haz]
+              _ = ((a + 3 * d : ℕ) : ℤ) := by simp
+          exact_mod_cast hcast
+        simpa [hba] using hb
+      exact h4 ⟨a, ha, h1, h2, h3⟩
+    have hZsidon := sidon_fiber_of_no_4ap hAZ (by exact_mod_cast hd) hno4Z
+    have hSidonZ :
+        Erdos158.Z.IsSidon
+          (Erdos158.N.Unordered.toIntFinset
+            (Erdos158.N.fiber A d)) := by
+      rw [Erdos158.N.Unordered.toIntFinset_fiber]
+      simpa [AZ, diffFiber] using hZsidon
+    have hNatSidon :=
+      Erdos158.N.Unordered.isSidon_of_toIntFinset hSidonZ
+    have hEraseSidon :
+        Erdos158.N.Unordered.IsSidon
+          ((Erdos158.N.fiber A d).erase 0) := by
+      intro n
+      have hsub :
+          Erdos158.N.unorderedSumReps
+              ((Erdos158.N.fiber A d).erase 0) n
+            ⊆ Erdos158.N.unorderedSumReps
+              (Erdos158.N.fiber A d) n := by
+        intro p hp
+        simp only [Erdos158.N.unorderedSumReps, Finset.mem_filter,
+          Finset.mem_product] at hp ⊢
+        exact ⟨⟨(Finset.mem_erase.mp hp.1.1).2,
+          (Finset.mem_erase.mp hp.1.2).2⟩, hp.2.1, hp.2.2⟩
+      exact (Finset.card_le_card hsub).trans (hNatSidon n)
+    refine ⟨0, hEraseSidon, ?_⟩
+    by_cases h0 : 0 ∈ Erdos158.N.fiber A d
+    · have hcard := Finset.card_erase_add_one h0
+      omega
+    · simp [Finset.erase_eq_of_not_mem h0]
+
 end Erdos158Fibers
