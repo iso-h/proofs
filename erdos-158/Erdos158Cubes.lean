@@ -664,7 +664,7 @@ lemma sum_diffCount_eq_choose_two (A : Finset ℕ) :
     simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hp
     have had : a + (b - a) = b := by omega
     have hb_mem : a + (b - a) ∈ A := by rw [had]; exact hp.1.2
-    refine ⟨⟨b - a, a⟩, ?_, by dsimp only; simp only [Prod.mk.injEq]; omega⟩
+    refine ⟨⟨b - a, a⟩, ?_, Prod.ext rfl had⟩
     simp only [Finset.mem_sigma, fiber, Finset.mem_filter]
     exact ⟨mem_posDiffs_iff.mpr ⟨by omega, a, hp.1.1, hb_mem⟩, hp.1.1, hb_mem⟩
 
@@ -696,13 +696,13 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
     refine card_partition_three P _ _ _
       (by intro p _; omega)
       (by intro p _; omega)
-      (by intro p _; tauto)
+      (by rintro p _ ⟨⟨_, hm⟩, ⟨_, hnm⟩⟩; exact hnm hm)
       ?_
     intro p hp
     simp only [P, strictPairs, Finset.mem_filter, Finset.mem_product] at hp
     have hmem : p ∈ unorderedSumReps A (p.1 + p.2) := by
       simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
-      exact ⟨hp.1, by omega, rfl⟩
+      exact ⟨hp.1, by omega, trivial⟩
     have hpos : 1 ≤ (unorderedSumReps A (p.1 + p.2)).card := Finset.card_pos.mpr ⟨p, hmem⟩
     have hle : (unorderedSumReps A (p.1 + p.2)).card ≤ 2 := hA (p.1 + p.2)
     by_cases h1 : (unorderedSumReps A (p.1 + p.2)).card = 1
@@ -719,13 +719,13 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
       simp only [uniqueNonDiagSums, Finset.mem_filter]
       refine ⟨mem_sumSet_of_mem hp.1.1.1 hp.1.1.2, hp.2, (a, b), ?_, hp.1.2⟩
       simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
-      exact ⟨hp.1.1, by omega, rfl⟩
+      exact ⟨hp.1.1, by omega, trivial⟩
     · rintro ⟨a₁, b₁⟩ hp₁ ⟨a₂, b₂⟩ hp₂ hsum
       dsimp only at hsum
       simp only [P_u1, P, strictPairs, Finset.mem_filter, Finset.mem_product] at hp₁ hp₂
       have hm₁ : (a₁, b₁) ∈ unorderedSumReps A (a₁ + b₁) := by
         simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
-        exact ⟨hp₁.1.1, by omega, rfl⟩
+        exact ⟨hp₁.1.1, by omega, trivial⟩
       have hm₂ : (a₂, b₂) ∈ unorderedSumReps A (a₁ + b₁) := by
         simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
         exact ⟨hp₂.1.1, by omega, hsum.symm⟩
@@ -752,7 +752,7 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
         rw [h]; exact hb
       have hd_mem : m - a ∈ posDiffs A := mem_posDiffs_iff.mpr ⟨by omega, a, ha, hma⟩
       simp only [threeAPSums, threeAPSumsInShell, Finset.mem_filter]
-      exact ⟨mem_sumSet_of_mem ha hb, a, ha, m - a, hd_mem, rfl, hma, hmb, by omega⟩
+      exact ⟨mem_sumSet_of_mem ha hb, a, ha, m - a, hd_mem, trivial, hma, hmb, by omega⟩
     · rintro ⟨a₁, b₁⟩ hp₁ ⟨a₂, b₂⟩ hp₂ hsum
       dsimp only at hsum
       simp only [P_ap, P, strictPairs, Finset.mem_filter, Finset.mem_product] at hp₁ hp₂
@@ -788,11 +788,15 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
         have hne : (a, a + 2 * d) ≠ (a + d, a + d) := by
           intro h; simp only [Prod.mk.injEq] at h; omega
         have hge : 2 ≤ (unorderedSumReps A (2 * (a + d))).card := by
-          rw [← Finset.card_pair hne]
-          refine Finset.card_le_card ?_
-          intro x hx
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-          rcases hx with rfl | rfl <;> assumption
+          calc 2 = ({(a, a + 2 * d), (a + d, a + d)} : Finset (ℕ × ℕ)).card :=
+                (Finset.card_pair hne).symm
+            _ ≤ (unorderedSumReps A (2 * (a + d))).card := by
+                refine Finset.card_le_card ?_
+                intro x hx
+                simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+                rcases hx with rfl | rfl
+                · exact hm1
+                · exact hm2
         have hle := hA (2 * (a + d))
         omega
       have hs_eq : a + (a + 2 * d) = 2 * (a + d) := by omega
@@ -808,7 +812,7 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
       rcases hp with ⟨⟨⟨ha₁, hb₁⟩, hab₁⟩, hcard2, hnom⟩
       have hm1 : (a₁, b₁) ∈ unorderedSumReps A (a₁ + b₁) := by
         simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
-        exact ⟨⟨ha₁, hb₁⟩, by omega, rfl⟩
+        exact ⟨⟨ha₁, hb₁⟩, by omega, trivial⟩
       have hne_empty : ((unorderedSumReps A (a₁ + b₁)).erase (a₁, b₁)).Nonempty := by
         refine Finset.ne_empty_iff_nonempty.mp ?_
         intro hemp
@@ -825,7 +829,7 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
         have heq2 : a₂ = b₂ := by omega
         exact hnom ⟨a₂, ha₂, by omega⟩
       have hne_a : a₁ ≠ a₂ := by
-        intro h; subst h; apply hne12; simp only [Prod.mk.injEq]; omega
+        intro h; subst h; exact hne12 (Prod.ext rfl (by omega))
       simp only [rectSums, rectSumsInShells, Finset.mem_filter]
       rcases lt_or_gt_of_ne hne_a with hlt | hgt
       · have h1 : a₁ + (a₂ - a₁) ∈ A := by
@@ -840,7 +844,7 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
         exact ⟨mem_sumSet_of_mem ha₁ hb₁, a₁, ha₁,
           a₂ - a₁, mem_posDiffs_iff.mpr ⟨by omega, a₁, ha₁, h1⟩,
           b₂ - a₁, mem_posDiffs_iff.mpr ⟨by omega, a₁, ha₁, h2⟩,
-          by omega, rfl, rfl, h1, h2, h12, by omega⟩
+          by omega, trivial, trivial, h1, h2, h12, by omega⟩
       · have h1 : a₂ + (a₁ - a₂) ∈ A := by
           have h : a₂ + (a₁ - a₂) = a₁ := by omega
           rw [h]; exact ha₁
@@ -853,7 +857,7 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
         exact ⟨mem_sumSet_of_mem ha₁ hb₁, a₂, ha₂,
           a₁ - a₂, mem_posDiffs_iff.mpr ⟨by omega, a₂, ha₂, h1⟩,
           b₁ - a₂, mem_posDiffs_iff.mpr ⟨by omega, a₂, ha₂, h2⟩,
-          by omega, rfl, rfl, h1, h2, h12, by omega⟩
+          by omega, trivial, trivial, h1, h2, h12, by omega⟩
     rw [card_eq_sum_filter_eq P_rect (rectSums A) (fun p => p.1 + p.2) hmap]
     have hfib : ∀ s ∈ rectSums A, (P_rect.filter (fun p => p.1 + p.2 = s)).card = 2 := by
       intro s hs
@@ -870,16 +874,20 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
         have hne : (a, a + d₁ + d₂) ≠ (a + d₁, a + d₂) := by
           intro h; simp only [Prod.mk.injEq] at h; omega
         have hge : 2 ≤ (unorderedSumReps A (2 * a + d₁ + d₂)).card := by
-          rw [← Finset.card_pair hne]
-          refine Finset.card_le_card ?_
-          intro x hx
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-          rcases hx with rfl | rfl <;> assumption
+          calc 2 = ({(a, a + d₁ + d₂), (a + d₁, a + d₂)} : Finset (ℕ × ℕ)).card :=
+                (Finset.card_pair hne).symm
+            _ ≤ (unorderedSumReps A (2 * a + d₁ + d₂)).card := by
+                refine Finset.card_le_card ?_
+                intro x hx
+                simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+                rcases hx with rfl | rfl
+                · exact hm1
+                · exact hm2
         have hle := hA (2 * a + d₁ + d₂)
         omega
       have hnom : ¬ ∃ m ∈ A, 2 * m = 2 * a + d₁ + d₂ := by
         rintro ⟨m, hm, h2m⟩
-        exact not_three_unordered_pairs hA ha ha12 (by omega) ha1 ha2 (by omega) hm hm (by omega)
+        exact not_three_unordered_pairs hA (s := 2 * a + d₁ + d₂) ha ha12 (by omega) ha1 ha2 (by omega) hm hm (by omega)
           (by rw [ne_eq, mkOrderedPair_eq_iff]; omega)
           (by rw [ne_eq, mkOrderedPair_eq_iff]; omega)
           (by rw [ne_eq, mkOrderedPair_eq_iff]; omega)
@@ -967,6 +975,7 @@ private lemma threeAPSums_card_le_card (A : Finset ℕ) : (threeAPSums A).card �
     simp only [Finset.mem_coe, threeAPSums, threeAPSumsInShell, Finset.mem_filter] at hs₁ hs₂
     rcases hs₁ with ⟨_, a₁, _, d₁, _, _, _, _, rfl⟩
     rcases hs₂ with ⟨_, a₂, _, d₂, _, _, _, _, rfl⟩
+    dsimp only at hdiv
     omega
   rw [← Finset.card_image_of_injOn hinj]
   exact Finset.card_le_card hsub
@@ -995,11 +1004,9 @@ theorem theorem24_max_diff_le_two_sat_cap (A : Finset ℕ) (hA : IsB22 A)
   have hbound2 : 8 * ((rectSums A).card + (threeAPSums A).card) ≤ A.card * A.card + 3 * A.card := by
     cases hk : A.card with
     | zero =>
-      rw [hk] at h4 h2ch ⊢
-      simp at h4 ⊢
+      rw [h2ch] at h4
       omega
     | succ m =>
-      rw [hk] at h4 h2ch ⊢
       simp only [Nat.add_sub_cancel] at h2ch
       rw [h2ch] at h4
       have hsq : (m + 1) * (m + 1) = (m + 1) * m + (m + 1) := by ring
