@@ -98,15 +98,10 @@ jobs:
           expected = [m.group(1) for m in re.finditer(r"(?m)^#print axioms\s+(\S+)\s*$", pathlib.Path("Verify.lean").read_text(encoding="utf-8"))]
           assert expected, "No #print axioms directives found in Verify.lean"
           seen = {}
-          for line in out.splitlines():
-            s = line.strip()
-            m0 = re.match(r"^'([^']+)' does not depend on any axioms$", s)
-            if m0:
-              seen[m0.group(1)] = []
-              continue
-            m1 = re.match(r"^'([^']+)' depends on axioms: \[([^\]]*)\]$", s)
-            if m1:
-              seen[m1.group(1)] = [a.strip() for a in m1.group(2).split(",") if a.strip()]
+          for m0 in re.finditer(r"(?m)^'([^']+)' does not depend on any axioms$", out):
+            seen[m0.group(1)] = []
+          for m1 in re.finditer(r"(?m)^'([^']+)' depends on axioms: \[([^\]]*)\]", out):
+            seen[m1.group(1)] = [a.strip() for a in m1.group(2).split(",") if a.strip()]
           bad = {k: [a for a in v if a not in allowed] for k, v in seen.items() if any(a not in allowed for a in v)}
           missing = [t for t in expected if t not in seen]
           if "sorryAx" in out or bad or missing:
