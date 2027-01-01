@@ -11,6 +11,7 @@ import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
 
+open Erdos158 (two_mul_le_sq_add_sq mul_add_eq_mul_add_iff)
 open Erdos158.N (unorderedSumReps crossSumReps CrossB22 prodSet)
 open Erdos158.N.Unordered (IsB22 IsSidon)
 
@@ -57,15 +58,6 @@ private lemma card_filter_add_card_filter_not {α : Type*} [DecidableEq α]
     (s.filter p).card + (s.filter (fun x => ¬ p x)).card = s.card := by
   have h := Finset.sum_filter_add_sum_filter_not s p (fun _ => (1 : ℕ))
   simpa using h
-
-private lemma two_mul_le_sq_add_sq (a b : ℕ) : 2 * a * b ≤ a ^ 2 + b ^ 2 := by
-  rcases le_total a b with h | h
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-    have hEq : 2 * a * (a + k) + k ^ 2 = a ^ 2 + (a + k) ^ 2 := by ring
-    omega
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-    have hEq : 2 * (b + k) * b + k ^ 2 = (b + k) ^ 2 + b ^ 2 := by ring
-    omega
 
 private lemma sq_sum_le_card_mul_sum_sq {ι : Type*} [DecidableEq ι]
     (s : Finset ι) (f : ι → ℕ) :
@@ -797,21 +789,6 @@ private lemma eq_of_dvd_sub_lt {p a b : ℕ} (ha : a < p) (hb : b < p)
   have hlt : ((a : ℤ) - (b : ℤ)).natAbs < p := by omega
   have hz : ((a : ℤ) - (b : ℤ)).natAbs = 0 := nat_eq_zero_of_dvd_of_lt hlt hnat
   omega
-
-private lemma mul_add_eq_mul_add_iff {M a b r₁ r₂ : ℕ}
-    (h1 : r₁ < M) (h2 : r₂ < M) (heq : M * a + r₁ = M * b + r₂) :
-    a = b ∧ r₁ = r₂ := by
-  have hab : a = b := by
-    rcases lt_trichotomy a b with hlt | heq' | hgt
-    · have hle : M * (a + 1) ≤ M * b := Nat.mul_le_mul_left M hlt
-      have hmul : M * (a + 1) = M * a + M := by ring
-      omega
-    · exact heq'
-    · have hle : M * (b + 1) ≤ M * a := Nat.mul_le_mul_left M hgt
-      have hmul : M * (b + 1) = M * b + M := by ring
-      omega
-  subst hab
-  exact ⟨rfl, by omega⟩
 
 /-- Canonical representative of `x : ℤ` in `{0, ..., p - 1}` (for `p > 0`). -/
 def modNat (p : ℕ) (x : ℤ) : ℕ :=

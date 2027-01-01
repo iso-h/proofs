@@ -9,6 +9,7 @@ import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
 
+open Erdos158 (mul_add_eq_mul_add_iff)
 open Erdos158.N (unorderedSumReps crossSumReps CrossB22 prodSet)
 open Erdos158.N.Unordered (IsB22 IsSidon)
 
@@ -44,21 +45,6 @@ open scoped BigOperators
 /-- Negation on `{0, ..., v - 1}` representing `-x mod v`. -/
 def modNeg (v x : ℕ) : ℕ :=
   if x = 0 then 0 else v - x
-
-private lemma mul_add_eq_mul_add_iff {M a b r₁ r₂ : ℕ}
-    (h1 : r₁ < M) (h2 : r₂ < M) (heq : M * a + r₁ = M * b + r₂) :
-    a = b ∧ r₁ = r₂ := by
-  have hab : a = b := by
-    rcases lt_trichotomy a b with hlt | heq' | hgt
-    · have hle : M * (a + 1) ≤ M * b := Nat.mul_le_mul_left M hlt
-      have hmul : M * (a + 1) = M * a + M := by ring
-      omega
-    · exact heq'
-    · have hle : M * (b + 1) ≤ M * a := Nat.mul_le_mul_left M hgt
-      have hmul : M * (b + 1) = M * b + M := by ring
-      omega
-  subst hab
-  exact ⟨rfl, by omega⟩
 
 private lemma mul_add_mod_eq {M a r : ℕ} (hr : r < M) : (M * a + r) % M = r := by
   rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hr]

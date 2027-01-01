@@ -58,6 +58,32 @@ lemma two_mul_choose_two (k : ℕ) : 2 * k.choose 2 = k * (k - 1) := by
     have heven : 2 ∣ (m + 1) * m := (Nat.even_mul_pred_self (m + 1)).two_dvd
     rw [hc', Nat.mul_div_cancel' heven, Nat.add_sub_cancel]
 
+/-- Elementary AM-GM inequality `2 * a * b ≤ a^2 + b^2` in `ℕ`. -/
+lemma two_mul_le_sq_add_sq (a b : ℕ) : 2 * a * b ≤ a ^ 2 + b ^ 2 := by
+  rcases le_total a b with h | h
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
+    have hEq : 2 * a * (a + k) + k ^ 2 = a ^ 2 + (a + k) ^ 2 := by ring
+    omega
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
+    have hEq : 2 * (b + k) * b + k ^ 2 = (b + k) ^ 2 + b ^ 2 := by ring
+    omega
+
+/-- Uniqueness of Euclidean quotient and remainder (`M * a + r₁ = M * b + r₂` with `r₁, r₂ < M`). -/
+lemma mul_add_eq_mul_add_iff {M a b r₁ r₂ : ℕ}
+    (h1 : r₁ < M) (h2 : r₂ < M) (heq : M * a + r₁ = M * b + r₂) :
+    a = b ∧ r₁ = r₂ := by
+  have hab : a = b := by
+    rcases lt_trichotomy a b with hlt | heq0 | hgt
+    · have hle : M * (a + 1) ≤ M * b := Nat.mul_le_mul_left M hlt
+      have hmul : M * (a + 1) = M * a + M := by ring
+      omega
+    · exact heq0
+    · have hle : M * (b + 1) ≤ M * a := Nat.mul_le_mul_left M hgt
+      have hmul : M * (b + 1) = M * b + M := by ring
+      omega
+  subst hab
+  exact ⟨rfl, by omega⟩
+
 /-! ### 2. Shared `ℤ` Definitions (`Erdos158Fibers`, `Erdos158Extensions`) -/
 
 namespace Z

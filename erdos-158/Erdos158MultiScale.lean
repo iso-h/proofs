@@ -8,6 +8,7 @@ import Mathlib.Data.Finset.Prod
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
 
+open Erdos158 (two_mul_le_sq_add_sq)
 open Erdos158.N (unorderedSumReps crossSumReps CrossB22 fiber strictPairs posDiffs)
 open Erdos158.N.Unordered (IsB22 IsSidon diffCount)
 
@@ -112,15 +113,6 @@ private lemma two_mul_card_strictPairs (S : Finset ℕ) :
     rw [← Finset.card_union_of_disjoint hdisj, hunion]
   rw [hRcard, offDiag_card_eq_mul_pred] at htot
   omega
-
-private lemma two_mul_le_sq_add_sq (x y : ℕ) : 2 * x * y ≤ x ^ 2 + y ^ 2 := by
-  rcases le_total x y with h | h
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-    have hid : x ^ 2 + (x + k) ^ 2 = 2 * x * (x + k) + k ^ 2 := by ring
-    omega
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-    have hid : (y + k) ^ 2 + y ^ 2 = 2 * (y + k) * y + k ^ 2 := by ring
-    omega
 
 /-- Elementary Cauchy–Schwarz inequality in `ℕ`. -/
 theorem sum_mul_sq_le_sq_mul_sq_nat {ι : Type*} (s : Finset ι) (f g : ι → ℕ) :

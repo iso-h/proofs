@@ -11,6 +11,7 @@ import Mathlib.Data.Nat.Log
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
 
+open Erdos158 (two_mul_choose_two)
 open Erdos158.N (unorderedSumReps strictPairs posDiffs fiber)
 open Erdos158.N.Unordered (IsB22 IsSidon diffCount)
 
@@ -101,19 +102,6 @@ private lemma not_three_unordered_pairs {A : Finset ℕ} (hA : IsB22 A)
   rcases mem_pair_of_card_le_two (hA s) hm₁ hm₂ hm₃ h12 with h | h
   · exact h13 h.symm
   · exact h23 h.symm
-
-private lemma two_mul_choose_two (k : ℕ) : 2 * k.choose 2 = k * (k - 1) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [Nat.choose_succ_succ, Nat.choose_one_right]
-    cases k with
-    | zero => simp
-    | succ m =>
-      have h1 : 2 * (m + 1 + (m + 1).choose 2) = 2 * (m + 1) + 2 * (m + 1).choose 2 := by ring
-      rw [h1, ih]
-      simp only [Nat.add_sub_cancel]
-      ring
 
 private lemma card_partition_three {α : Type*} [DecidableEq α] (s : Finset α)
     (p₁ p₂ p₃ : α → Prop) [DecidablePred p₁] [DecidablePred p₂] [DecidablePred p₃]
