@@ -1009,9 +1009,9 @@ private lemma boxShapes_subset_cherryShapes (W : Finset ℕ) :
   intro p hp
   simp only [boxShapes, Finset.mem_image, Finset.mem_filter, Finset.mem_product] at hp
   rcases hp with ⟨⟨x, b₁, b₂, b₃⟩, ⟨⟨hx, hb1, _, hb3⟩, h1, h2, hbox⟩, rfl⟩
-  simp only at h1 h2 hbox
+  simp only at h1 h2 hbox hb3
   simp only [cherryShapes, Finset.mem_image, Finset.mem_filter, Finset.mem_product]
-  exact ⟨(x, b₁, b₃), ⟨⟨hx, hb1, hb3⟩, h1, by omega⟩, rfl⟩
+  exact ⟨(x, b₁, b₃), ⟨⟨hx, hb1, hb3⟩, h1, by dsimp; omega⟩, rfl⟩
 
 private lemma boxShapes_subset_involution_cherryShapes (W : Finset ℕ) :
     boxShapes W ⊆ (cherryShapes W).image cherryInvolution := by
@@ -1021,17 +1021,17 @@ private lemma boxShapes_subset_involution_cherryShapes (W : Finset ℕ) :
   simp only at h1 h2 hbox
   simp only [Finset.mem_image, cherryShapes, cherryInvolution, Finset.mem_filter,
     Finset.mem_product]
-  refine ⟨(b₂ - x, b₃ - x), ⟨(x, b₂, b₃), ⟨⟨hx, hb2, hb3⟩, by omega, by omega⟩, rfl⟩, ?_⟩
+  refine ⟨(b₂ - x, b₃ - x), ⟨(x, b₂, b₃), ⟨⟨hx, hb2, hb3⟩, by dsimp; omega, by dsimp; omega⟩, rfl⟩, ?_⟩
   ext <;> dsimp <;> omega
 
 /-- **Theorem 18b (Multi-Window Box-Disjointness Lock).**
 Any two windows `W₁, W₂` with `CrossB22 W₁ W₂` have disjoint 4-point box-shape sets. -/
 theorem multi_window_box_shapes_disjoint {W₁ W₂ : Finset ℕ} (hcross : CrossB22 W₁ W₂) :
     Disjoint (boxShapes W₁) (boxShapes W₂) :=
-  Finset.disjoint_of_subset
-    (boxShapes_subset_cherryShapes W₁)
-    (boxShapes_subset_involution_cherryShapes W₂)
-    (multi_window_cherry_involution_disjoint hcross)
+  Finset.disjoint_left.mpr fun _ h1 h2 =>
+    Finset.disjoint_left.mp (multi_window_cherry_involution_disjoint hcross)
+      (boxShapes_subset_cherryShapes W₁ h1)
+      (boxShapes_subset_involution_cherryShapes W₂ h2)
 
 /-- **Theorem 18c (Global Box-Shape Packing Cap).**
 For any `T` windows `W_t ⊆ range m` with pairwise `CrossB22 (W_i) (W_j)`:
@@ -1080,6 +1080,7 @@ private lemma quotFiber_card_eq_filter_card (W : Finset ℕ) (m₀ r : ℕ) :
   simp only [Finset.mem_coe, Finset.mem_filter] at hw₁ hw₂
   have h1 := Nat.div_add_mod w₁ m₀
   have h2 := Nat.div_add_mod w₂ m₀
+  dsimp only at hEq
   rw [hw₁.2] at h1
   rw [hw₂.2] at h2
   rw [hEq] at h1
