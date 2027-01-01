@@ -64,3 +64,16 @@ lake build
 Licensed under the Apache License, Version 2.0 (`LICENSE` at repository root).
 
 Copyright 2026 W. Isaac O'Hern
+
+### Theorem 22 (Cremona–$\mathrm{PGL}(3, q)$ Integer Sidon Escape; `Erdos158Cremona.lean` — 11/11 Green)
+Let $q$ be a prime power, $v = q^2 + q + 1$, $B_0 \subset \{0, \dots, v - 1\}$ a Singer difference set, and $A_1 = m_0 B_0 + B_0 \subset [0, m_0 v)$ with $m_0 \ge 2v$ (so $m = 2 m_0 v = 4v^2$ at $m_0 = 2v$).
+1. **Full-Density Zero-Carry Cross-$B_2[2]$ Family (`cremonaLift_card`, `cremonaLift_crossB22`):** For every Singer collineation $\psi \in \mathrm{PGL}(3, q)$, the integer Cremona lift
+   $$W_\psi^{\mathbb{Z}} := \{m_0 x + \psi(-x \bmod v) : 0 \le x < v\} \subset [0, m_0 v)$$
+   satisfies $|W_\psi^{\mathbb{Z}}| = v = \frac{1}{2}\sqrt{m}$ and $\max_{s \in \mathbb{N}} r_{A_1 + W_\psi^{\mathbb{Z}}}(s) \le 2$. In particular, Theorem 20's $+M_B$ ceiling is sharp in the balanced case $p_0 = q_0$ without an internal $W + W$ constraint.
+2. **Orbit 3 Empty (`orbit3_collinear_collisions_empty`, `orbit3_collinear_threeAP_empty`):** Because every Singer line is a translate of the modular Sidon set $B_0$, zero nontrivial 4-collisions and zero nontrivial 3-APs lie on a single Singer line. Averaging over $\mathrm{PGL}(3, q)$ gives $\mathbb{E}_\psi[C_2(W_\psi^{\mathbb{Z}})] = (\frac{1}{18} + O(q^{-1}))v^2$ (matching a uniformly random permutation).
+3. **Unconditional $\Omega(m^{1/3})$ Integer Sidon Escape (`theorem22_sidon_alteration`, `theorem22_cremona_sidon_extension`):** Deterministic `powersetCard` alteration + deletion yields a strictly Sidon integer set $S \subseteq W_\psi^{\mathbb{Z}}$ with $\max_s r_{A_1 + S}(s) \le 2$ and $|S| = \Omega(v^{2/3}) = \Omega(m^{1/3})$, refuting the earlier $m^{1/4}\sqrt{\ln m}$ greedy-heuristic conjecture on Priority 2.
+4. **Verified `q = 2` Native-Sidon Witness (`theorem22_witness_q2`):** $B_0 = \{0, 1, 5\} \bmod 7$, $\psi = [6, 2, 4, 0, 3, 1, 5]$, $W = \{6, 19, 29, 45, 56, 74, 86\} \subset [0, 98)$ has $|W| = 7$, `IsSidon W`, and `CrossB22 (14 B₀ + B₀) W`.
+5. **Empirical Audit (`erdos_158_proj_sidon.py`, `erdos_158_cremona_pgl.py`, $q \le 11$):**
+   - Exhaustive $\mathrm{PGL}(3, 2)$ ($168$ maps): $8$ natively full-density Sidon, $147$ natively $B_2[2]$.
+   - Exhaustive $\mathrm{PGL}(3, 3)$ ($5{,}616$ maps): $0$ natively Sidon ($\min C_2 = 1$), $2{,}804$ natively full-density $B_2[2]$.
+   - For $q \in \{7, 8, 9, 11\}$ ($v \in \{57, 73, 91, 133\}$): extracted Sidon subsets lock onto $\approx 2.5\,v^{2/3} = \Theta(m^{1/3})$ (`38, 43, 51, 67`), and extracted $B_2[2]$ subsets lock onto $\approx 2.17\,v^{4/5} = \Theta(m^{2/5})$ (`54, 67, 80, 110`).
