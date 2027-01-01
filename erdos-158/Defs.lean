@@ -112,6 +112,10 @@ def IsSidon (S : Finset ℕ) : Prop :=
   ∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, ∀ d ∈ S,
     a + b = c + d → (a = c ∧ b = d) ∨ (a = d ∧ b = c)
 
+/-- Unordered-pair representations `(a, b) ∈ A × A` of `s` with `a ≤ b`. -/
+def unorderedSumReps (A : Finset ℕ) (s : ℕ) : Finset (ℕ × ℕ) :=
+  (A ×ˢ A).filter (fun p => p.1 ≤ p.2 ∧ p.1 + p.2 = s)
+
 end N
 
 end Erdos158
