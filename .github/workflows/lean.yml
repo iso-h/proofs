@@ -76,13 +76,43 @@ jobs:
           restore-keys: |
             lake-build-${{ runner.os }}-${{ hashFiles('erdos-158/lean-toolchain') }}-
 
-      - name: Build all Lean modules (auto-discovered)
+      - name: Check root barrel imports and build all modules
         run: |
           set -euo pipefail
-          modules=()
           for f in *.lean; do
             [ -f "$f" ] || continue
-            modules+=("${f%.lean}")
+            case "$f" in Erdos158.lean|Verify.lean) continue ;; esac
+            mod="${f%.lean}"
+            grep -qx "import $mod" Erdos158.lean || { echo "ERROR: $mod missing from Erdos158.lean"; exit 1; }
           done
-          echo "Discovered modules: ${modules[*]}"
-          lake build "${modules[@]}"
+          lake build
+
+      - name: Verify zero sorryAx and standard axioms only
+        run: |
+          set -euo pipefail
+          lake env lean Verify.lean | tee /tmp/verify_axioms.out
+          python3 - <<'PY'
+          import pathlib, re, sys
+          out = pathlib.Path("/tmp/verify_axioms.out").read_text(encoding="utf-8")
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          expected = [m.group(1) for m in re.finditer(r"(?m)^#print axioms\s+(\S+)\s*$", pathlib.Path("Verify.lean").read_text(encoding="utf-8"))]
+          assert expected, "No #print axioms directives found in Verify.lean"
+          seen = {}
+          for line in out.splitlines():
+            s = line.strip()
+            m0 = re.match(r"^'([^']+)' does not depend on any axioms$", s)
+            if m0:
+              seen[m0.group(1)] = []
+              continue
+            m1 = re.match(r"^'([^']+)' depends on axioms: \[([^\]]*)\]$", s)
+            if m1:
+              seen[m1.group(1)] = [a.strip() for a in m1.group(2).split(",") if a.strip()]
+          bad = {k: [a for a in v if a not in allowed] for k, v in seen.items() if any(a not in allowed for a in v)}
+          missing = [t for t in expected if t not in seen]
+          if "sorryAx" in out or bad or missing:
+            print("AXIOM AUDIT FAILED!", file=sys.stderr)
+            if bad: print("Disallowed axioms:", bad, file=sys.stderr)
+            if missing: print("Missing from output:", missing, file=sys.stderr)
+            sys.exit(1)
+          print(f"Axiom audit passed: {len(seen)} theorems verified (only {sorted(allowed)}).")
+          PY

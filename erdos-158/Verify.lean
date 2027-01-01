@@ -1,0 +1,142 @@
+/-
+  Verify.lean
+  Automated axiom audit: prints axioms for every public theorem across the repo.
+  Run `lake env lean Verify.lean` after `lake build`.
+-/
+
+import Erdos158
+
+-- Erdos158Fibers
+#print axioms Erdos158Fibers.no_nonadjacent_3ap
+#print axioms Erdos158Fibers.unique_4ap
+#print axioms Erdos158Fibers.no_5ap
+#print axioms Erdos158Fibers.fiber_collision_forces_4ap
+#print axioms Erdos158Fibers.sidon_fiber_of_no_4ap
+#print axioms Erdos158Fibers.one_deletion_sidon_fiber
+#print axioms Erdos158Fibers.rect_diff_identity
+#print axioms Erdos158Fibers.twin_spike_is_b22
+#print axioms Erdos158Fibers.twin_spike_fiber_one
+#print axioms Erdos158Fibers.twin_spike_diff_one_card
+#print axioms Erdos158Fibers.product_multi_spike_is_b22
+#print axioms Erdos158Fibers.product_multi_spike_fiber_subset
+#print axioms Erdos158Fibers.product_multi_spike_overlap_subset
+#print axioms Erdos158Fibers.rect_pairs_two_mul_le_k_mul_succ
+#print axioms Erdos158Fibers.heavy_diff_card_bound
+
+-- Erdos158Extensions
+#print axioms Erdos158Extensions.product_multi_spike_sidon_partition_lb
+#print axioms Erdos158Extensions.product_multi_spike_epair_lb
+#print axioms Erdos158Extensions.sidon_shift_energy_le
+#print axioms Erdos158Extensions.union_sidon_shift_energy_le
+#print axioms Erdos158Extensions.product_multi_spike_sidon_subset_ub
+
+-- Erdos158BandsAndL4
+#print axioms Erdos158BandsAndL4.fourier_L4_fiber_identity
+#print axioms Erdos158BandsAndL4.b22_fourier_deficit_identity
+#print axioms Erdos158BandsAndL4.b22_L4_cap
+#print axioms Erdos158BandsAndL4.theorem10_global_L2_diff_bound
+#print axioms Erdos158BandsAndL4.theorem10_global_quad_budget
+#print axioms Erdos158BandsAndL4.theorem10_disjoint_band_budget
+#print axioms Erdos158BandsAndL4.theorem10_dyadic_band_budget
+#print axioms Erdos158BandsAndL4.theorem10_band_cauchy_schwarz
+#print axioms Erdos158BandsAndL4.theorem10_fresh_band_decoupling
+#print axioms Erdos158BandsAndL4.theorem10_fresh_dyadic_decoupling
+#print axioms Erdos158BandsAndL4.sidon_additiveEnergy
+#print axioms Erdos158BandsAndL4.prodSet_additiveEnergy_mul
+#print axioms Erdos158BandsAndL4.prodSet_L4_sidon_closed_form
+
+-- Erdos158Duality
+#print axioms Erdos158Duality.theorem12_crossDiff_eq_shared
+#print axioms Erdos158Duality.theorem12_crossSum_eq_shared
+#print axioms Erdos158Duality.theorem12a_complementary_sidon_isB22
+#print axioms Erdos158Duality.theorem12b_shared_diff_cap
+#print axioms Erdos158Duality.three_fiber_overlap_identity
+
+-- Erdos158Greedy
+#print axioms Erdos158Greedy.generalized_stohr_greedy_b2g_lb
+#print axioms Erdos158Greedy.stohr_greedy_sidon_lb
+#print axioms Erdos158Greedy.greedy_b2g_unbounded
+
+-- Erdos158Thm13
+#print axioms Erdos158Thm13.rect_pairs_le_four_mul_rectSums
+#print axioms Erdos158Thm13.rectSums_subset_satSums
+#print axioms Erdos158Thm13.rect_pairs_le_four_mul_satSums
+#print axioms Erdos158Thm13.two_mul_rectSums_le_rect_pairs
+#print axioms Erdos158Thm13.shortSatSums_subset_satSums
+#print axioms Erdos158Thm13.rect_pairs_short_le_four_mul_shortSatSums
+#print axioms Erdos158Thm13.two_mul_shortSatSums_le_rect_pairs_short
+#print axioms Erdos158Thm13.theorem13_short_s2_energy_bridge
+#print axioms Erdos158Thm13.theorem13_short_s2_energy_bridge_crude
+#print axioms Erdos158Thm13.theorem13_s2_energy_bridge
+#print axioms Erdos158Thm13.theorem13_s2_energy_bridge_crude
+
+-- Erdos158Locks
+#print axioms Erdos158Locks.cherry_reflection_card_sum_le_four
+#print axioms Erdos158Locks.cherry_reflection_min_le_one
+#print axioms Erdos158Locks.cross_band_cherry_reflection_empty
+#print axioms Erdos158Locks.box_fiber_card_le_one
+#print axioms Erdos158Locks.theorem15_rect_subset_lock
+#print axioms Erdos158Locks.p4_free_bipartite_card_le
+
+-- Erdos158MultiScale
+#print axioms Erdos158MultiScale.sum_mul_sq_le_sq_mul_sq_nat
+#print axioms Erdos158MultiScale.harmonic_l2_block_lb
+#print axioms Erdos158MultiScale.short_diff_mass_lb
+#print axioms Erdos158MultiScale.rect_pairs_short_le_four_mul_shortSatSums
+#print axioms Erdos158MultiScale.linear_density_s2_lb
+#print axioms Erdos158MultiScale.product_window_diffs_disjoint
+#print axioms Erdos158MultiScale.weighted_multi_window_product_lock
+#print axioms Erdos158MultiScale.multi_window_product_density_cap
+#print axioms Erdos158MultiScale.sheared_modulus_lock
+#print axioms Erdos158MultiScale.multi_window_cherry_involution_disjoint
+#print axioms Erdos158MultiScale.multi_window_box_shapes_disjoint
+#print axioms Erdos158MultiScale.multi_window_box_shapes_card_bound
+#print axioms Erdos158MultiScale.sidon_product_almost_injective
+#print axioms Erdos158MultiScale.sidon_product_collapse
+
+-- Erdos158Projective
+#print axioms Erdos158Projective.projective_variance_identity
+#print axioms Erdos158Projective.slice_disjointness
+#print axioms Erdos158Projective.internal_secant_exclusivity
+#print axioms Erdos158Projective.theorem20_projective_variance_collapse
+#print axioms Erdos158Projective.theorem20_singer_variance_collapse
+#print axioms Erdos158Projective.quadWindow_isSidon
+#print axioms Erdos158Projective.quadWindow_translate_overlap_le_two
+#print axioms Erdos158Projective.quadWindow_crossB22_of_not_dvd
+#print axioms Erdos158Projective.quadWindow_crossB22
+#print axioms Erdos158Projective.quadPencilLift_card
+#print axioms Erdos158Projective.quadPencilLift_isB22
+#print axioms Erdos158Projective.modCoupling_of_vertex_lock_qnr
+#print axioms Erdos158Projective.twoBlockPencil_isB22
+#print axioms Erdos158Projective.theorem21_two_by_two_escape
+#print axioms Erdos158Projective.theorem21_two_by_two_witness_p7
+#print axioms Erdos158Projective.theorem21_three_by_two_legendre_parity_lock
+#print axioms Erdos158Projective.planar_not_mem_nondiagTriple_iff
+#print axioms Erdos158Projective.planar_nondiagTriple_compl_card_le_one
+#print axioms Erdos158Projective.planar_nondiagTriple_eq_univ_of_not_two_mult
+#print axioms Erdos158Projective.theorem23_group_self_sealing
+#print axioms Erdos158Projective.theorem23_nat_prod_self_sealing
+#print axioms Erdos158Projective.theorem23_nat_prod_self_sealing_zero_carry
+
+-- Erdos158Cremona
+#print axioms Erdos158Cremona.cremonaLift_card
+#print axioms Erdos158Cremona.cremonaLift_lt
+#print axioms Erdos158Cremona.cremonaLift_crossB22
+#print axioms Erdos158Cremona.orbit3_collinear_collisions_empty
+#print axioms Erdos158Cremona.orbit3_collinear_threeAP_empty
+#print axioms Erdos158Cremona.theorem22_sidon_alteration
+#print axioms Erdos158Cremona.theorem22_cremona_sidon_extension
+#print axioms Erdos158Cremona.theorem22_witness_q2
+
+-- Erdos158Cubes
+#print axioms Erdos158Cubes.theorem24_shell_pair_partition
+#print axioms Erdos158Cubes.theorem24_dyadic_shell_pair_partition
+#print axioms Erdos158Cubes.theorem24_mult3_threshold_identity
+#print axioms Erdos158Cubes.theorem24_max_diff_le_two_sat_cap
+#print axioms Erdos158Cubes.theorem24_max_diff_le_three_u1nd_eq
+#print axioms Erdos158Cubes.theorem24_rectGraph_triangle_free
+#print axioms Erdos158Cubes.theorem24_no_hilbert_3cube
+#print axioms Erdos158Cubes.theorem24_punctured_cube_lock
+#print axioms Erdos158Cubes.theorem24_u1_conflict_independent
+#print axioms Erdos158Cubes.theorem24_prod_zero_sum_overlap
+#print axioms Erdos158Cubes.theorem24_prod_isolated_in_u1_graph
