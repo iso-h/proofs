@@ -280,6 +280,60 @@ lemma b22_rect_unique {A : Finset ℕ} (hA : IsB22 A)
   · simp only [Prod.mk.injEq] at h1 h2
     omega
 
+
+/-!
+### Translation uniqueness for a fixed non-square rectangle
+
+Unlike `b22_rect_unique`, this statement does not assume that the two
+rectangles have the same midpoint.  It is the form needed for the
+fixed-horizontal-displacement excess charging argument.
+-/
+
+private lemma b22_rect_translate_ordered {A : Finset ℕ} (hA : IsB22 A)
+    {a a' q d : ℕ}
+    (hq : 0 < q) (hd : 0 < d) (hqd : q ≠ d) (haa' : a < a')
+    (ha : a ∈ A) (haq : a + q ∈ A) (had : a + d ∈ A)
+    (_haqd : a + q + d ∈ A)
+    (_ha' : a' ∈ A) (ha'q : a' + q ∈ A) (ha'd : a' + d ∈ A)
+    (ha'qd : a' + q + d ∈ A) : False := by
+  let s := a + a' + q + d
+  have hm₁ : mkOrderedPair a (a' + q + d) ∈ unorderedSumReps A s :=
+    mkOrderedPair_mem_unorderedSumReps ha ha'qd (by dsimp [s]; omega)
+  have hm₂ : mkOrderedPair (a + q) (a' + d) ∈ unorderedSumReps A s :=
+    mkOrderedPair_mem_unorderedSumReps haq ha'd (by dsimp [s]; omega)
+  have hm₃ : mkOrderedPair (a + d) (a' + q) ∈ unorderedSumReps A s :=
+    mkOrderedPair_mem_unorderedSumReps had ha'q (by dsimp [s]; omega)
+  have h₁₂ :
+      mkOrderedPair a (a' + q + d) ≠ mkOrderedPair (a + q) (a' + d) := by
+    intro h
+    rcases (mkOrderedPair_eq_iff _ _ _ _).mp h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> omega
+  have h₁₃ :
+      mkOrderedPair a (a' + q + d) ≠ mkOrderedPair (a + d) (a' + q) := by
+    intro h
+    rcases (mkOrderedPair_eq_iff _ _ _ _).mp h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> omega
+  have h₂₃ :
+      mkOrderedPair (a + q) (a' + d) ≠ mkOrderedPair (a + d) (a' + q) := by
+    intro h
+    rcases (mkOrderedPair_eq_iff _ _ _ _).mp h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> omega
+  exact not_three_unordered_pairs hA ha ha'qd (by dsimp [s]; omega)
+    haq ha'd (by dsimp [s]; omega)
+    had ha'q (by dsimp [s]; omega) h₁₂ h₁₃ h₂₃
+
+/-- Two distinct translates of the same non-square rectangle cannot both
+lie in a `B₂[2]` set.  No midpoint-alignment hypothesis is needed. -/
+lemma b22_rect_translate_unique {A : Finset ℕ} (hA : IsB22 A)
+    {a a' q d : ℕ}
+    (hq : 0 < q) (hd : 0 < d) (hqd : q ≠ d) (haa' : a ≠ a')
+    (ha : a ∈ A) (haq : a + q ∈ A) (had : a + d ∈ A)
+    (haqd : a + q + d ∈ A)
+    (ha' : a' ∈ A) (ha'q : a' + q ∈ A) (ha'd : a' + d ∈ A)
+    (ha'qd : a' + q + d ∈ A) : False := by
+  rcases lt_or_gt_of_ne haa' with hlt | hgt
+  · exact b22_rect_translate_ordered hA hq hd hqd hlt
+      ha haq had haqd ha' ha'q ha'd ha'qd
+  · exact b22_rect_translate_ordered hA hq hd hqd hgt
+      ha' ha'q ha'd ha'qd ha haq had haqd
+
 /-!
 ## Section 1: Exact Dyadic Shell-Pair Partition Identity for `M₂(j)`
 -/
