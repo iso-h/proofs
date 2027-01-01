@@ -1555,7 +1555,7 @@ theorem sum_blockPairExcessAt_le
         have hlocal := Finset.mem_filter.mp hi
         simp only [Erdos158Cubes.blockPairStarts, Finset.mem_filter,
           Finset.mem_range]
-        refine ⟨?_, hlocal.2⟩
+        refine ⟨?_, hlocal.1.2⟩
         have hstep : (t + 1) * M ≤ T * M :=
           Nat.mul_le_mul_right M (Nat.succ_le_iff.mpr ht)
         exact lt_of_lt_of_le hlocal.1.1 hstep
