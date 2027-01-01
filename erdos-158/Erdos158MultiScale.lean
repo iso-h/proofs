@@ -1022,7 +1022,7 @@ private lemma boxShapes_subset_involution_cherryShapes (W : Finset ℕ) :
   simp only [Finset.mem_image, cherryShapes, cherryInvolution, Finset.mem_filter,
     Finset.mem_product]
   refine ⟨(b₂ - x, b₃ - x), ⟨(x, b₂, b₃), ⟨⟨hx, hb2, hb3⟩, by dsimp; omega, by dsimp; omega⟩, rfl⟩, ?_⟩
-  ext <;> (dsimp; omega)
+  exact Prod.ext (by dsimp; omega) rfl
 
 /-- **Theorem 18b (Multi-Window Box-Disjointness Lock).**
 Any two windows `W₁, W₂` with `CrossB22 W₁ W₂` have disjoint 4-point box-shape sets. -/
