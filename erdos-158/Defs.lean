@@ -199,7 +199,7 @@ theorem isB22_toIntFinset {A : Finset ℕ}
       apply Finset.card_le_card_of_injOn (fun p : ℤ × ℤ =>
         (p.1.toNat, p.2.toNat))
       · intro p hp
-        simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
+        simp only [Finset.mem_coe, Z.sumReps, toIntFinset, Finset.mem_filter,
           Finset.mem_product, Finset.mem_image] at hp
         rcases hp.1.1 with ⟨a, ha, hpa⟩
         rcases hp.1.2 with ⟨b, hb, hpb⟩
@@ -219,7 +219,7 @@ theorem isB22_toIntFinset {A : Finset ℕ}
       · intro p hp q hq heq
         rcases p with ⟨x, y⟩
         rcases q with ⟨u, v⟩
-        simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
+        simp only [Finset.mem_coe, Z.sumReps, toIntFinset, Finset.mem_filter,
           Finset.mem_product, Finset.mem_image] at hp hq
         rcases hp.1.1 with ⟨a, ha, hpa⟩
         rcases hp.1.2 with ⟨b, hb, hpb⟩
@@ -234,7 +234,7 @@ theorem isB22_toIntFinset {A : Finset ℕ}
     exact hle.trans (hA n)
   · have hne : ¬ (Z.sumReps (toIntFinset A) s).Nonempty := by
       rintro ⟨p, hp⟩
-      simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
+      simp only [Finset.mem_coe, Z.sumReps, toIntFinset, Finset.mem_filter,
         Finset.mem_product, Finset.mem_image] at hp
       rcases hp.1.1 with ⟨a, ha, hpa⟩
       rcases hp.1.2 with ⟨b, hb, hpb⟩
