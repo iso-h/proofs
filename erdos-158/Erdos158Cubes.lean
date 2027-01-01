@@ -612,6 +612,89 @@ theorem blockPair_total_excess_budget
 
 
 
+/-- For one column separation, the total number of common-neighbor
+incidences is at most the number of eligible column pairs plus D - 1. -/
+theorem blockPair_common_neighbors_le
+    {A : Finset ℕ} (hA : IsB22 A)
+    (M T D Δ : ℕ) (hD : 0 < D) (hΔ : 0 < Δ) :
+    (blockPairStarts M T Δ).sum
+      (fun i => (horizontalPairHeights A D (D * Δ) i).card)
+      ≤ T * M + D - 1 := by
+  let B := blockPairStarts M T Δ
+  let C : ℕ → Finset ℕ := horizontalPairHeights A D (D * Δ)
+  have hEx : (excessIncidences B C).card ≤ D - 1 := by
+    exact blockPair_excess_budget hA M T D Δ hD hΔ
+  have hExSum :
+      B.sum (fun i => (C i).card -
+        (if (C i).Nonempty then 1 else 0)) ≤ D - 1 := by
+    rw [← excessIncidences_card_eq_sum B C]
+    exact hEx
+  have hbase :
+      B.sum (fun i => if (C i).Nonempty then 1 else 0) ≤ B.card := by
+    calc
+      B.sum (fun i => if (C i).Nonempty then 1 else 0)
+          ≤ B.sum (fun _ => 1) := by
+            apply Finset.sum_le_sum
+            intro i hi
+            by_cases hne : (C i).Nonempty <;> simp [hne]
+      _ = B.card := by simp
+  have hdecomp :
+      B.sum (fun i => (C i).card) =
+        B.sum (fun i =>
+          ((C i).card - (if (C i).Nonempty then 1 else 0)) +
+            (if (C i).Nonempty then 1 else 0)) := by
+    apply Finset.sum_congr rfl
+    intro i hi
+    by_cases hne : (C i).Nonempty
+    · have hpos : 1 ≤ (C i).card := Finset.card_pos.mpr hne
+      simp [hne]
+      omega
+    · simp [hne]
+  have hBsub : B ⊆ Finset.range (T * M) := by
+    intro i hi
+    exact (Finset.mem_filter.mp hi).1
+  have hBcard : B.card ≤ T * M := by
+    calc
+      B.card ≤ (Finset.range (T * M)).card := Finset.card_le_card hBsub
+      _ = T * M := by simp
+  calc
+    (blockPairStarts M T Δ).sum
+        (fun i => (horizontalPairHeights A D (D * Δ) i).card)
+        = B.sum (fun i => (C i).card) := by rfl
+    _ = B.sum (fun i =>
+          ((C i).card - (if (C i).Nonempty then 1 else 0)) +
+            (if (C i).Nonempty then 1 else 0)) := hdecomp
+    _ = B.sum (fun i => (C i).card -
+          (if (C i).Nonempty then 1 else 0)) +
+        B.sum (fun i => if (C i).Nonempty then 1 else 0) := by
+          rw [Finset.sum_add_distrib]
+    _ ≤ (D - 1) + B.card := Nat.add_le_add hExSum hbase
+    _ ≤ (D - 1) + T * M := Nat.add_le_add_left hBcard (D - 1)
+    _ = T * M + D - 1 := by omega
+
+/-- The total common-neighbor count over all within-block column pairs
+is bounded by the baseline number of pairs plus the global excess budget. -/
+theorem blockPair_total_common_neighbors_le
+    {A : Finset ℕ} (hA : IsB22 A)
+    (M T D : ℕ) (hD : 0 < D) :
+    (∑ Δ ∈ Finset.Ico 1 M,
+      (blockPairStarts M T Δ).sum
+        (fun i => (horizontalPairHeights A D (D * Δ) i).card))
+      ≤ (M - 1) * (T * M + D - 1) := by
+  calc
+    (∑ Δ ∈ Finset.Ico 1 M,
+      (blockPairStarts M T Δ).sum
+        (fun i => (horizontalPairHeights A D (D * Δ) i).card))
+        ≤ ∑ Δ ∈ Finset.Ico 1 M, (T * M + D - 1) := by
+          apply Finset.sum_le_sum
+          intro Δ hΔ
+          exact blockPair_common_neighbors_le hA M T D Δ hD
+            (Finset.mem_Ico.mp hΔ).1
+    _ = (Finset.Ico 1 M).card * (T * M + D - 1) := by simp
+    _ = (M - 1) * (T * M + D - 1) := by
+      rw [Nat.card_Ico]
+
+
 /-!
 ## Section 1: Exact Dyadic Shell-Pair Partition Identity for `M₂(j)`
 -/
