@@ -100,6 +100,9 @@ import Erdos158
 #print axioms Erdos158MultiScale.multi_window_box_shapes_card_bound
 #print axioms Erdos158MultiScale.sidon_product_almost_injective
 #print axioms Erdos158MultiScale.sidon_product_collapse
+#print axioms Erdos158MultiScale.sumset_window_diffs_disjoint
+#print axioms Erdos158MultiScale.weighted_multi_window_jitter_lock
+#print axioms Erdos158MultiScale.multi_window_jitter_density_cap
 
 -- Erdos158Projective
 #print axioms Erdos158Projective.projective_variance_identity

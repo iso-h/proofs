@@ -1228,4 +1228,166 @@ theorem sidon_product_collapse {W : Finset ℕ} {m₀ M_B : ℕ}
     _ ≤ (2 * (M_B - 1)) * (resProj W m₀).card := Nat.mul_le_mul_right _ hsq_le
     _ = 2 * (resProj W m₀).card * (M_B - 1) := by ring
 
+
+/-! ### Bounded-Jitter Multi-Window Lock (Translation-Invariant Sumset Windows) -/
+
+def sumsetWindow (X H : Finset ℕ) : Finset ℕ :=
+  (X ×ˢ H).image (fun p => p.1 + p.2)
+
+def jitterBase (m₀ : ℕ) (B : Finset ℕ) (τ : ℕ → ℕ) : Finset ℕ :=
+  B.image (fun b => m₀ * b + τ b)
+
+def jitterProdWindow (m₀ : ℕ) (B H : Finset ℕ) (τ : ℕ → ℕ) : Finset ℕ :=
+  sumsetWindow (jitterBase m₀ B τ) H
+
+theorem sumset_window_diffs_disjoint {D : ℕ} {X₁ H₁ X₂ H₂ : Finset ℕ}
+    (hH₁ : ∀ h ∈ H₁, h < D)
+    (hsep : ∀ x₁ ∈ X₁, ∀ x₂ ∈ X₁, x₁ < x₂ → D ≤ x₂ - x₁)
+    (hcross : CrossB22 (sumsetWindow X₁ H₁) (sumsetWindow X₂ H₂)) :
+    Disjoint (posDiffs X₁ ×ˢ posDiffs H₁) (posDiffs X₂ ×ˢ posDiffs H₂) := by
+  rw [Finset.disjoint_left]
+  intro p hp₁ hp₂
+  rcases p with ⟨Δ, d⟩
+  rw [Finset.mem_product] at hp₁ hp₂
+  rcases Finset.mem_image.mp hp₁.1 with ⟨⟨x₁, x₁'⟩, hx₁p, hΔ₁⟩
+  rcases Finset.mem_image.mp hp₁.2 with ⟨⟨h₁, h₁'⟩, hh₁p, hd₁⟩
+  rcases Finset.mem_image.mp hp₂.1 with ⟨⟨x₂, x₂'⟩, hx₂p, hΔ₂⟩
+  rcases Finset.mem_image.mp hp₂.2 with ⟨⟨h₂, h₂'⟩, hh₂p, hd₂⟩
+  simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hx₁p hh₁p hx₂p hh₂p
+  rcases hx₁p with ⟨⟨hx₁, hx₁'⟩, hx₁_lt⟩
+  rcases hh₁p with ⟨⟨hh₁, hh₁'⟩, hh₁_lt⟩
+  rcases hx₂p with ⟨⟨hx₂, hx₂'⟩, hx₂_lt⟩
+  rcases hh₂p with ⟨⟨hh₂, hh₂'⟩, hh₂_lt⟩
+  have hD_sep : D ≤ x₁' - x₁ := hsep x₁ hx₁ x₁' hx₁' hx₁_lt
+  have hh₁'_lt : h₁' < D := hH₁ h₁' hh₁'
+  let s : ℕ := (x₁ + h₁) + (x₂' + h₂')
+  let q₁ : ℕ × ℕ := (x₁ + h₁, x₂' + h₂')
+  let q₂ : ℕ × ℕ := (x₁ + h₁', x₂' + h₂)
+  let q₃ : ℕ × ℕ := (x₁' + h₁, x₂ + h₂')
+  have hmem₁ : q₁ ∈ crossSumReps (sumsetWindow X₁ H₁) (sumsetWindow X₂ H₂) s := by
+    simp only [crossSumReps, sumsetWindow, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
+    refine ⟨⟨⟨(x₁, h₁), Finset.mem_product.mpr ⟨hx₁, hh₁⟩, rfl⟩, ⟨(x₂', h₂'), Finset.mem_product.mpr ⟨hx₂', hh₂'⟩, rfl⟩⟩, rfl⟩
+  have hmem₂ : q₂ ∈ crossSumReps (sumsetWindow X₁ H₁) (sumsetWindow X₂ H₂) s := by
+    simp only [crossSumReps, sumsetWindow, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
+    refine ⟨⟨⟨(x₁, h₁'), Finset.mem_product.mpr ⟨hx₁, hh₁'⟩, rfl⟩, ⟨(x₂', h₂), Finset.mem_product.mpr ⟨hx₂', hh₂⟩, rfl⟩⟩, ?_⟩
+    dsimp [q₂, s]; omega
+  have hmem₃ : q₃ ∈ crossSumReps (sumsetWindow X₁ H₁) (sumsetWindow X₂ H₂) s := by
+    simp only [crossSumReps, sumsetWindow, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
+    refine ⟨⟨⟨(x₁', h₁), Finset.mem_product.mpr ⟨hx₁', hh₁⟩, rfl⟩, ⟨(x₂, h₂'), Finset.mem_product.mpr ⟨hx₂, hh₂'⟩, rfl⟩⟩, ?_⟩
+    dsimp [q₃, s]; omega
+  have hq12 : q₁ ≠ q₂ := by intro h; have := congrArg Prod.fst h; dsimp [q₁, q₂] at this; omega
+  have hq13 : q₁ ≠ q₃ := by intro h; have := congrArg Prod.fst h; dsimp [q₁, q₃] at this; omega
+  have hq23 : q₂ ≠ q₃ := by intro h; have := congrArg Prod.fst h; dsimp [q₂, q₃] at this; omega
+  have hsub : ({q₁, q₂, q₃} : Finset (ℕ × ℕ)) ⊆ crossSumReps (sumsetWindow X₁ H₁) (sumsetWindow X₂ H₂) s := by
+    intro q hq; simp only [Finset.mem_insert, Finset.mem_singleton] at hq; rcases hq with rfl | rfl | rfl <;> assumption
+  have hcard3 : ({q₁, q₂, q₃} : Finset (ℕ × ℕ)).card = 3 := by
+    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+    · simp [hq23]
+    · simp [hq12, hq13]
+  have hle := (Finset.card_le_card hsub).trans (hcross s); omega
+
+private lemma strictPairs_card_two_mul (S : Finset ℕ) : 2 * (strictPairs S).card = S.card * (S.card - 1) := by
+  have hdisj : Disjoint (strictPairs S) ((strictPairs S).image Prod.swap) := by
+    rw [Finset.disjoint_left]; intro p hp₁ hp₂
+    simp only [strictPairs, Finset.mem_filter, Finset.mem_product, Finset.mem_image] at hp₁ hp₂
+    rcases hp₂ with ⟨q, ⟨_, hq_lt⟩, rfl⟩; exact Nat.lt_asymm hp₁.2 hq_lt
+  have hunion : strictPairs S ∪ (strictPairs S).image Prod.swap = S.offDiag := by
+    ext ⟨a, b⟩; simp only [Finset.mem_union, strictPairs, Finset.mem_filter, Finset.mem_product, Finset.mem_image, Finset.mem_offDiag, Prod.swap, Prod.mk.injEq]
+    constructor
+    · rintro (⟨⟨ha, hb⟩, hlt⟩ | ⟨⟨c, d⟩, ⟨⟨hc, hd⟩, hlt⟩, rfl, rfl⟩)
+      · exact ⟨ha, hb, ne_of_lt hlt⟩
+      · exact ⟨hd, hc, ne_of_gt hlt⟩
+    · rintro ⟨ha, hb, hne⟩; rcases lt_or_gt_of_ne hne with hlt | hgt
+      · exact Or.inl ⟨⟨ha, hb⟩, hlt⟩
+      · exact Or.inr ⟨(b, a), ⟨⟨hb, ha⟩, hgt⟩, rfl, rfl⟩
+  have h := congrArg Finset.card hunion
+  rw [Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injective _ Prod.swap_injective, Finset.offDiag_card] at h
+  have hsub : S.card * S.card - S.card = S.card * (S.card - 1) := by cases S.card <;> simp [Nat.mul_succ]
+  omega
+
+private lemma sidon_sq_le_four_mul_posDiffs {S : Finset ℕ} (hS : IsSidon S) (h2 : 2 ≤ S.card) : S.card ^ 2 ≤ 4 * (posDiffs S).card := by
+  have hinj : Set.InjOn (fun p : ℕ × ℕ => p.2 - p.1) (strictPairs S) := by
+    intro p₁ hp₁ p₂ hp₂ heq; simp only [Finset.mem_coe, strictPairs, Finset.mem_filter, Finset.mem_product] at hp₁ hp₂
+    rcases hS p₁.2 hp₁.1.2 p₂.1 hp₂.1.1 p₂.2 hp₂.1.2 p₁.1 hp₁.1.1 (by omega) with ⟨h1, h2'⟩ | ⟨h1, _⟩
+    · exact Prod.ext h2'.symm h1
+    · omega
+  have hpd : (posDiffs S).card = (strictPairs S).card := Finset.card_image_of_injOn hinj
+  have hsp := strictPairs_card_two_mul S; rw [hpd]
+  have hsq : S.card ^ 2 ≤ 2 * (S.card * (S.card - 1)) := by cases S.card with | zero => omega | succ n => have : 1 ≤ n := by omega; nlinarith
+  omega
+
+private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ} {τ : ℕ → ℕ} (hJ2 : 2 * J ≤ m₀) (hτ : ∀ b ∈ B, τ b < J) (hB : IsSidon B) (h2 : 2 ≤ B.card) : B.card ^ 2 ≤ 4 * (posDiffs (jitterBase m₀ B τ)).card := by
+  let f : ℕ → ℕ := fun b => m₀ * b + τ b
+  have hf_mono : ∀ b₁ ∈ B, ∀ b₂ ∈ B, b₁ < b₂ → f b₁ < f b₂ := by
+    intro b₁ hb₁ b₂ hb₂ hlt; have h1 := hτ b₁ hb₁; have h2' := hτ b₂ hb₂; dsimp [f]; have : m₀ * (b₁ + 1) ≤ m₀ * b₂ := Nat.mul_le_mul_left m₀ hlt; omega
+  have hmap_sub : (strictPairs B).image (fun p => f p.2 - f p.1) ⊆ posDiffs (jitterBase m₀ B τ) := by
+    intro d hd; rcases Finset.mem_image.mp hd with ⟨⟨b₁, b₂⟩, hp, rfl⟩; simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hp
+    refine Finset.mem_image.mpr ⟨(f b₁, f b₂), ?_, rfl⟩; simp only [strictPairs, jitterBase, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
+    exact ⟨⟨⟨b₁, hp.1.1, rfl⟩, ⟨b₂, hp.1.2, rfl⟩⟩, hf_mono b₁ hp.1.1 b₂ hp.1.2 hp.2⟩
+  have hinj : Set.InjOn (fun p : ℕ × ℕ => f p.2 - f p.1) (strictPairs B) := by
+    intro p₁ hp₁ p₂ hp₂ heq; simp only [Finset.mem_coe, strictPairs, Finset.mem_filter, Finset.mem_product] at hp₁ hp₂
+    have hτ1 := hτ p₁.1 hp₁.1.1; have hτ2 := hτ p₁.2 hp₁.1.2; have hτ3 := hτ p₂.1 hp₂.1.1; have hτ4 := hτ p₂.2 hp₂.1.2
+    have hf1 := hf_mono p₁.1 hp₁.1.1 p₁.2 hp₁.1.2 hp₁.2; have hf2 := hf_mono p₂.1 hp₂.1.1 p₂.2 hp₂.1.2 hp₂.2
+    have hdiff_eq : p₁.2 - p₁.1 = p₂.2 - p₂.1 := by
+      by_contra hne; rcases lt_or_gt_of_ne hne with hlt | hgt
+      · have hmul : m₀ * (p₁.2 - p₁.1 + 1) ≤ m₀ * (p₂.2 - p₂.1) := Nat.mul_le_mul_left m₀ hlt; dsimp [f] at heq hf1 hf2
+        have := (Nat.mul_sub_left_distrib m₀ p₁.2 p₁.1).symm; have := (Nat.mul_sub_left_distrib m₀ p₂.2 p₂.1).symm; omega
+      · have hmul : m₀ * (p₂.2 - p₂.1 + 1) ≤ m₀ * (p₁.2 - p₁.1) := Nat.mul_le_mul_left m₀ hgt; dsimp [f] at heq hf1 hf2
+        have := (Nat.mul_sub_left_distrib m₀ p₁.2 p₁.1).symm; have := (Nat.mul_sub_left_distrib m₀ p₂.2 p₂.1).symm; omega
+    rcases hB p₁.2 hp₁.1.2 p₂.1 hp₂.1.1 p₂.2 hp₂.1.2 p₁.1 hp₁.1.1 (by omega) with ⟨h1, h2'⟩ | ⟨h1, _⟩
+    · exact Prod.ext h2'.symm h1
+    · omega
+  have hle : (strictPairs B).card ≤ (posDiffs (jitterBase m₀ B τ)).card := by rw [← Finset.card_image_of_injOn hinj]; exact Finset.card_le_card hmap_sub
+  have hsp := strictPairs_card_two_mul B
+  have hsq : B.card ^ 2 ≤ 2 * (B.card * (B.card - 1)) := by cases B.card with | zero => omega | succ n => have : 1 ≤ n := by omega; nlinarith
+  omega
+
+theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : J + D ≤ m₀) (hB_sub : ∀ t < T, B t ⊆ Finset.range M_B) (hH_sub : ∀ t < T, H t ⊆ Finset.range D) (hτ_lt : ∀ t < T, ∀ b ∈ B t, τ t b < J) (hB_sid : ∀ t < T, IsSidon (B t)) (hH_sid : ∀ t < T, IsSidon (H t)) (hcross : ∀ i < T, ∀ j < T, i ≠ j → CrossB22 (jitterProdWindow m₀ (B i) (H i) (τ i)) (jitterProdWindow m₀ (B j) (H j) (τ j))) : ∑ t ∈ (Finset.range T).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card), (jitterProdWindow m₀ (B t) (H t) (τ t)).card ^ 2 ≤ 16 * (M_B - 1) * (2 * J - 1) * (D - 1) := by
+  let S_act := (Finset.range T).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card)
+  let U_X : Finset ℕ := (Finset.Ico 1 M_B).biUnion (fun k => Finset.Ico (m₀ * k + 1 - J) (m₀ * k + J))
+  let U_H : Finset ℕ := Finset.Ico 1 D
+  have hterm : ∀ t ∈ S_act, (jitterProdWindow m₀ (B t) (H t) (τ t)).card ^ 2 ≤ 16 * (posDiffs (jitterBase m₀ (B t) (τ t)) ×ˢ posDiffs (H t)).card := by
+    intro t ht; simp only [S_act, Finset.mem_filter, Finset.mem_range] at ht; rcases ht with ⟨htT, hB2, hH2⟩
+    have hcard_le : (jitterProdWindow m₀ (B t) (H t) (τ t)).card ≤ (B t).card * (H t).card :=
+      (Finset.card_image_le.trans (by rw [Finset.card_product]; exact Nat.mul_le_mul_right _ Finset.card_image_le))
+    have hsq_le : (jitterProdWindow m₀ (B t) (H t) (τ t)).card ^ 2 ≤ (B t).card ^ 2 * (H t).card ^ 2 :=
+      (Nat.pow_le_pow_left hcard_le 2).trans (mul_pow _ _ 2).le
+    have hBsq := jitterBase_sq_le_four_mul_posDiffs hJ2 (hτ_lt t htT) (hB_sid t htT) hB2
+    have hHsq := sidon_sq_le_four_mul_posDiffs (hH_sid t htT) hH2
+    rw [Finset.card_product]; nlinarith
+  have hdisj : Set.PairwiseDisjoint (S_act : Set ℕ) (fun t => posDiffs (jitterBase m₀ (B t) (τ t)) ×ˢ posDiffs (H t)) := by
+    intro i hi j hj hij; simp only [Finset.mem_coe, S_act, Finset.mem_filter, Finset.mem_range] at hi hj
+    apply sumset_window_diffs_disjoint (D := D)
+    · intro h hh; exact Finset.mem_range.mp (hH_sub i hi.1 hh)
+    · intro x₁ hx₁ x₂ hx₂ hlt; rcases Finset.mem_image.mp hx₁ with ⟨b₁, hb₁, rfl⟩; rcases Finset.mem_image.mp hx₂ with ⟨b₂, hb₂, rfl⟩
+      have hτ1 := hτ_lt i hi.1 b₁ hb₁; have hτ2 := hτ_lt i hi.1 b₂ hb₂
+      have hb_lt : b₁ < b₂ := by by_contra hge; rcases eq_or_lt_of_le (Nat.le_of_not_lt hge) with rfl | hgt; · omega; · have := Nat.mul_le_mul_left m₀ hgt; omega
+      have := Nat.mul_le_mul_left m₀ hb_lt; omega
+    · exact hcross i hi.1 j hj.1 hij
+  have hsub_U : S_act.biUnion (fun t => posDiffs (jitterBase m₀ (B t) (τ t)) ×ˢ posDiffs (H t)) ⊆ U_X ×ˢ U_H := by
+    intro p hp; rcases Finset.mem_biUnion.mp hp with ⟨t, ht, hp_t⟩; simp only [S_act, Finset.mem_filter, Finset.mem_range] at ht
+    rcases p with ⟨Δ, d⟩; rw [Finset.mem_product] at hp_t ⊢; constructor
+    · rcases Finset.mem_image.mp hp_t.1 with ⟨⟨x₁, x₂⟩, hx, rfl⟩; simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hx
+      rcases Finset.mem_image.mp hx.1.1 with ⟨b₁, hb₁, rfl⟩; rcases Finset.mem_image.mp hx.1.2 with ⟨b₂, hb₂, rfl⟩
+      have hb₁_lt := Finset.mem_range.mp (hB_sub t ht.1 hb₁); have hb₂_lt := Finset.mem_range.mp (hB_sub t ht.1 hb₂)
+      have hτ1 := hτ_lt t ht.1 b₁ hb₁; have hτ2 := hτ_lt t ht.1 b₂ hb₂
+      have hb_lt : b₁ < b₂ := by by_contra hge; rcases eq_or_lt_of_le (Nat.le_of_not_lt hge) with rfl | hgt; · omega; · have := Nat.mul_le_mul_left m₀ hgt; omega
+      refine Finset.mem_biUnion.mpr ⟨b₂ - b₁, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩; rw [Finset.mem_Ico]
+      have := (Nat.mul_sub_left_distrib m₀ b₂ b₁).symm; have := Nat.le_mul_of_pos_right m₀ (by omega); omega
+    · rcases Finset.mem_image.mp hp_t.2 with ⟨⟨h₁, h₂⟩, hh, rfl⟩; simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hh
+      have hh₂_lt := Finset.mem_range.mp (hH_sub t ht.1 hh.1.2); rw [Finset.mem_Ico]; omega
+  have hUX_card : U_X.card ≤ (M_B - 1) * (2 * J - 1) :=
+    (Finset.card_biUnion_le.trans (Finset.sum_le_sum fun k hk => by rw [Finset.mem_Ico] at hk; have := Nat.le_mul_of_pos_right m₀ hk.1; rw [Nat.card_Ico]; omega)).trans_eq (by rw [Finset.sum_const, Nat.card_Ico, smul_eq_mul])
+  have hsum_card : ∑ t ∈ S_act, (posDiffs (jitterBase m₀ (B t) (τ t)) ×ˢ posDiffs (H t)).card ≤ (M_B - 1) * (2 * J - 1) * (D - 1) := by
+    rw [← Finset.card_biUnion hdisj]; exact ((Finset.card_le_card hsub_U).trans_eq (Finset.card_product _ _)).trans (by rw [Nat.card_Ico]; exact Nat.mul_le_mul_right (D - 1) hUX_card)
+  calc ∑ t ∈ S_act, (jitterProdWindow m₀ (B t) (H t) (τ t)).card ^ 2 ≤ 16 * ∑ t ∈ S_act, (posDiffs (jitterBase m₀ (B t) (τ t)) ×ˢ posDiffs (H t)).card := by rw [Finset.mul_sum]; exact Finset.sum_le_sum hterm
+    _ ≤ 16 * ((M_B - 1) * (2 * J - 1) * (D - 1)) := Nat.mul_le_mul_left 16 hsum_card
+    _ = 16 * (M_B - 1) * (2 * J - 1) * (D - 1) := by ring
+
+theorem multi_window_jitter_density_cap (m₀ M_B D J L R : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : J + D ≤ m₀) (hB_sub : ∀ t < 4 ^ L, B t ⊆ Finset.range M_B) (hH_sub : ∀ t < 4 ^ L, H t ⊆ Finset.range D) (hτ_lt : ∀ t < 4 ^ L, ∀ b ∈ B t, τ t b < J) (hB_sid : ∀ t < 4 ^ L, IsSidon (B t)) (hH_sid : ∀ t < 4 ^ L, IsSidon (H t)) (hnondeg : ∀ t < 4 ^ L, 2 ≤ (B t).card ∧ 2 ≤ (H t).card) (hcross : ∀ i < 4 ^ L, ∀ j < 4 ^ L, i ≠ j → CrossB22 (jitterProdWindow m₀ (B i) (H i) (τ i)) (jitterProdWindow m₀ (B j) (H j) (τ j))) (hden : ∀ j ≤ L, 2 ^ j * R ≤ ∑ t ∈ Finset.range (4 ^ j), (jitterProdWindow m₀ (B t) (H t) (τ t)).card) : (L + 2) ^ 2 * R ^ 2 ≤ (3 * L + 4) * (16 * (M_B - 1) * (2 * J - 1) * (D - 1)) := by
+  have h1 := harmonic_l2_block_lb (fun t => (jitterProdWindow m₀ (B t) (H t) (τ t)).card) L R hden
+  have h2 := weighted_multi_window_jitter_lock m₀ M_B D J (4 ^ L) B H τ hJ hJ2 hcarry hB_sub hH_sub hτ_lt hB_sid hH_sid hcross
+  have hfilt : (Finset.range (4 ^ L)).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card) = Finset.range (4 ^ L) := by ext t; simp only [Finset.mem_filter, Finset.mem_range, and_iff_left_iff_imp]; exact hnondeg t
+  rw [hfilt] at h2; exact h1.trans (Nat.mul_le_mul_left (3 * L + 4) h2)
+
 end Erdos158MultiScale
