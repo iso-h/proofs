@@ -345,6 +345,7 @@ lemma sum_sq_incMult {G₂ : Type*} [Fintype G₂] [DecidableEq G₂] [AddCommGr
   have hpart_card := card_filter_add_card_filter_not (S ×ˢ S) (fun p : G₂ × G₂ => p.1 = p.2)
   rw [Finset.card_product, hdiag_card] at hpart_card
   rw [hdiag_sum, hoff_sum]
+  have hmul_eq : S.card * (q₀ + 1) = S.card * q₀ + S.card := by ring
   have hsq_eq : S.card ^ 2 = S.card * S.card := sq S.card
   omega
 
