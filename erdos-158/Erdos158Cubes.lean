@@ -161,13 +161,19 @@ private lemma card_partition_three {α : Type*} [DecidableEq α] (s : Finset α)
       · exact Or.inl (Or.inl ⟨hx, h1⟩)
       · exact Or.inl (Or.inr ⟨hx, h2⟩)
       · exact Or.inr ⟨hx, h3⟩
-  rw [← hunion, Finset.card_union_of_disjoint hd12_3, Finset.card_union_of_disjoint hd12]
+  calc s.card
+      = ((s.filter p₁ ∪ s.filter p₂) ∪ s.filter p₃).card := by rw [hunion]
+    _ = (s.filter p₁ ∪ s.filter p₂).card + (s.filter p₃).card :=
+        Finset.card_union_of_disjoint hd12_3
+    _ = (s.filter p₁).card + (s.filter p₂).card + (s.filter p₃).card := by
+        rw [Finset.card_union_of_disjoint hd12]
 
 private lemma card_eq_sum_filter_eq {α β : Type*} [DecidableEq α] [DecidableEq β]
     (s : Finset α) (t : Finset β) (f : α → β) (hf : ∀ x ∈ s, f x ∈ t) :
     s.card = t.sum (fun b => (s.filter (fun x => f x = b)).card) := by
   have hdisj : (t : Set β).PairwiseDisjoint (fun b => s.filter (fun x => f x = b)) := by
     intro b₁ _ b₂ _ hne
+    change Disjoint (s.filter (fun x => f x = b₁)) (s.filter (fun x => f x = b₂))
     rw [Finset.disjoint_left]
     intro x hx₁ hx₂
     simp only [Finset.mem_filter] at hx₁ hx₂
@@ -178,7 +184,9 @@ private lemma card_eq_sum_filter_eq {α β : Type*} [DecidableEq α] [DecidableE
     constructor
     · rintro ⟨_, _, hx, _⟩; exact hx
     · intro hx; exact ⟨f x, hf x hx, hx, rfl⟩
-  rw [← hunion, Finset.card_biUnion hdisj]
+  calc s.card
+      = (t.biUnion (fun b => s.filter (fun x => f x = b))).card := by rw [hunion]
+    _ = t.sum (fun b => (s.filter (fun x => f x = b)).card) := Finset.card_biUnion hdisj
 
 lemma card_strictPairs (A : Finset ℕ) : (strictPairs A).card = A.card.choose 2 := by
   have hpart := card_partition_three (A ×ˢ A)
@@ -238,9 +246,9 @@ lemma mem_posDiffs_iff {A : Finset ℕ} {d : ℕ} :
   simp only [posDiffs, strictPairs, Finset.mem_image, Finset.mem_filter, Finset.mem_product]
   constructor
   · rintro ⟨⟨a, b⟩, ⟨⟨ha, hb⟩, hab⟩, rfl⟩
+    have hba : a + (b - a) = b := by omega
     refine ⟨by omega, a, ha, ?_⟩
-    have : a + (b - a) = b := by omega
-    rw [this]; exact hb
+    rw [hba]; exact hb
   · rintro ⟨hd, a, ha, had⟩
     exact ⟨(a, a + d), ⟨⟨ha, had⟩, by omega⟩, by omega⟩
 
@@ -254,7 +262,7 @@ lemma mem_sumSet_of_mem {A : Finset ℕ} {a b : ℕ} (ha : a ∈ A) (hb : b ∈ 
 lemma b22_threeAP_unique {A : Finset ℕ} (hA : IsB22 A)
     {a d a' d' : ℕ}
     (hd : 0 < d) (ha : a ∈ A) (ha1 : a + d ∈ A) (ha2 : a + 2 * d ∈ A)
-    (hd' : 0 < d') (ha' : a' ∈ A) (ha1' : a' + d' ∈ A) (ha2' : a' + 2 * d' ∈ A)
+    (hd' : 0 < d') (ha' : a' ∈ A) (_ha1' : a' + d' ∈ A) (ha2' : a' + 2 * d' ∈ A)
     (hs : 2 * (a + d) = 2 * (a' + d')) :
     a = a' ∧ d = d' := by
   have hm1 : (a, a + 2 * d) ∈ unorderedSumReps A (2 * (a + d)) := by
@@ -348,7 +356,6 @@ theorem theorem24_shell_pair_partition (A : Finset ℕ) (hA : IsB22 A)
     card_partition_three FP _ _ _
       (by intro q _; omega) (by intro q _; omega) (by intro q _; omega)
       (by intro q _; omega)
-  -- Helper unpacking membership in FP
   have hmem_FP : ∀ {d x y : ℕ}, (⟨d, (x, y)⟩ : Σ _ : ℕ, ℕ × ℕ) ∈ FP ↔
       d ∈ posDiffs A ∧ sh d = j ∧ x ∈ A ∧ x + d ∈ A ∧ y ∈ A ∧ y + d ∈ A ∧ x < y := by
     intro d x y
@@ -360,27 +367,27 @@ theorem theorem24_shell_pair_partition (A : Finset ℕ) (hA : IsB22 A)
     refine Finset.card_bij (fun q _ => q.2.1 + q.2.2 + q.1) ?_ ?_ ?_
     · rintro ⟨d, x, y⟩ hq
       simp only [FP_ap, Finset.mem_filter] at hq
-      rcases (hmem_FP.mp hq.1) with ⟨hd, hsh, hx, hxd, hy, hyd, _⟩
+      rcases (hmem_FP.mp hq.1) with ⟨hd, hsh, hx, hxd, _, hyd, _⟩
       have hxy : x + d = y := hq.2
+      have hs : x + (y + d) = x + y + d := by omega
+      have h2d : x + 2 * d = y + d := by omega
       simp only [threeAPSumsInShell, Finset.mem_filter]
       refine ⟨?_, x, hx, d, hd, hsh, hxd, ?_, by omega⟩
-      · have hs : x + (y + d) = x + y + d := by omega
-        rw [← hs]
-        exact mem_sumSet_of_mem hx hyd
-      · have h2d : x + 2 * d = y + d := by omega
-        rw [h2d]; exact hyd
+      · rw [← hs]; exact mem_sumSet_of_mem hx hyd
+      · rw [h2d]; exact hyd
     · rintro ⟨d₁, x₁, y₁⟩ hq₁ ⟨d₂, x₂, y₂⟩ hq₂ hsum
+      dsimp only at hsum
       simp only [FP_ap, Finset.mem_filter] at hq₁ hq₂
       rcases (hmem_FP.mp hq₁.1) with ⟨hd₁, _, hx₁, hx₁d, _, hy₁d, _⟩
       rcases (hmem_FP.mp hq₂.1) with ⟨hd₂, _, hx₂, hx₂d, _, hy₂d, _⟩
       have hd₁pos : 0 < d₁ := (mem_posDiffs_iff.mp hd₁).1
       have hd₂pos : 0 < d₂ := (mem_posDiffs_iff.mp hd₂).1
       have h1_2d : x₁ + 2 * d₁ ∈ A := by
-        have : x₁ + 2 * d₁ = y₁ + d₁ := by omega
-        rw [this]; exact hy₁d
+        have h : x₁ + 2 * d₁ = y₁ + d₁ := by omega
+        rw [h]; exact hy₁d
       have h2_2d : x₂ + 2 * d₂ ∈ A := by
-        have : x₂ + 2 * d₂ = y₂ + d₂ := by omega
-        rw [this]; exact hy₂d
+        have h : x₂ + 2 * d₂ = y₂ + d₂ := by omega
+        rw [h]; exact hy₂d
       have hu := b22_threeAP_unique hA hd₁pos hx₁ hx₁d h1_2d hd₂pos hx₂ hx₂d h2_2d (by omega)
       rcases hu with ⟨rfl, rfl⟩
       have hy : y₁ = y₂ := by omega
@@ -390,11 +397,11 @@ theorem theorem24_shell_pair_partition (A : Finset ℕ) (hA : IsB22 A)
       simp only [threeAPSumsInShell, Finset.mem_filter] at hs
       rcases hs with ⟨_, a, ha, d, hd, hsh, had, ha2d, rfl⟩
       have hdpos : 0 < d := (mem_posDiffs_iff.mp hd).1
-      refine ⟨⟨d, (a, a + d)⟩, ?_, by omega⟩
+      have hadd2 : a + d + d = a + 2 * d := by omega
+      refine ⟨⟨d, (a, a + d)⟩, ?_, by dsimp only; omega⟩
       simp only [FP_ap, Finset.mem_filter]
-      refine ⟨hmem_FP.mpr ⟨hd, hsh, ha, had, had, ?_, by omega⟩, rfl⟩
-      have : a + d + d = a + 2 * d := by omega
-      rw [this]; exact ha2d
+      refine ⟨hmem_FP.mpr ⟨hd, hsh, ha, had, had, ?_, by omega⟩, trivial⟩
+      rw [hadd2]; exact ha2d
   -- Piece 2: Short-side bijection for each fixed long-side shell k
   have h_short_k : ∀ k : ℕ,
       (FP_short.filter (fun q => sh (q.2.2 - q.2.1) = k)).card =
@@ -406,29 +413,37 @@ theorem theorem24_shell_pair_partition (A : Finset ℕ) (hA : IsB22 A)
       rcases (hmem_FP.mp hq.1.1) with ⟨hd, hsh, hx, hxd, hy, hyd, hxy⟩
       have hlt : x + d < y := hq.1.2
       have hshk : sh (y - x) = k := hq.2
-      have hd2_mem : y - x ∈ posDiffs A := mem_posDiffs_iff.mpr
-        ⟨by omega, x, hx, by have : x + (y - x) = y := by omega; rw [this]; exact hy⟩
+      have hxy_eq : x + (y - x) = y := by omega
+      have hxy_d : x + d + (y - x) = y + d := by omega
+      have hs : x + (y + d) = x + y + d := by omega
+      have hy_mem : x + (y - x) ∈ A := by rw [hxy_eq]; exact hy
+      have hyd_mem : x + d + (y - x) ∈ A := by rw [hxy_d]; exact hyd
+      have hd2_mem : y - x ∈ posDiffs A := mem_posDiffs_iff.mpr ⟨by omega, x, hx, hy_mem⟩
       simp only [rectSumsInShells, Finset.mem_filter]
-      refine ⟨?_, x, hx, d, hd, y - x, hd2_mem, by omega, hsh, hshk, hxd, ?_, ?_, by omega⟩
-      · have hs : x + (y + d) = x + y + d := by omega
-        rw [← hs]; exact mem_sumSet_of_mem hx hyd
-      · have : x + (y - x) = y := by omega
-        rw [this]; exact hy
-      · have : x + d + (y - x) = y + d := by omega
-        rw [this]; exact hyd
+      refine ⟨?_, x, hx, d, hd, y - x, hd2_mem, by omega, hsh, hshk, hxd, hy_mem, hyd_mem, by omega⟩
+      rw [← hs]; exact mem_sumSet_of_mem hx hyd
     · rintro ⟨d₁, x₁, y₁⟩ hq₁ ⟨d₂, x₂, y₂⟩ hq₂ hsum
+      dsimp only at hsum
       simp only [FP_short, Finset.mem_filter] at hq₁ hq₂
       rcases (hmem_FP.mp hq₁.1.1) with ⟨hd₁, _, hx₁, hx₁d, hy₁, hy₁d, hxy₁⟩
       rcases (hmem_FP.mp hq₂.1.1) with ⟨hd₂, _, hx₂, hx₂d, hy₂, hy₂d, hxy₂⟩
       have hd₁pos : 0 < d₁ := (mem_posDiffs_iff.mp hd₁).1
       have hd₂pos : 0 < d₂ := (mem_posDiffs_iff.mp hd₂).1
+      have h1a : x₁ + (y₁ - x₁) ∈ A := by
+        have h : x₁ + (y₁ - x₁) = y₁ := by omega
+        rw [h]; exact hy₁
+      have h1b : x₁ + d₁ + (y₁ - x₁) ∈ A := by
+        have h : x₁ + d₁ + (y₁ - x₁) = y₁ + d₁ := by omega
+        rw [h]; exact hy₁d
+      have h2a : x₂ + (y₂ - x₂) ∈ A := by
+        have h : x₂ + (y₂ - x₂) = y₂ := by omega
+        rw [h]; exact hy₂
+      have h2b : x₂ + d₂ + (y₂ - x₂) ∈ A := by
+        have h : x₂ + d₂ + (y₂ - x₂) = y₂ + d₂ := by omega
+        rw [h]; exact hy₂d
       have hu := b22_rect_unique hA hd₁pos (by omega : d₁ < y₁ - x₁)
-        hx₁ hx₁d (by have : x₁ + (y₁ - x₁) = y₁ := by omega; rw [this]; exact hy₁)
-        (by have : x₁ + d₁ + (y₁ - x₁) = y₁ + d₁ := by omega; rw [this]; exact hy₁d)
-        hd₂pos (by omega : d₂ < y₂ - x₂)
-        hx₂ hx₂d (by have : x₂ + (y₂ - x₂) = y₂ := by omega; rw [this]; exact hy₂)
-        (by have : x₂ + d₂ + (y₂ - x₂) = y₂ + d₂ := by omega; rw [this]; exact hy₂d)
-        (by omega)
+        hx₁ hx₁d h1a h1b hd₂pos (by omega : d₂ < y₂ - x₂)
+        hx₂ hx₂d h2a h2b (by omega)
       rcases hu with ⟨rfl, rfl, hy⟩
       have hy' : y₁ = y₂ := by omega
       subst hy'
@@ -437,13 +452,13 @@ theorem theorem24_shell_pair_partition (A : Finset ℕ) (hA : IsB22 A)
       simp only [rectSumsInShells, Finset.mem_filter] at hs
       rcases hs with ⟨_, a, ha, d₁, hd₁, d₂, hd₂, hd12, hsh1, hsh2, ha1, ha2, ha12, rfl⟩
       have hd₂pos : 0 < d₂ := (mem_posDiffs_iff.mp hd₂).1
-      refine ⟨⟨d₁, (a, a + d₂)⟩, ?_, by omega⟩
+      have hcomm : a + d₂ + d₁ = a + d₁ + d₂ := by omega
+      have hsub : a + d₂ - a = d₂ := by omega
+      refine ⟨⟨d₁, (a, a + d₂)⟩, ?_, by dsimp only; omega⟩
       simp only [FP_short, Finset.mem_filter]
       refine ⟨⟨hmem_FP.mpr ⟨hd₁, hsh1, ha, ha1, ha2, ?_, by omega⟩, by omega⟩, ?_⟩
-      · have : a + d₂ + d₁ = a + d₁ + d₂ := by omega
-        rw [this]; exact ha12
-      · have : a + d₂ - a = d₂ := by omega
-        rw [this]; exact hsh2
+      · rw [hcomm]; exact ha12
+      · rw [hsub]; exact hsh2
   -- Piece 3: Long-side bijection for each fixed short-side shell i
   have h_long_i : ∀ i : ℕ,
       (FP_long.filter (fun q => sh (q.2.2 - q.2.1) = i)).card =
@@ -455,27 +470,35 @@ theorem theorem24_shell_pair_partition (A : Finset ℕ) (hA : IsB22 A)
       rcases (hmem_FP.mp hq.1.1) with ⟨hd, hsh, hx, hxd, hy, hyd, hxy⟩
       have hlt : y < x + d := hq.1.2
       have hshi : sh (y - x) = i := hq.2
-      have hd1_mem : y - x ∈ posDiffs A := mem_posDiffs_iff.mpr
-        ⟨by omega, x, hx, by have : x + (y - x) = y := by omega; rw [this]; exact hy⟩
+      have hxy_eq : x + (y - x) = y := by omega
+      have hxy_d : x + (y - x) + d = y + d := by omega
+      have hs : x + (y + d) = x + y + d := by omega
+      have hy_mem : x + (y - x) ∈ A := by rw [hxy_eq]; exact hy
+      have hyd_mem : x + (y - x) + d ∈ A := by rw [hxy_d]; exact hyd
+      have hd1_mem : y - x ∈ posDiffs A := mem_posDiffs_iff.mpr ⟨by omega, x, hx, hy_mem⟩
       simp only [rectSumsInShells, Finset.mem_filter]
-      refine ⟨?_, x, hx, y - x, hd1_mem, d, hd, by omega, hshi, hsh, ?_, hxd, ?_, by omega⟩
-      · have hs : x + (y + d) = x + y + d := by omega
-        rw [← hs]; exact mem_sumSet_of_mem hx hyd
-      · have : x + (y - x) = y := by omega
-        rw [this]; exact hy
-      · have : x + (y - x) + d = y + d := by omega
-        rw [this]; exact hyd
+      refine ⟨?_, x, hx, y - x, hd1_mem, d, hd, by omega, hshi, hsh, hy_mem, hxd, hyd_mem, by omega⟩
+      rw [← hs]; exact mem_sumSet_of_mem hx hyd
     · rintro ⟨d₁, x₁, y₁⟩ hq₁ ⟨d₂, x₂, y₂⟩ hq₂ hsum
+      dsimp only at hsum
       simp only [FP_long, Finset.mem_filter] at hq₁ hq₂
       rcases (hmem_FP.mp hq₁.1.1) with ⟨_, _, hx₁, hx₁d, hy₁, hy₁d, hxy₁⟩
       rcases (hmem_FP.mp hq₂.1.1) with ⟨_, _, hx₂, hx₂d, hy₂, hy₂d, hxy₂⟩
+      have h1a : x₁ + (y₁ - x₁) ∈ A := by
+        have h : x₁ + (y₁ - x₁) = y₁ := by omega
+        rw [h]; exact hy₁
+      have h1b : x₁ + (y₁ - x₁) + d₁ ∈ A := by
+        have h : x₁ + (y₁ - x₁) + d₁ = y₁ + d₁ := by omega
+        rw [h]; exact hy₁d
+      have h2a : x₂ + (y₂ - x₂) ∈ A := by
+        have h : x₂ + (y₂ - x₂) = y₂ := by omega
+        rw [h]; exact hy₂
+      have h2b : x₂ + (y₂ - x₂) + d₂ ∈ A := by
+        have h : x₂ + (y₂ - x₂) + d₂ = y₂ + d₂ := by omega
+        rw [h]; exact hy₂d
       have hu := b22_rect_unique hA (by omega : 0 < y₁ - x₁) (by omega : y₁ - x₁ < d₁)
-        hx₁ (by have : x₁ + (y₁ - x₁) = y₁ := by omega; rw [this]; exact hy₁) hx₁d
-        (by have : x₁ + (y₁ - x₁) + d₁ = y₁ + d₁ := by omega; rw [this]; exact hy₁d)
-        (by omega : 0 < y₂ - x₂) (by omega : y₂ - x₂ < d₂)
-        hx₂ (by have : x₂ + (y₂ - x₂) = y₂ := by omega; rw [this]; exact hy₂) hx₂d
-        (by have : x₂ + (y₂ - x₂) + d₂ = y₂ + d₂ := by omega; rw [this]; exact hy₂d)
-        (by omega)
+        hx₁ h1a hx₁d h1b (by omega : 0 < y₂ - x₂) (by omega : y₂ - x₂ < d₂)
+        hx₂ h2a hx₂d h2b (by omega)
       rcases hu with ⟨rfl, hy, rfl⟩
       have hy' : y₁ = y₂ := by omega
       subst hy'
@@ -484,11 +507,11 @@ theorem theorem24_shell_pair_partition (A : Finset ℕ) (hA : IsB22 A)
       simp only [rectSumsInShells, Finset.mem_filter] at hs
       rcases hs with ⟨_, a, ha, d₁, hd₁, d₂, hd₂, hd12, hsh1, hsh2, ha1, ha2, ha12, rfl⟩
       have hd₁pos : 0 < d₁ := (mem_posDiffs_iff.mp hd₁).1
-      refine ⟨⟨d₂, (a, a + d₁)⟩, ?_, by omega⟩
+      have hsub : a + d₁ - a = d₁ := by omega
+      refine ⟨⟨d₂, (a, a + d₁)⟩, ?_, by dsimp only; omega⟩
       simp only [FP_long, Finset.mem_filter]
       refine ⟨⟨hmem_FP.mpr ⟨hd₂, hsh2, ha, ha2, ha1, ha12, by omega⟩, by omega⟩, ?_⟩
-      have : a + d₁ - a = d₁ := by omega
-      rw [this]; exact hsh1
+      rw [hsub]; exact hsh1
   -- Sum short-side over k ∈ Ico j L and long-side over i ∈ range (j + 1)
   have h_short_tot : FP_short.card =
       (Finset.Ico j L).sum (fun k => (rectSumsInShells A sh j k).card) := by
@@ -497,8 +520,10 @@ theorem theorem24_shell_pair_partition (A : Finset ℕ) (hA : IsB22 A)
     · rintro ⟨d, x, y⟩ hq
       simp only [FP_short, Finset.mem_filter] at hq
       rcases (hmem_FP.mp hq.1) with ⟨_, hsh, hx, _, hy, _, hxy⟩
-      have hd2_mem : y - x ∈ posDiffs A := mem_posDiffs_iff.mpr
-        ⟨by omega, x, hx, by have : x + (y - x) = y := by omega; rw [this]; exact hy⟩
+      have hy_mem : x + (y - x) ∈ A := by
+        have h : x + (y - x) = y := by omega
+        rw [h]; exact hy
+      have hd2_mem : y - x ∈ posDiffs A := mem_posDiffs_iff.mpr ⟨by omega, x, hx, hy_mem⟩
       simp only [Finset.mem_Ico]
       exact ⟨hsh ▸ hmono d (y - x) (by omega), hL (y - x) hd2_mem⟩
   have h_long_tot : FP_long.card =
@@ -629,6 +654,7 @@ lemma sum_diffCount_eq_choose_two (A : Finset ℕ) :
     simp only [strictPairs, Finset.mem_filter, Finset.mem_product]
     exact ⟨⟨hq.2.1, hq.2.2⟩, by omega⟩
   · rintro ⟨d₁, a₁⟩ _ ⟨d₂, a₂⟩ _ heq
+    dsimp only at heq
     simp only [Prod.mk.injEq] at heq
     rcases heq with ⟨rfl, hd⟩
     have hd' : d₁ = d₂ := by omega
@@ -636,11 +662,11 @@ lemma sum_diffCount_eq_choose_two (A : Finset ℕ) :
     rfl
   · rintro ⟨a, b⟩ hp
     simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hp
-    refine ⟨⟨b - a, a⟩, ?_, by simp only [Prod.mk.injEq]; omega⟩
-    simp only [Finset.mem_sigma, fiber, Finset.mem_filter]
     have had : a + (b - a) = b := by omega
-    refine ⟨mem_posDiffs_iff.mpr ⟨by omega, a, hp.1.1, by rw [had]; exact hp.1.2⟩, hp.1.1, ?_⟩
-    rw [had]; exact hp.1.2
+    have hb_mem : a + (b - a) ∈ A := by rw [had]; exact hp.1.2
+    refine ⟨⟨b - a, a⟩, ?_, by dsimp only; simp only [Prod.mk.injEq]; omega⟩
+    simp only [Finset.mem_sigma, fiber, Finset.mem_filter]
+    exact ⟨mem_posDiffs_iff.mpr ⟨by omega, a, hp.1.1, hb_mem⟩, hp.1.1, hb_mem⟩
 
 lemma sum_diffCount_choose_two_eq (A : Finset ℕ) (hA : IsB22 A) :
     (posDiffs A).sum (fun d => (diffCount A d).choose 2) =
@@ -695,6 +721,7 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
       simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
       exact ⟨hp.1.1, by omega, rfl⟩
     · rintro ⟨a₁, b₁⟩ hp₁ ⟨a₂, b₂⟩ hp₂ hsum
+      dsimp only at hsum
       simp only [P_u1, P, strictPairs, Finset.mem_filter, Finset.mem_product] at hp₁ hp₂
       have hm₁ : (a₁, b₁) ∈ unorderedSumReps A (a₁ + b₁) := by
         simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
@@ -717,22 +744,34 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
     · rintro ⟨a, b⟩ hp
       simp only [P_ap, P, strictPairs, Finset.mem_filter, Finset.mem_product] at hp
       rcases hp with ⟨⟨⟨ha, hb⟩, hab⟩, _, m, hm, h2m⟩
+      have hma : a + (m - a) ∈ A := by
+        have h : a + (m - a) = m := by omega
+        rw [h]; exact hm
+      have hmb : a + 2 * (m - a) ∈ A := by
+        have h : a + 2 * (m - a) = b := by omega
+        rw [h]; exact hb
+      have hd_mem : m - a ∈ posDiffs A := mem_posDiffs_iff.mpr ⟨by omega, a, ha, hma⟩
       simp only [threeAPSums, threeAPSumsInShell, Finset.mem_filter]
-      refine ⟨mem_sumSet_of_mem ha hb, a, ha, m - a, ?_, rfl, ?_, ?_, by omega⟩
-      · exact mem_posDiffs_iff.mpr ⟨by omega, a, ha, by have : a + (m - a) = m := by omega; rw [this]; exact hm⟩
-      · have : a + (m - a) = m := by omega; rw [this]; exact hm
-      · have : a + 2 * (m - a) = b := by omega; rw [this]; exact hb
+      exact ⟨mem_sumSet_of_mem ha hb, a, ha, m - a, hd_mem, rfl, hma, hmb, by omega⟩
     · rintro ⟨a₁, b₁⟩ hp₁ ⟨a₂, b₂⟩ hp₂ hsum
+      dsimp only at hsum
       simp only [P_ap, P, strictPairs, Finset.mem_filter, Finset.mem_product] at hp₁ hp₂
       rcases hp₁ with ⟨⟨⟨ha₁, hb₁⟩, hab₁⟩, _, m₁, hm₁, h2m₁⟩
       rcases hp₂ with ⟨⟨⟨ha₂, hb₂⟩, hab₂⟩, _, m₂, hm₂, h2m₂⟩
-      have hu := b22_threeAP_unique hA (by omega : 0 < m₁ - a₁) ha₁
-        (by have : a₁ + (m₁ - a₁) = m₁ := by omega; rw [this]; exact hm₁)
-        (by have : a₁ + 2 * (m₁ - a₁) = b₁ := by omega; rw [this]; exact hb₁)
-        (by omega : 0 < m₂ - a₂) ha₂
-        (by have : a₂ + (m₂ - a₂) = m₂ := by omega; rw [this]; exact hm₂)
-        (by have : a₂ + 2 * (m₂ - a₂) = b₂ := by omega; rw [this]; exact hb₂)
-        (by omega)
+      have h1a : a₁ + (m₁ - a₁) ∈ A := by
+        have h : a₁ + (m₁ - a₁) = m₁ := by omega
+        rw [h]; exact hm₁
+      have h1b : a₁ + 2 * (m₁ - a₁) ∈ A := by
+        have h : a₁ + 2 * (m₁ - a₁) = b₁ := by omega
+        rw [h]; exact hb₁
+      have h2a : a₂ + (m₂ - a₂) ∈ A := by
+        have h : a₂ + (m₂ - a₂) = m₂ := by omega
+        rw [h]; exact hm₂
+      have h2b : a₂ + 2 * (m₂ - a₂) ∈ A := by
+        have h : a₂ + 2 * (m₂ - a₂) = b₂ := by omega
+        rw [h]; exact hb₂
+      have hu := b22_threeAP_unique hA (by omega : 0 < m₁ - a₁) ha₁ h1a h1b
+        (by omega : 0 < m₂ - a₂) ha₂ h2a h2b (by omega)
       simp only [Prod.mk.injEq]
       omega
     · intro s hs
@@ -756,11 +795,11 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
           rcases hx with rfl | rfl <;> assumption
         have hle := hA (2 * (a + d))
         omega
-      refine ⟨(a, a + 2 * d), ?_, by omega⟩
+      have hs_eq : a + (a + 2 * d) = 2 * (a + d) := by omega
+      refine ⟨(a, a + 2 * d), ?_, by dsimp only; omega⟩
       simp only [P_ap, P, strictPairs, Finset.mem_filter, Finset.mem_product]
       refine ⟨⟨⟨ha, ha2d⟩, by omega⟩, ?_, a + d, had, by omega⟩
-      have : a + (a + 2 * d) = 2 * (a + d) := by omega
-      rw [this]; exact hcard2
+      rw [hs_eq]; exact hcard2
   -- Piece 3: P_rect.card = 2 * (rectSums A).card
   have h_rect : P_rect.card = 2 * (rectSums A).card := by
     have hmap : ∀ p ∈ P_rect, p.1 + p.2 ∈ rectSums A := by
@@ -771,7 +810,7 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
         simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
         exact ⟨⟨ha₁, hb₁⟩, by omega, rfl⟩
       have hne_empty : ((unorderedSumReps A (a₁ + b₁)).erase (a₁, b₁)).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        refine Finset.ne_empty_iff_nonempty.mp ?_
         intro hemp
         have h1 := Finset.card_erase_of_mem hm1
         rw [hemp, Finset.card_empty] at h1
@@ -789,22 +828,32 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
         intro h; subst h; apply hne12; simp only [Prod.mk.injEq]; omega
       simp only [rectSums, rectSumsInShells, Finset.mem_filter]
       rcases lt_or_gt_of_ne hne_a with hlt | hgt
-      · refine ⟨mem_sumSet_of_mem ha₁ hb₁, a₁, ha₁, a₂ - a₁,
-          mem_posDiffs_iff.mpr ⟨by omega, a₁, ha₁, by have : a₁ + (a₂ - a₁) = a₂ := by omega; rw [this]; exact ha₂⟩,
-          b₂ - a₁,
-          mem_posDiffs_iff.mpr ⟨by omega, a₁, ha₁, by have : a₁ + (b₂ - a₁) = b₂ := by omega; rw [this]; exact hb₂⟩,
-          by omega, rfl, rfl, ?_, ?_, ?_, by omega⟩
-        · have : a₁ + (a₂ - a₁) = a₂ := by omega; rw [this]; exact ha₂
-        · have : a₁ + (b₂ - a₁) = b₂ := by omega; rw [this]; exact hb₂
-        · have : a₁ + (a₂ - a₁) + (b₂ - a₁) = b₁ := by omega; rw [this]; exact hb₁
-      · refine ⟨mem_sumSet_of_mem ha₁ hb₁, a₂, ha₂, a₁ - a₂,
-          mem_posDiffs_iff.mpr ⟨by omega, a₂, ha₂, by have : a₂ + (a₁ - a₂) = a₁ := by omega; rw [this]; exact ha₁⟩,
-          b₁ - a₂,
-          mem_posDiffs_iff.mpr ⟨by omega, a₂, ha₂, by have : a₂ + (b₁ - a₂) = b₁ := by omega; rw [this]; exact hb₁⟩,
-          by omega, rfl, rfl, ?_, ?_, ?_, by omega⟩
-        · have : a₂ + (a₁ - a₂) = a₁ := by omega; rw [this]; exact ha₁
-        · have : a₂ + (b₁ - a₂) = b₁ := by omega; rw [this]; exact hb₁
-        · have : a₂ + (a₁ - a₂) + (b₁ - a₂) = b₂ := by omega; rw [this]; exact hb₂
+      · have h1 : a₁ + (a₂ - a₁) ∈ A := by
+          have h : a₁ + (a₂ - a₁) = a₂ := by omega
+          rw [h]; exact ha₂
+        have h2 : a₁ + (b₂ - a₁) ∈ A := by
+          have h : a₁ + (b₂ - a₁) = b₂ := by omega
+          rw [h]; exact hb₂
+        have h12 : a₁ + (a₂ - a₁) + (b₂ - a₁) ∈ A := by
+          have h : a₁ + (a₂ - a₁) + (b₂ - a₁) = b₁ := by omega
+          rw [h]; exact hb₁
+        exact ⟨mem_sumSet_of_mem ha₁ hb₁, a₁, ha₁,
+          a₂ - a₁, mem_posDiffs_iff.mpr ⟨by omega, a₁, ha₁, h1⟩,
+          b₂ - a₁, mem_posDiffs_iff.mpr ⟨by omega, a₁, ha₁, h2⟩,
+          by omega, rfl, rfl, h1, h2, h12, by omega⟩
+      · have h1 : a₂ + (a₁ - a₂) ∈ A := by
+          have h : a₂ + (a₁ - a₂) = a₁ := by omega
+          rw [h]; exact ha₁
+        have h2 : a₂ + (b₁ - a₂) ∈ A := by
+          have h : a₂ + (b₁ - a₂) = b₁ := by omega
+          rw [h]; exact hb₁
+        have h12 : a₂ + (a₁ - a₂) + (b₁ - a₂) ∈ A := by
+          have h : a₂ + (a₁ - a₂) + (b₁ - a₂) = b₂ := by omega
+          rw [h]; exact hb₂
+        exact ⟨mem_sumSet_of_mem ha₁ hb₁, a₂, ha₂,
+          a₁ - a₂, mem_posDiffs_iff.mpr ⟨by omega, a₂, ha₂, h1⟩,
+          b₁ - a₂, mem_posDiffs_iff.mpr ⟨by omega, a₂, ha₂, h2⟩,
+          by omega, rfl, rfl, h1, h2, h12, by omega⟩
     rw [card_eq_sum_filter_eq P_rect (rectSums A) (fun p => p.1 + p.2) hmap]
     have hfib : ∀ s ∈ rectSums A, (P_rect.filter (fun p => p.1 + p.2 = s)).card = 2 := by
       intro s hs
@@ -911,8 +960,8 @@ private lemma threeAPSums_card_le_card (A : Finset ℕ) : (threeAPSums A).card �
     intro m hm
     simp only [Finset.mem_image, threeAPSums, threeAPSumsInShell, Finset.mem_filter] at hm
     rcases hm with ⟨s, ⟨_, a, _, d, _, _, had, _, rfl⟩, rfl⟩
-    have : 2 * (a + d) / 2 = a + d := by omega
-    rw [this]; exact had
+    have hdiv : 2 * (a + d) / 2 = a + d := by omega
+    rw [hdiv]; exact had
   have hinj : Set.InjOn (fun s => s / 2) (threeAPSums A : Set ℕ) := by
     intro s₁ hs₁ s₂ hs₂ hdiv
     simp only [Finset.mem_coe, threeAPSums, threeAPSumsInShell, Finset.mem_filter] at hs₁ hs₂
@@ -941,25 +990,20 @@ theorem theorem24_max_diff_le_two_sat_cap (A : Finset ℕ) (hA : IsB22 A)
   have hbound1 : 4 * (rectSums A).card + 2 * (threeAPSums A).card ≤ A.card.choose 2 := by omega
   have hap := threeAPSums_card_le_card A
   have h2ch := two_mul_choose_two A.card
-  have hle_sq : A.card * (A.card - 1) ≤ A.card * A.card - A.card := by
-    cases hk : A.card with
-    | zero => simp
-    | succ m =>
-      simp only [Nat.add_sub_cancel]
-      have : (m + 1) * (m + 1) = (m + 1) * m + (m + 1) := by ring
-      omega
+  have h4 : 8 * ((rectSums A).card + (threeAPSums A).card) ≤ 2 * A.card.choose 2 + 4 * A.card := by
+    omega
   have hbound2 : 8 * ((rectSums A).card + (threeAPSums A).card) ≤ A.card * A.card + 3 * A.card := by
-    have h4 : 8 * ((rectSums A).card + (threeAPSums A).card) ≤ 2 * A.card.choose 2 + 4 * A.card := by
-      omega
     cases hk : A.card with
     | zero =>
-      rw [hk] at h4 h2ch
+      rw [hk] at h4 h2ch ⊢
       simp at h4 ⊢
       omega
     | succ m =>
       rw [hk] at h4 h2ch ⊢
       simp only [Nat.add_sub_cancel] at h2ch
+      rw [h2ch] at h4
       have hsq : (m + 1) * (m + 1) = (m + 1) * m + (m + 1) := by ring
+      rw [hsq]
       omega
   exact ⟨hbound1, hbound2⟩
 
@@ -1170,7 +1214,7 @@ theorem theorem24_u1_conflict_independent {A₀ A₁ : Finset ℕ}
       Finset.card_pos.mp (by omega)
     rcases hne with ⟨⟨x₁, y₁⟩, hm₁⟩
     have hne2 : ((unorderedSumReps A₀ s).erase (x₁, y₁)).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      refine Finset.ne_empty_iff_nonempty.mp ?_
       intro hemp
       have h1 := Finset.card_erase_of_mem hm₁
       rw [hemp, Finset.card_empty] at h1
