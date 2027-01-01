@@ -201,7 +201,7 @@ theorem diffCount_eq_unordered (A : Finset ℕ) (d : ℕ) :
     simp only [Finset.mem_filter] at ha
     refine ⟨(a, a + d), ?_, rfl⟩
     simp only [Finset.mem_filter, Finset.mem_product]
-    exact ⟨⟨ha.1, ha.2⟩, rfl⟩
+    exact ⟨⟨ha.1, ha.2⟩, trivial⟩
 
 /-- The 4-variable Sidon predicate is equivalent to having at most `1` unordered sum representation per sum. -/
 theorem IsSidon_iff_unordered (A : Finset ℕ) :
