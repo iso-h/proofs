@@ -336,6 +336,85 @@ lemma b22_rect_translate_unique {A : Finset ℕ} (hA : IsB22 A)
   · exact b22_rect_translate_ordered hA hq hd hqd hgt
       ha' ha'q ha'd ha'qd ha haq had haqd
 
+
+/-!
+### Finite excess-incidence pigeonhole principle
+
+For each index, remove the least element of its nonempty remainder fiber.
+The remaining elements are the excess incidences. If their offsets from
+the removed minima are injective, they fit into the D possible offsets.
+This isolates the finite counting step from the later block-specific
+rectangle argument.
+-/
+
+def excessFiber (S : Finset ℕ) : Finset ℕ :=
+  if h : S.Nonempty then S.erase (S.min' h) else ∅
+
+def excessIncidences (B : Finset ℕ) (C : ℕ → Finset ℕ) :
+    Finset (Σ b : ℕ, ℕ) :=
+  B.sigma (fun b => excessFiber (C b))
+
+def excessDifference (C : ℕ → Finset ℕ) (p : Σ b : ℕ, ℕ) : ℕ :=
+  p.2 - (if h : (C p.1).Nonempty then (C p.1).min' h else 0)
+
+lemma excessFiber_card (S : Finset ℕ) :
+    (excessFiber S).card = S.card - (if S.Nonempty then 1 else 0) := by
+  by_cases h : S.Nonempty
+  · rw [excessFiber, dif_pos h]
+    rw [Finset.card_erase_of_mem (Finset.min'_mem S h)]
+    simp
+  · rw [excessFiber, dif_neg h]
+    simp
+
+lemma excessIncidences_card_eq_sum (B : Finset ℕ) (C : ℕ → Finset ℕ) :
+    (excessIncidences B C).card =
+      B.sum (fun b => (C b).card - (if (C b).Nonempty then 1 else 0)) := by
+  rw [excessIncidences, Finset.card_sigma]
+  refine Finset.sum_congr rfl ?_
+  intro b hb
+  exact excessFiber_card (C b)
+
+/-- If the normalized offsets from the minimum of each fiber are injective
+on the excess incidences, then their total number is at most D. -/
+theorem excessIncidences_card_le
+    (B : Finset ℕ) (C : ℕ → Finset ℕ) (D : ℕ)
+    (hsub : ∀ b ∈ B, C b ⊆ Finset.range D)
+    (hinj : ∀ b₁ b₂ h₁ h₂,
+      b₁ ∈ B → b₂ ∈ B →
+      h₁ ∈ excessFiber (C b₁) →
+      h₂ ∈ excessFiber (C b₂) →
+      excessDifference C ⟨b₁, h₁⟩ = excessDifference C ⟨b₂, h₂⟩ →
+      b₁ = b₂ ∧ h₁ = h₂) :
+    (excessIncidences B C).card ≤ D := by
+  let E := excessIncidences B C
+  have hmaps : ∀ p ∈ E, excessDifference C p ∈ Finset.range D := by
+    intro p hp
+    simp only [E, excessIncidences, Finset.mem_sigma] at hp
+    rcases hp with ⟨hb, hh⟩
+    have hmem : p.2 ∈ C p.1 := by
+      by_cases hne : (C p.1).Nonempty
+      · have he : p.2 ∈ (C p.1).erase ((C p.1).min' hne) := by
+          simpa [excessFiber, hne] using hh
+        exact (Finset.mem_erase.mp he).2
+      · simp [excessFiber, hne] at hh
+    have hlt := hsub p.1 hb hmem
+    simp only [Finset.mem_range] at hlt
+    by_cases hne : (C p.1).Nonempty
+    · simp only [excessDifference, dif_pos hne, Finset.mem_range]
+      omega
+    · simp [excessFiber, hne] at hh
+  have hinjOn : Set.InjOn (excessDifference C) (E : Set (Σ b : ℕ, ℕ)) := by
+    intro x hx y hy hxy
+    rcases x with ⟨b₁, h₁⟩
+    rcases y with ⟨b₂, h₂⟩
+    simp only [E, excessIncidences, Finset.mem_coe, Finset.mem_sigma] at hx hy
+    rcases hx with ⟨hb₁, hh₁⟩
+    rcases hy with ⟨hb₂, hh₂⟩
+    have h := hinj b₁ b₂ h₁ h₂ hb₁ hb₂ hh₁ hh₂ hxy
+    rcases h with ⟨rfl, rfl⟩
+    rfl
+  exact Finset.card_le_card_of_injOn (excessDifference C) hmaps hinjOn
+
 /-!
 ## Section 1: Exact Dyadic Shell-Pair Partition Identity for `M₂(j)`
 -/
