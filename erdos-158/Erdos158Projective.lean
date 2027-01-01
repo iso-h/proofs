@@ -797,13 +797,9 @@ private lemma int_prime_not_dvd_two {p : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2)
     ¬ ((p : ℤ) ∣ (2 : ℤ)) := by
   intro h
   have hnat : p ∣ 2 := by exact_mod_cast h
-  rcases hp.eq_one_or_self_of_dvd 2 (by
-    have hpos := hp.pos
-    have hle : p ≤ 2 := Nat.le_of_dvd (by omega) hnat
-    have h2 := hp.two_le
-    omega) with h1 | h2
-  · omega
-  · exact hp2 h2.symm
+  have hle : p ≤ 2 := Nat.le_of_dvd (by omega) hnat
+  have h2 := hp.two_le
+  omega
 
 private lemma eq_of_dvd_sub_lt {p a b : ℕ} (ha : a < p) (hb : b < p)
     (h : (p : ℤ) ∣ (a : ℤ) - (b : ℤ)) : a = b := by
@@ -827,30 +823,49 @@ private lemma mul_add_eq_mul_add_iff {M a b r₁ r₂ : ℕ}
   subst hab
   exact ⟨rfl, by omega⟩
 
-/-- Canonical representative of `x : ℤ` in `{0, ..., p - 1}`. -/
+/-- Canonical representative of `x : ℤ` in `{0, ..., p - 1}` (for `p > 0`). -/
 def modNat (p : ℕ) (x : ℤ) : ℕ :=
-  (x % (p : ℤ)).toNat
+  match x with
+  | Int.ofNat n => n % p
+  | Int.negSucc n => p - 1 - n % p
 
 private lemma modNat_lt {p : ℕ} (hp : 0 < p) (x : ℤ) : modNat p x < p := by
-  have hpos : (0 : ℤ) < (p : ℤ) := by omega
-  have h0 : 0 ≤ x % (p : ℤ) := Int.emod_nonneg x (by omega)
-  have hlt : x % (p : ℤ) < (p : ℤ) := Int.emod_lt_of_pos x hpos
-  unfold modNat
-  omega
+  cases x with
+  | ofNat n => exact Nat.mod_lt n hp
+  | negSucc n =>
+    have h := Nat.mod_lt n hp
+    dsimp only [modNat]
+    omega
 
 private lemma dvd_sub_modNat {p : ℕ} (hp : 0 < p) (x : ℤ) :
     (p : ℤ) ∣ x - (modNat p x : ℤ) := by
-  have h0 : 0 ≤ x % (p : ℤ) := Int.emod_nonneg x (by omega)
-  have hcast : (modNat p x : ℤ) = x % (p : ℤ) := Int.toNat_of_nonneg h0
-  rw [hcast]
-  refine ⟨x / (p : ℤ), ?_⟩
-  have hdiv := Int.ediv_add_emod x (p : ℤ)
-  omega
+  cases x with
+  | ofNat n =>
+    refine ⟨((n / p : ℕ) : ℤ), ?_⟩
+    have h := Nat.div_add_mod n p
+    have hcast : (p : ℤ) * ((n / p : ℕ) : ℤ) + ((n % p : ℕ) : ℤ) = (n : ℤ) := by exact_mod_cast h
+    dsimp only [modNat]
+    omega
+  | negSucc n =>
+    refine ⟨-(((n / p : ℕ) : ℤ) + 1), ?_⟩
+    have h := Nat.div_add_mod n p
+    have hlt := Nat.mod_lt n hp
+    have hcast : (p : ℤ) * ((n / p : ℕ) : ℤ) + ((n % p : ℕ) : ℤ) = (n : ℤ) := by exact_mod_cast h
+    have hsub : ((p - 1 - n % p : ℕ) : ℤ) = (p : ℤ) - 1 - ((n % p : ℕ) : ℤ) := by omega
+    have hneg : (Int.negSucc n : ℤ) = -((n : ℤ) + 1) := Int.negSucc_eq n
+    have hring : (p : ℤ) * -(((n / p : ℕ) : ℤ) + 1) =
+        -((p : ℤ) * ((n / p : ℕ) : ℤ)) - (p : ℤ) := by ring
+    dsimp only [modNat]
+    rw [hsub, hneg, hring]
+    omega
 
 private lemma dvd_modNat_sub {p : ℕ} (hp : 0 < p) (x : ℤ) :
     (p : ℤ) ∣ (modNat p x : ℤ) - x := by
   rcases dvd_sub_modNat hp x with ⟨q, hq⟩
-  exact ⟨-q, by linarith⟩
+  refine ⟨-q, ?_⟩
+  have h : (modNat p x : ℤ) - x = -(x - (modNat p x : ℤ)) := by ring
+  rw [h, hq]
+  ring
 
 private lemma exists_mod_inv {p : ℕ} (hp : Nat.Prime p) {a : ℤ} (ha : ¬ ((p : ℤ) ∣ a)) :
     ∃ u : ℕ, u < p ∧ (p : ℤ) ∣ a * (u : ℤ) - 1 := by
@@ -937,7 +952,7 @@ private lemma isQR_of_mul_sq {p : ℕ} (hp : Nat.Prime p) {x u : ℤ}
   exact dvd_add (dvd_mul_of_dvd_right ht _) (dvd_mul_of_dvd_right hw _)
 
 private lemma isQR_mul_qnr_not_isQR {p : ℕ} (hp : Nat.Prime p) {x y : ℤ}
-    (hx : IsQR p x) (hyn : ¬ ((p : ℤ) ∣ y)) (hyq : ¬ IsQR p y) : ¬ IsQR p (x * y) := by
+    (hx : IsQR p x) (hyq : ¬ IsQR p y) : ¬ IsQR p (x * y) := by
   intro hxy
   rcases hx with ⟨hxn, t, ht⟩
   have ht_nd : ¬ ((p : ℤ) ∣ t) := by
@@ -958,9 +973,9 @@ private lemma qnr_mul_qnr_isQR {p : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2) {x y
     (hxn : ¬ ((p : ℤ) ∣ x)) (hxq : ¬ IsQR p x)
     (hyn : ¬ ((p : ℤ) ∣ y)) (hyq : ¬ IsQR p y) : IsQR p (x * y) := by
   classical
-  let U := Finset.Ico 1 p
-  let QRSet := U.filter (fun r => IsQR p (r : ℤ))
-  let QNRSet := U.filter (fun r => ¬ IsQR p (r : ℤ))
+  let U : Finset ℕ := Finset.Ico 1 p
+  let QRSet : Finset ℕ := U.filter (fun (r : ℕ) => IsQR p (r : ℤ))
+  let QNRSet : Finset ℕ := U.filter (fun (r : ℕ) => ¬ IsQR p (r : ℤ))
   let F : ℕ → Finset ℕ := fun r => U.filter (fun k => modNat p ((k : ℤ) ^ 2) = r)
   have hU_part : U = QRSet.biUnion F := by
     ext k
@@ -1081,7 +1096,7 @@ private lemma qnr_mul_qnr_isQR {p : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2) {x y
     rw [Finset.card_biUnion hF_disj, Finset.sum_congr rfl hF_card, Finset.sum_const, smul_eq_mul,
       mul_comm]
   have hsplit : QRSet.card + QNRSet.card = U.card :=
-    card_filter_add_card_filter_not U (fun r => IsQR p (r : ℤ))
+    card_filter_add_card_filter_not U (fun (r : ℕ) => IsQR p (r : ℤ))
   have hQR_eq_QNR : QRSet.card = QNRSet.card := by omega
   let g : ℕ → ℕ := fun r => modNat p (x * (r : ℤ))
   have hg_inj : Set.InjOn g ↑U := by
@@ -1125,7 +1140,7 @@ private lemma qnr_mul_qnr_isQR {p : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2) {x y
       simpa [mul_comm] using h
     intro hqr
     have hrx : IsQR p ((r : ℤ) * x) := (isQR_congr hcongr).mpr hqr
-    exact isQR_mul_qnr_not_isQR hp hrQR hxn hxq hrx
+    exact isQR_mul_qnr_not_isQR hp hrQR hxq hrx
   have hg_qr_eq : QRSet.image g = QNRSet := by
     have hcard : (QRSet.image g).card = QRSet.card :=
       Finset.card_image_of_injOn (fun a ha b hb => hg_inj (Finset.mem_filter.mp ha).1
@@ -1165,7 +1180,8 @@ def modQuadReps (p : ℕ) (u v S R : ℤ) : Finset ℕ :=
 
 private lemma sum_modQuadReps_eq (p : ℕ) (hp : 0 < p) (u v S : ℤ) :
     ∑ R ∈ Finset.range p, (modQuadReps p u v S (R : ℤ)).card = p := by
-  have hpart : Finset.range p = (Finset.range p).biUnion (fun R => modQuadReps p u v S (R : ℤ)) := by
+  have hpart : Finset.range p =
+      (Finset.range p).biUnion (fun (R : ℕ) => modQuadReps p u v S (R : ℤ)) := by
     ext k
     simp only [Finset.mem_biUnion, modQuadReps, Finset.mem_filter, Finset.mem_range]
     constructor
@@ -1174,7 +1190,8 @@ private lemma sum_modQuadReps_eq (p : ℕ) (hp : 0 < p) (u v S : ℤ) :
       exact ⟨R, modNat_lt hp _, hk, dvd_sub_modNat hp _⟩
     · rintro ⟨_, _, hk, _⟩
       exact hk
-  have hdisj : Set.PairwiseDisjoint (↑(Finset.range p)) (fun R => modQuadReps p u v S (R : ℤ)) := by
+  have hdisj : Set.PairwiseDisjoint (↑(Finset.range p))
+      (fun (R : ℕ) => modQuadReps p u v S (R : ℤ)) := by
     intro R₁ hR₁ R₂ hR₂ hne
     show Disjoint _ _
     rw [Finset.disjoint_left]
@@ -1189,7 +1206,7 @@ private lemma sum_modQuadReps_eq (p : ℕ) (hp : 0 < p) (u v S : ℤ) :
     exact hne (eq_of_dvd_sub_lt (Finset.mem_range.mp (Finset.mem_coe.mp hR₁))
       (Finset.mem_range.mp (Finset.mem_coe.mp hR₂)) hd)
   calc ∑ R ∈ Finset.range p, (modQuadReps p u v S (R : ℤ)).card
-      = ((Finset.range p).biUnion (fun R => modQuadReps p u v S (R : ℤ))).card :=
+      = ((Finset.range p).biUnion (fun (R : ℕ) => modQuadReps p u v S (R : ℤ))).card :=
           (Finset.card_biUnion hdisj).symm
     _ = (Finset.range p).card := by rw [← hpart]
     _ = p := Finset.card_range p
@@ -1452,8 +1469,8 @@ lemma crossSumReps_quadWindow_le_modQuadReps {p c₁ c₂ : ℕ} (hp : 0 < p) (s
     rcases Finset.mem_image.mp hq₁.1.1 with ⟨k₁, _, hx₁⟩
     rcases Finset.mem_image.mp hq₂.1.1 with ⟨k₂, _, hx₂⟩
     have hk_eq : k₁ = k₂ := by
-      have h1 : proj q₁ = k₁ := by rw [← hx₁]; exact quadElem_div hp
-      have h2 : proj q₂ = k₂ := by rw [← hx₂]; exact quadElem_div hp
+      have h1 : proj q₁ = k₁ := by dsimp only [proj]; rw [← hx₁]; exact quadElem_div hp
+      have h2 : proj q₂ = k₂ := by dsimp only [proj]; rw [← hx₂]; exact quadElem_div hp
       omega
     have hfst : q₁.1 = q₂.1 := by rw [← hx₁, ← hx₂, hk_eq]
     have hsnd : q₁.2 = q₂.2 := by omega
@@ -1475,8 +1492,10 @@ theorem quadWindow_isSidon {p c : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2)
   rcases Finset.mem_image.mp hq₁.1.2 with ⟨k₂, hk₂, hy₁⟩
   rcases Finset.mem_image.mp hq₂.1.1 with ⟨k₃, hk₃, hx₂⟩
   rcases Finset.mem_image.mp hq₂.1.2 with ⟨k₄, hk₄, hy₂⟩
-  obtain ⟨hS1, hd1⟩ := quadElem_add_unpack hp.pos (by rw [hx₁, hy₁]; exact hq₁.2.2)
-  obtain ⟨hS2, hd2⟩ := quadElem_add_unpack hp.pos (by rw [hx₂, hy₂]; exact hq₂.2.2)
+  have hsum1 : quadElem p c k₁ + quadElem p c k₂ = s := by rw [hx₁, hy₁]; exact hq₁.2.2
+  have hsum2 : quadElem p c k₃ + quadElem p c k₄ = s := by rw [hx₂, hy₂]; exact hq₂.2.2
+  obtain ⟨hS1, hd1⟩ := quadElem_add_unpack hp.pos hsum1
+  obtain ⟨hS2, hd2⟩ := quadElem_add_unpack hp.pos hsum2
   have hS : k₁ + k₂ = k₃ + k₄ := hS1.trans hS2.symm
   have hc_nd : ¬ ((p : ℤ) ∣ (c : ℤ)) := by
     intro hd
@@ -1510,8 +1529,9 @@ theorem quadWindow_isSidon {p c : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2)
 `|H_i ∩ (H_j + t)| ≤ 2`. -/
 theorem quadWindow_translate_overlap_le_two {p i j : ℕ} (hp : Nat.Prime p)
     (hi1 : 1 ≤ i) (hip : i < p) (hj1 : 1 ≤ j) (hjp : j < p) (hij : i ≠ j) (t : ℤ) :
-    ((quadWindow p i).filter (fun x => ∃ y ∈ quadWindow p j, (x : ℤ) = (y : ℤ) + t)).card ≤ 2 := by
-  let S := (quadWindow p i).filter (fun x => ∃ y ∈ quadWindow p j, (x : ℤ) = (y : ℤ) + t)
+    ((quadWindow p i).filter (fun (x : ℕ) => ∃ y ∈ quadWindow p j, (x : ℤ) = (y : ℤ) + t)).card ≤ 2 := by
+  let S : Finset ℕ := (quadWindow p i).filter
+    (fun (x : ℕ) => ∃ y ∈ quadWindow p j, (x : ℤ) = (y : ℤ) + t)
   by_contra hgt
   have h3 : 3 ≤ S.card := by omega
   obtain ⟨x₁, hx₁⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
@@ -1526,7 +1546,6 @@ theorem quadWindow_translate_overlap_le_two {p i j : ℕ} (hp : Nat.Prime p)
   have hx₃_ne₂ : x₃ ≠ x₂ := (Finset.mem_erase.mp hx₃).1
   have hx₃_ne₁ : x₃ ≠ x₁ := (Finset.mem_erase.mp (Finset.mem_erase.mp hx₃).2).1
   have hx₃_mem : x₃ ∈ S := (Finset.mem_erase.mp (Finset.mem_erase.mp hx₃).2).2
-  -- Unpack each x_r = quadElem p i k_r, y_r = quadElem p j l_r with x_r = y_r + t.
   have hunpack : ∀ x ∈ S, ∃ k < p, ∃ l < p,
       x = quadElem p i k ∧ (quadElem p i k : ℤ) = (quadElem p j l : ℤ) + t := by
     intro x hx
@@ -1540,7 +1559,11 @@ theorem quadWindow_translate_overlap_le_two {p i j : ℕ} (hp : Nat.Prime p)
   have hk₁₂ : k₁ ≠ k₂ := fun h => hx₂_ne (by rw [hx₁_eq, hx₂_eq, h])
   have hk₁₃ : k₁ ≠ k₃ := fun h => hx₃_ne₁ (by rw [hx₁_eq, hx₃_eq, h])
   have hk₂₃ : k₂ ≠ k₃ := fun h => hx₃_ne₂ (by rw [hx₂_eq, hx₃_eq, h])
-  -- Helper: same shift t forces k_a - l_a = k_b - l_b and p ∣ i*(k_a² - k_b²) - j*(l_a² - l_b²).
+  have hcast_elem : ∀ (c k : ℕ),
+      (quadElem p c k : ℤ) = 3 * (p : ℤ) * (k : ℤ) + (((c * k ^ 2) % p : ℕ) : ℤ) := by
+    intro c k
+    unfold quadElem
+    rw [Nat.cast_add, Nat.cast_mul, Nat.cast_mul, Nat.cast_ofNat]
   have hrel : ∀ {ka la kb lb : ℕ},
       (quadElem p i ka : ℤ) = (quadElem p j la : ℤ) + t →
       (quadElem p i kb : ℤ) = (quadElem p j lb : ℤ) + t →
@@ -1548,19 +1571,23 @@ theorem quadWindow_translate_overlap_le_two {p i j : ℕ} (hp : Nat.Prime p)
       (p : ℤ) ∣ ((i : ℤ) - (j : ℤ)) * ((ka : ℤ) ^ 2 - (kb : ℤ) ^ 2) +
         2 * (j : ℤ) * ((ka : ℤ) - (la : ℤ)) * ((ka : ℤ) - (kb : ℤ)) := by
     intro ka la kb lb hta htb
+    have hp_pos : 0 < p := hp.pos
     have hmod_a1 : (i * ka ^ 2) % p < p := Nat.mod_lt _ hp.pos
     have hmod_a2 : (j * la ^ 2) % p < p := Nat.mod_lt _ hp.pos
     have hmod_b1 : (i * kb ^ 2) % p < p := Nat.mod_lt _ hp.pos
     have hmod_b2 : (j * lb ^ 2) % p < p := Nat.mod_lt _ hp.pos
     have heq_t : (quadElem p i ka : ℤ) - (quadElem p j la : ℤ) =
         (quadElem p i kb : ℤ) - (quadElem p j lb : ℤ) := by omega
-    unfold quadElem at heq_t
-    push_cast at heq_t
+    rw [hcast_elem, hcast_elem, hcast_elem, hcast_elem] at heq_t
     let D : ℤ := ((ka : ℤ) - (la : ℤ)) - ((kb : ℤ) - (lb : ℤ))
     have h3pD : 3 * (p : ℤ) * D =
         ((((i * kb ^ 2) % p : ℕ) : ℤ) - (((j * lb ^ 2) % p : ℕ) : ℤ)) -
         ((((i * ka ^ 2) % p : ℕ) : ℤ) - (((j * la ^ 2) % p : ℕ) : ℤ)) := by
-      dsimp only [D]; linarith
+      have hlin : 3 * (p : ℤ) * D =
+          (3 * (p : ℤ) * (ka : ℤ) - 3 * (p : ℤ) * (la : ℤ)) -
+          (3 * (p : ℤ) * (kb : ℤ) - 3 * (p : ℤ) * (lb : ℤ)) := by
+        dsimp only [D]; ring
+      omega
     have hD0 : D = 0 := by
       by_contra hne
       have hge : 1 ≤ D.natAbs := by omega
@@ -1675,8 +1702,7 @@ theorem quadPencilLift_card {p m : ℕ} {u : ℕ → ℕ}
   have hterm : ∀ c ∈ Finset.Icc 1 ((p - 1) / 2), (shiftSet (m * u c) (quadWindow p c)).card = p := by
     intro c _
     rw [shiftSet, Finset.card_image_of_injective _ (fun a b h => by omega), quadWindow_card hp c]
-  rw [Finset.sum_congr rfl hterm, Finset.sum_const, smul_eq_mul, Nat.card_Icc]
-  omega
+  rw [Finset.sum_congr rfl hterm, Finset.sum_const, smul_eq_mul, Nat.card_Icc, Nat.add_sub_cancel]
 
 /-- **Theorem 21A (Diffuse Piece B Lift):** For odd prime `p`, Sidon macro-set
 `U = u([1, (p-1)/2])` with `u` injective on `[1, (p-1)/2]`, and `m ≥ 6 * p²`,
@@ -1705,7 +1731,6 @@ theorem quadPencilLift_isB22 {p m : ℕ} {u : ℕ → ℕ}
       have h1 : m * (u c₂ + 1) = m * u c₂ + m := by ring
       have h2 := quadWindow_lt hp.pos hh₂₀
       omega
-    -- Any representation (x, y) in unorderedSumReps must have the SAME block pair (c₁, c₂)!
     have hsame_blocks : ∀ q ∈ unorderedSumReps (quadPencilLift p m u) s,
         ∃ h₁ ∈ quadWindow p c₁, ∃ h₂ ∈ quadWindow p c₂,
           q.1 = m * u c₁ + h₁ ∧ q.2 = m * u c₂ + h₂ ∧ h₁ + h₂ = h₁₀ + h₂₀ := by
@@ -1738,8 +1763,10 @@ theorem quadPencilLift_isB22 {p m : ℕ} {u : ℕ → ℕ}
           exact ⟨⟨⟨d₁, hd₁, rfl⟩, ⟨d₂, hd₂, rfl⟩⟩, hud_le, hu_sum⟩
         · simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
           exact ⟨⟨⟨c₁, hc₁, rfl⟩, ⟨c₂, hc₂, rfl⟩⟩, huc_le, rfl⟩
-      have hd1_eq : d₁ = c₁ := hu_inj hd₁ hc₁ (congrArg Prod.fst hpair_eq)
-      have hd2_eq : d₂ = c₂ := hu_inj hd₂ hc₂ (congrArg Prod.snd hpair_eq)
+      have hd1_eq : d₁ = c₁ :=
+        hu_inj (Finset.mem_coe.mpr hd₁) (Finset.mem_coe.mpr hc₁) (congrArg Prod.fst hpair_eq)
+      have hd2_eq : d₂ = c₂ :=
+        hu_inj (Finset.mem_coe.mpr hd₂) (Finset.mem_coe.mpr hc₂) (congrArg Prod.snd hpair_eq)
       subst hd1_eq; subst hd2_eq
       exact ⟨h₁, hh₁, h₂, hh₂, hqx.symm, hqy.symm, hh_sum⟩
     let unshift : ℕ × ℕ → ℕ × ℕ := fun q => (q.1 - m * u c₁, q.2 - m * u c₂)
@@ -1827,7 +1854,7 @@ theorem modCoupling_of_vertex_lock_qnr {p : ℕ} (hp : Nat.Prime p) (hp2 : p ≠
         have hRHS : IsQR p ((a₁ + b₂) * (b₁ + a₂) * Δ₁) := (isQR_congr hrel).mp hLHS
         have hRHS' : IsQR p (Δ₁ * ((a₁ + b₂) * (b₁ + a₂))) := by
           simpa [mul_comm] using hRHS
-        exact isQR_mul_qnr_not_isQR hp hq1 hprod_nd hqnr hRHS'
+        exact isQR_mul_qnr_not_isQR hp hq1 hqnr hRHS'
       rw [modQuadReps_card_two hp hp2 h12 hq1, modQuadReps_card_zero hp h21 hnd2 hnqr2]
     · have h2le := modQuadReps_card_le_two hp hp2 h21 (S := S) (R := R)
       rw [modQuadReps_card_zero hp h12 h0 hq1]
@@ -1934,10 +1961,10 @@ theorem twoBlockPencil_isB22 {p M a b : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2)
         intro q₁ hq₁ q₂ hq₂ heq
         obtain ⟨h11, h12⟩ := hboth q₁ (Finset.mem_coe.mp hq₁)
         obtain ⟨h21, h22⟩ := hboth q₂ (Finset.mem_coe.mp hq₂)
-        rcases Finset.mem_image.mp h11 with ⟨_, _, _⟩
-        rcases Finset.mem_image.mp h12 with ⟨_, _, _⟩
-        rcases Finset.mem_image.mp h21 with ⟨_, _, _⟩
-        rcases Finset.mem_image.mp h22 with ⟨_, _, _⟩
+        rcases Finset.mem_image.mp h11 with ⟨y11, _, hy11⟩
+        rcases Finset.mem_image.mp h12 with ⟨y12, _, hy12⟩
+        rcases Finset.mem_image.mp h21 with ⟨y21, _, hy21⟩
+        rcases Finset.mem_image.mp h22 with ⟨y22, _, hy22⟩
         have hf1 : q₁.1 - M = q₂.1 - M := congrArg Prod.fst heq
         have hf2 : q₁.2 - M = q₂.2 - M := congrArg Prod.snd heq
         exact Prod.ext (by omega) (by omega)
@@ -1997,7 +2024,6 @@ theorem theorem21_two_by_two_escape {p M a₁ b₁ a₂ b₂ : ℕ}
       let B := (crossSumReps W₁ W₂ s).filter (fun q => ¬ q.1 < M)
       have hsplit : A.card + B.card = (crossSumReps W₁ W₂ s).card :=
         card_filter_add_card_filter_not (crossSumReps W₁ W₂ s) (fun q => q.1 < M)
-      -- Part A maps into crossSumReps H_{a₁} H_{b₂} (s - M)
       let fA : ℕ × ℕ → ℕ × ℕ := fun q => (q.1, q.2 - M)
       have hsubA : A.image fA ⊆ crossSumReps (quadWindow p a₁) (quadWindow p b₂) (s - M) := by
         intro r hr
@@ -2025,17 +2051,16 @@ theorem theorem21_two_by_two_escape {p M a₁ b₁ a₂ b₂ : ℕ}
           rcases Finset.mem_union.mp h1.1.1.2 with ha | hb
           · rcases Finset.mem_union.mp h1.1.1.1 with ha' | hb'
             · have := hlt ha'; have := hlt ha; omega
-            · rcases Finset.mem_image.mp hb' with ⟨_, _, _⟩; omega
-          · rcases Finset.mem_image.mp hb with ⟨_, _, _⟩; omega
+            · rcases Finset.mem_image.mp hb' with ⟨y, _, hy⟩; omega
+          · rcases Finset.mem_image.mp hb with ⟨y, _, hy⟩; omega
         have hm2 : M ≤ q₂.2 := by
           rcases Finset.mem_union.mp h2.1.1.2 with ha | hb
           · rcases Finset.mem_union.mp h2.1.1.1 with ha' | hb'
             · have := hlt ha'; have := hlt ha; omega
-            · rcases Finset.mem_image.mp hb' with ⟨_, _, _⟩; omega
-          · rcases Finset.mem_image.mp hb with ⟨_, _, _⟩; omega
+            · rcases Finset.mem_image.mp hb' with ⟨y, _, hy⟩; omega
+          · rcases Finset.mem_image.mp hb with ⟨y, _, hy⟩; omega
         exact Prod.ext (congrArg Prod.fst heq) (by
           have := congrArg Prod.snd heq; dsimp only [fA] at this; omega)
-      -- Part B maps into crossSumReps H_{b₁} H_{a₂} (s - M)
       let fB : ℕ × ℕ → ℕ × ℕ := fun q => (q.1 - M, q.2)
       have hsubB : B.image fB ⊆ crossSumReps (quadWindow p b₁) (quadWindow p a₂) (s - M) := by
         intro r hr
@@ -2049,7 +2074,7 @@ theorem theorem21_two_by_two_escape {p M a₁ b₁ a₂ b₂ : ℕ}
         have hq2 : q.2 ∈ quadWindow p a₂ := by
           rcases Finset.mem_union.mp hq'.1.1.2 with ha | hb
           · exact ha
-          · rcases Finset.mem_image.mp hb with ⟨_, _, _⟩; omega
+          · rcases Finset.mem_image.mp hb with ⟨y, _, hy⟩; omega
         rcases Finset.mem_image.mp hq1 with ⟨y, hy, hqy⟩
         have hsubM : q.1 - M = y := by omega
         simp only [fB, hsubM]
@@ -2100,10 +2125,10 @@ theorem theorem21_two_by_two_escape {p M a₁ b₁ a₂ b₂ : ℕ}
         intro q₁ hq₁ q₂ hq₂ heq
         obtain ⟨h11, h12'⟩ := hboth q₁ (Finset.mem_coe.mp hq₁)
         obtain ⟨h21', h22⟩ := hboth q₂ (Finset.mem_coe.mp hq₂)
-        rcases Finset.mem_image.mp h11 with ⟨_, _, _⟩
-        rcases Finset.mem_image.mp h12' with ⟨_, _, _⟩
-        rcases Finset.mem_image.mp h21' with ⟨_, _, _⟩
-        rcases Finset.mem_image.mp h22 with ⟨_, _, _⟩
+        rcases Finset.mem_image.mp h11 with ⟨y11, _, hy11⟩
+        rcases Finset.mem_image.mp h12' with ⟨y12, _, hy12⟩
+        rcases Finset.mem_image.mp h21' with ⟨y21, _, hy21⟩
+        rcases Finset.mem_image.mp h22 with ⟨y22, _, hy22⟩
         have hf1 : q₁.1 - M = q₂.1 - M := congrArg Prod.fst heq
         have hf2 : q₁.2 - M = q₂.2 - M := congrArg Prod.snd heq
         exact Prod.ext (by omega) (by omega)
@@ -2120,9 +2145,12 @@ theorem theorem21_two_by_two_witness_p7 {M : ℕ} (hM : 294 ≤ M) :
     IsB22 (twoBlockPencil 7 M 5 4) ∧
     CrossB22 (twoBlockPencil 7 M 4 1) (twoBlockPencil 7 M 5 4) := by
   have hp7 : Nat.Prime 7 := by
-    rw [Nat.prime_def_lt']
-    refine ⟨by omega, fun m hm1 hm2 hd => ?_⟩
-    rcases (by omega : m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6) with rfl | rfl | rfl | rfl | rfl
+    rw [Nat.prime_def_lt]
+    refine ⟨by omega, fun m hm hd => ?_⟩
+    rcases (by omega : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6) with
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · rcases hd with ⟨q, hq⟩; omega
+    · rfl
     all_goals
       rcases hd with ⟨q, hq⟩
       omega
@@ -2145,7 +2173,7 @@ theorem theorem21_two_by_two_witness_p7 {M : ℕ} (hM : 294 ≤ M) :
     (by rintro ⟨q, hq⟩; omega) (by rintro ⟨q, hq⟩; omega)
     (by rintro ⟨q, hq⟩; omega) (by rintro ⟨q, hq⟩; omega)
     (by rintro ⟨q, hq⟩; omega) (by rintro ⟨q, hq⟩; omega)
-    ⟨8, by decide⟩ hqnr
+    ⟨8, by omega⟩ hqnr
 
 /-- Exact Legendre-parity flip forced by modular 2×2 coupling:
 `IsModCoupledB22 p a₁ b₁ a₂ b₂ → (IsQR p (a₁ * b₁) ↔ ¬ IsQR p (a₂ * b₂))`. -/
@@ -2156,7 +2184,6 @@ lemma modCoupled_legendre_flip {p : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2)
     (h12 : ¬ ((p : ℤ) ∣ a₁ + b₂)) (h21 : ¬ ((p : ℤ) ∣ b₁ + a₂))
     (hcoup : IsModCoupledB22 p a₁ b₁ a₂ b₂) :
     IsQR p (a₁ * b₁) ↔ ¬ IsQR p (a₂ * b₂) := by
-  -- Step 1: ∑_{R < p} modCouplingCount = 2 * p and each term ≤ 2 forces exact equality = 2.
   have hexact : ∀ S : ℤ, ∀ R : ℕ, R < p → modCouplingCount p a₁ b₁ a₂ b₂ S (R : ℤ) = 2 := by
     intro S R hR
     have hsum : ∑ r ∈ Finset.range p, modCouplingCount p a₁ b₁ a₂ b₂ S (r : ℤ) = 2 * p := by
@@ -2173,7 +2200,6 @@ lemma modCoupled_legendre_flip {p : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2)
       Finset.sum_lt_sum hle ⟨R, Finset.mem_range.mpr hR, hlt⟩
     rw [Finset.sum_const, Finset.card_range, smul_eq_mul] at hsum_lt
     omega
-  -- Step 2: Vertex Lock by choosing R₀ with (a₁ + b₂) * R₀ ≡ a₁ * b₂ (mod p) at S = 1.
   obtain ⟨w, _, hw⟩ := exists_mod_inv hp h12
   let R₀ := modNat p ((w : ℤ) * (a₁ * b₂))
   have hR₀_lt : R₀ < p := modNat_lt hp.pos _
@@ -2200,7 +2226,6 @@ lemma modCoupled_legendre_flip {p : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2)
         (b₁ + a₂) * ((a₁ + b₂) * (R₀ : ℤ) - a₁ * b₂ * (1 : ℤ) ^ 2) := by ring
     rw [hid]
     exact dvd_sub (dvd_mul_of_dvd_right hΔ2_zero _) (dvd_mul_of_dvd_right hΔ1_zero _)
-  -- Step 3: QNR Coupling by taking S = 0 and R₁ ≡ a₁ + b₂ (mod p).
   let R₁ := modNat p (a₁ + b₂)
   have hR₁_lt : R₁ < p := modNat_lt hp.pos _
   have hR₁_congr : (p : ℤ) ∣ (R₁ : ℤ) - (a₁ + b₂) := dvd_modNat_sub hp.pos (a₁ + b₂)
@@ -2227,7 +2252,6 @@ lemma modCoupled_legendre_flip {p : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2)
       (isQR_congr hcongr).mp hqr
     have := modQuadReps_card_two hp hp2 h21 hΔ2_qr
     omega
-  -- Step 4: Polynomial parity identity (a₁b₁) * b₂² * (a₁+b₂)(b₁+a₂) ≡ (a₂b₂) * (b₁(a₁+b₂))² (mod p).
   have hpar : (p : ℤ) ∣ (a₁ * b₁ * b₂ ^ 2) * ((a₁ + b₂) * (b₁ + a₂)) -
       (a₂ * b₂) * (b₁ * (a₁ + b₂)) ^ 2 := by
     have hid : (a₁ * b₁ * b₂ ^ 2) * ((a₁ + b₂) * (b₁ + a₂)) -
@@ -2246,7 +2270,7 @@ lemma modCoupled_legendre_flip {p : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2)
   constructor
   · intro hq1 hq2
     have hL_qnr : ¬ IsQR p ((a₁ * b₁ * b₂ ^ 2) * ((a₁ + b₂) * (b₁ + a₂))) :=
-      isQR_mul_qnr_not_isQR hp (isQR_mul hp hq1 (isQR_sq hp hb₂)) hprod_nd hqnr
+      isQR_mul_qnr_not_isQR hp (isQR_mul hp hq1 (isQR_sq hp hb₂)) hqnr
     have hR_qr : IsQR p ((a₂ * b₂) * (b₁ * (a₁ + b₂)) ^ 2) :=
       isQR_mul hp hq2 (isQR_sq hp hv_nd)
     exact hL_qnr ((isQR_congr hpar).mpr hR_qr)
