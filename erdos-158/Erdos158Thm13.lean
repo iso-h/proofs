@@ -1,3 +1,4 @@
+import Defs
 import Mathlib.Algebra.Group.Action.Defs
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -8,6 +9,8 @@ import Mathlib.Data.Finset.Prod
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+
+open Erdos158.N (unorderedSumReps)
 
 /-!
 # Theorem 13: Exact Finite $S_2$-Energy Bridge for $B_2[2]$ Sets (Erdős Problem #158)
@@ -28,10 +31,6 @@ Main results (0 `sorry`s):
 -/
 
 namespace Erdos158Thm13
-
-/-- Unordered pair representations `a + b = s` with `a ≤ b` in `A`. -/
-def unorderedSumReps (A : Finset ℕ) (s : ℕ) : Finset (ℕ × ℕ) :=
-  (A ×ˢ A).filter (fun p => p.1 ≤ p.2 ∧ p.1 + p.2 = s)
 
 /-- `A` is a `B_2[2]` set: every sum has at most 2 unordered representations. -/
 def IsB22 (A : Finset ℕ) : Prop :=

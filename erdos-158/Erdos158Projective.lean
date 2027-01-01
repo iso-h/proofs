@@ -1,3 +1,4 @@
+import Defs
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Action.Defs
@@ -9,6 +10,8 @@ import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
+
+open Erdos158.N (unorderedSumReps)
 
 /-!
 # Erdős Problem #158 — Projective Variance Collapse & Quadratic Pencils (Theorems 20–21)
@@ -756,10 +759,6 @@ theorem theorem20_singer_variance_collapse
   exact theorem20_projective_variance_collapse B₀ H₀ W q₀ hB_ne hB_cov hH_diff hH_card hW
 
 /-! ## Section 2: Theorem 21 (Erdős–Turán Quadratic Pencil & 3×2 Legendre-Parity Lock) -/
-
-/-- Unordered pairs `(a, b) ∈ A × A` with `a ≤ b` and `a + b = s`. -/
-def unorderedSumReps (A : Finset ℕ) (s : ℕ) : Finset (ℕ × ℕ) :=
-  (A ×ˢ A).filter (fun p => p.1 ≤ p.2 ∧ p.1 + p.2 = s)
 
 /-- `A ⊆ ℕ` is `B₂[2]` if every sum has at most `2` unordered representations. -/
 def IsB22 (A : Finset ℕ) : Prop :=

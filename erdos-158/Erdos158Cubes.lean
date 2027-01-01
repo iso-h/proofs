@@ -1,3 +1,4 @@
+import Defs
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Action.Defs
@@ -9,6 +10,8 @@ import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Nat.Log
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
+
+open Erdos158.N (unorderedSumReps)
 
 /-!
 # Theorem 24: Dyadic Shell-Pair Partition, Multiplicity-3 Threshold,
@@ -29,9 +32,6 @@ namespace Erdos158Cubes
 open scoped BigOperators
 
 /-! ### Core Definitions & Elementary Helpers -/
-
-def unorderedSumReps (A : Finset ℕ) (s : ℕ) : Finset (ℕ × ℕ) :=
-  (A ×ˢ A).filter (fun p => p.1 ≤ p.2 ∧ p.1 + p.2 = s)
 
 def IsB22 (A : Finset ℕ) : Prop :=
   ∀ s : ℕ, (unorderedSumReps A s).card ≤ 2
