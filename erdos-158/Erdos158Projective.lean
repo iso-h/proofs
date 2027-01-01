@@ -34,6 +34,12 @@ imports:
     Legendre-coupled block-fiber escape (`IsB22 W₁ ∧ IsB22 W₂ ∧ CrossB22 W₁ W₂`).
   - `theorem21_three_by_two_legendre_parity_lock`: impossibility of 3×2 modular coupling
     for every odd prime `p` via `{+1, -1}` quadratic-residue parity pigeonhole.
+* **Theorem 23 (Exact Self-Sealing Theorem for Singer Products):**
+  - `planar_not_mem_nondiagTriple_iff`: `r ∉ (H + H)^{nd} - H ↔ 2H = H + r`.
+  - `planar_nondiagTriple_compl_card_le_one` & `planar_nondiagTriple_eq_univ_of_not_two_mult`:
+    at most `1` residue is uncovered, and `0` when `2` is not a multiplier of `H`.
+  - `theorem23_group_self_sealing` & `theorem23_nat_prod_self_sealing`: exact self-sealing
+    blocking for `B × H` in `G₁ × G₂` and `mB + H` in `ℕ`.
 -/
 
 namespace Erdos158Projective
@@ -2306,5 +2312,406 @@ theorem theorem21_three_by_two_legendre_parity_lock {p : ℕ} (hp : Nat.Prime p)
   have f23 := modCoupled_legendre_flip hp hp2 ha₂ hb₂ ha₃ hb₃ h23 h32 hc23
   have f31 := modCoupled_legendre_flip hp hp2 ha₃ hb₃ ha₁ hb₁ h31 h13 hc31
   tauto
+
+/-! ## Section 3: Theorem 23 (Exact Self-Sealing Theorem for Singer Products) -/
+
+/-- Non-diagonal triple coverage `(H + H)^{nd} - H = {h₁ + h₂ - h₃ : h₁, h₂, h₃ ∈ H, h₁ ≠ h₂}`. -/
+def nondiagTriple {G : Type*} [Fintype G] [DecidableEq G] [AddCommGroup G]
+    (H : Finset G) : Finset G :=
+  Finset.univ.filter (fun r => ∃ h₁ ∈ H, ∃ h₂ ∈ H, ∃ h₃ ∈ H, h₁ ≠ h₂ ∧ h₁ + h₂ - h₃ = r)
+
+/-- Ordered sum representations `(a, b) ∈ A × A` with `a + b = s` in an abelian group. -/
+def groupOrderedSumReps {G : Type*} [DecidableEq G] [AddCommGroup G]
+    (A : Finset G) (s : G) : Finset (G × G) :=
+  (A ×ˢ A).filter (fun p => p.1 + p.2 = s)
+
+/-- Group `B₂[2]` upper bound in ordered-pair form (`≤ 4` ordered pairs per sum, implied by
+unordered `r_A(s) ≤ 2`). -/
+def IsGroupB22 {G : Type*} [DecidableEq G] [AddCommGroup G] (A : Finset G) : Prop :=
+  ∀ s : G, (groupOrderedSumReps A s).card ≤ 4
+
+/-- Integer product set `mB + H = {m * b + h : b ∈ B, h ∈ H}`. -/
+def prodSet (m : ℕ) (B H : Finset ℕ) : Finset ℕ :=
+  (B ×ˢ H).image (fun p => m * p.1 + p.2)
+
+/-- Import-free sum-shift proof of `|G| • a = 0` in any finite abelian group `G`. -/
+private lemma card_nsmul_eq_zero_of_fintype {G : Type*} [Fintype G] [DecidableEq G]
+    [AddCommGroup G] (a : G) :
+    Fintype.card G • a = 0 := by
+  have himg : (Finset.univ : Finset G).image (fun g => g + a) = Finset.univ := by
+    ext y
+    simp only [Finset.mem_image, Finset.mem_univ, true_and, iff_true]
+    exact ⟨y - a, sub_add_cancel y a⟩
+  have hinj : Function.Injective (fun g : G => g + a) := fun _ _ h => add_right_cancel h
+  have hsum : ∑ g : G, g = (∑ g : G, g) + Fintype.card G • a := by
+    calc ∑ g : G, g
+        = ∑ g ∈ (Finset.univ : Finset G).image (fun g => g + a), g := by rw [himg]
+      _ = ∑ g : G, (g + a) := Finset.sum_image (fun _ _ _ _ h => hinj h)
+      _ = (∑ g : G, g) + ∑ _g : G, a := Finset.sum_add_distrib
+      _ = (∑ g : G, g) + Fintype.card G • a := by rw [Finset.sum_const, Finset.card_univ]
+  have h0 : (∑ g : G, g) + 0 = (∑ g : G, g) + Fintype.card G • a := by
+    rw [add_zero]; exact hsum
+  exact (add_left_cancel h0).symm
+
+private lemma mul_two_nsmul_eq_zero {G : Type*} [AddCommGroup G] {a : G} (ha : a + a = 0) :
+    ∀ k : ℕ, (2 * k) • a = 0
+  | 0 => by simp
+  | k + 1 => by
+    have h : 2 * (k + 1) = 2 * k + 1 + 1 := by omega
+    rw [h, add_nsmul, add_nsmul, one_nsmul, mul_two_nsmul_eq_zero ha k, zero_add, ha]
+
+private lemma doubling_injective_of_odd_card {G : Type*} [Fintype G] [DecidableEq G]
+    [AddCommGroup G] {k : ℕ} (hodd : Fintype.card G = 2 * k + 1) :
+    Function.Injective (fun g : G => g + g) := by
+  intro a b h
+  dsimp only at h
+  have hd : (a - b) + (a - b) = 0 := by
+    have h1 : ((a - b) + (a - b)) + (b + b) = a + a := by
+      calc ((a - b) + (a - b)) + (b + b)
+          = (a - b) + ((a - b) + (b + b)) := add_assoc _ _ _
+        _ = (a - b) + (((a - b) + b) + b) := by rw [← add_assoc (a - b) b b]
+        _ = (a - b) + (a + b) := by rw [sub_add_cancel]
+        _ = (a - b) + (b + a) := by rw [add_comm a b]
+        _ = ((a - b) + b) + a := (add_assoc _ _ _).symm
+        _ = a + a := by rw [sub_add_cancel]
+    have h2 : ((a - b) + (a - b)) + (b + b) = 0 + (b + b) := by rw [h1, h, zero_add]
+    exact add_right_cancel h2
+  have hzero : (2 * k + 1) • (a - b) = 0 := by
+    rw [← hodd]; exact card_nsmul_eq_zero_of_fintype (a - b)
+  rw [add_nsmul, one_nsmul, mul_two_nsmul_eq_zero hd k, zero_add] at hzero
+  exact sub_eq_zero.mp hzero
+
+private lemma planarDiffSet_odd_card {G : Type*} [Fintype G] [DecidableEq G] [AddCommGroup G]
+    {H : Finset G} {q₀ : ℕ} (hH_diff : IsPlanarDiffSet H) (hH_card : H.card = q₀ + 1) :
+    ∃ k : ℕ, Fintype.card G = 2 * k + 1 := by
+  have hv := planarDiffSet_card H q₀ hH_diff hH_card
+  rcases Nat.even_or_odd q₀ with ⟨m, hm⟩ | ⟨m, hm⟩
+  · refine ⟨2 * m ^ 2 + m, ?_⟩
+    rw [hv, hm]; ring
+  · refine ⟨2 * m ^ 2 + 3 * m + 1, ?_⟩
+    rw [hv, hm]; ring
+
+/-- **Theorem 23A (Exact Multiplier Characterization of Uncovered Residues):**
+For any planar difference set `H ⊆ G` of size `q₀ + 1` (`q₀ ≥ 1`), a residue `r ∈ G`
+is missed by `(H + H)^{nd} - H` if and only if `2H = H + r` (`2` is a multiplier with shift `r`). -/
+theorem planar_not_mem_nondiagTriple_iff
+    {G : Type*} [Fintype G] [DecidableEq G] [AddCommGroup G]
+    {H : Finset G} {q₀ : ℕ} (hq : 1 ≤ q₀)
+    (hH_diff : IsPlanarDiffSet H) (hH_card : H.card = q₀ + 1) (r : G) :
+    r ∉ nondiagTriple H ↔ H.image (fun h => h + h) = H.image (fun h => h + r) := by
+  obtain ⟨k, hodd⟩ := planarDiffSet_odd_card hH_diff hH_card
+  have hinj2 : Function.Injective (fun g : G => g + g) := doubling_injective_of_odd_card hodd
+  have hinjr : Function.Injective (fun g : G => g + r) := fun _ _ h => add_right_cancel h
+  constructor
+  · intro hnot
+    have hr_not_H : r ∉ H := by
+      intro hrH
+      have hpos : 0 < (H.erase r).card := by
+        have := Finset.card_erase_add_one hrH; omega
+      obtain ⟨h₁, hh₁⟩ := Finset.card_pos.mp hpos
+      have hh₁_ne : h₁ ≠ r := (Finset.mem_erase.mp hh₁).1
+      have hh₁_mem : h₁ ∈ H := (Finset.mem_erase.mp hh₁).2
+      apply hnot
+      refine Finset.mem_filter.mpr ⟨Finset.mem_univ r, h₁, hh₁_mem, r, hrH, h₁, hh₁_mem,
+        hh₁_ne, ?_⟩
+      rw [add_comm, add_sub_cancel_right]
+    have hsub : H.image (fun h => h + h) ⊆ H.image (fun h => h + r) := by
+      intro y hy
+      rcases Finset.mem_image.mp hy with ⟨h, hh, rfl⟩
+      have hne : r - h ≠ 0 := sub_ne_zero.mpr (fun heq => hr_not_H (heq ▸ hh))
+      have hpos : 0 < ((H ×ˢ H).filter (fun p => p.1 - p.2 = r - h)).card := by
+        rw [hH_diff (r - h) hne]; omega
+      obtain ⟨⟨h₁, h₃⟩, hp⟩ := Finset.card_pos.mp hpos
+      simp only [Finset.mem_filter, Finset.mem_product] at hp
+      have hh1_eq : h₁ = h := by
+        by_contra hh1_ne
+        apply hnot
+        refine Finset.mem_filter.mpr ⟨Finset.mem_univ r, h₁, hp.1.1, h, hh, h₃, hp.1.2,
+          hh1_ne, ?_⟩
+        rw [sub_eq_iff_eq_add]
+        have h1 : h₁ = (r - h) + h₃ := sub_eq_iff_eq_add.mp hp.2
+        calc h₁ + h = ((r - h) + h₃) + h := by rw [h1]
+          _ = ((r - h) + h) + h₃ := add_right_comm _ _ _
+          _ = r + h₃ := by rw [sub_add_cancel]
+      subst hh1_eq
+      have h2 : h + h = h₃ + r := sub_eq_sub_imp_add_eq_add hp.2
+      exact Finset.mem_image.mpr ⟨h₃, hp.1.2, h2.symm⟩
+    have hcard_eq : (H.image (fun h => h + h)).card = (H.image (fun h => h + r)).card := by
+      rw [Finset.card_image_of_injective H hinj2, Finset.card_image_of_injective H hinjr]
+    exact Finset.eq_of_subset_of_card_le hsub (by omega)
+  · intro hmult hmem
+    have hr_not_H : r ∉ H := by
+      intro hrH
+      have hpos : 0 < (H.erase r).card := by
+        have := Finset.card_erase_add_one hrH; omega
+      obtain ⟨a, ha⟩ := Finset.card_pos.mp hpos
+      have ha_ne : a ≠ r := (Finset.mem_erase.mp ha).1
+      have ha_mem : a ∈ H := (Finset.mem_erase.mp ha).2
+      have h2a : a + a ∈ H.image (fun h => h + r) := by
+        rw [← hmult]; exact Finset.mem_image.mpr ⟨a, ha_mem, rfl⟩
+      rcases Finset.mem_image.mp h2a with ⟨b, hb, hba⟩
+      have hsub_ba : b - a = a - r := by
+        rw [sub_eq_iff_eq_add]
+        have h1 : b + r = ((a - r) + a) + r := by
+          calc b + r = a + a := hba
+            _ = a + ((a - r) + r) := by rw [sub_add_cancel]
+            _ = (a + (a - r)) + r := (add_assoc _ _ _).symm
+            _ = ((a - r) + a) + r := by rw [add_comm a (a - r)]
+        exact add_right_cancel h1
+      have hcard1 := hH_diff (a - r) (sub_ne_zero.mpr ha_ne)
+      have heq_pair : (b, a) = (a, r) := by
+        refine (Finset.card_le_one.mp (by omega : ((H ×ˢ H).filter (fun p => p.1 - p.2 = a - r)).card ≤ 1))
+          (b, a) ?_ (a, r) ?_
+        · simp only [Finset.mem_filter, Finset.mem_product]; exact ⟨⟨hb, ha_mem⟩, hsub_ba⟩
+        · simp only [Finset.mem_filter, Finset.mem_product]; exact ⟨⟨ha_mem, hrH⟩, rfl⟩
+      exact ha_ne (congrArg Prod.snd heq_pair)
+    rcases (Finset.mem_filter.mp hmem).2 with ⟨h₁, hh₁, h₂, hh₂, h₃, hh₃, hne12, hsum⟩
+    have h2h2 : h₂ + h₂ ∈ H.image (fun h => h + r) := by
+      rw [← hmult]; exact Finset.mem_image.mpr ⟨h₂, hh₂, rfl⟩
+    rcases Finset.mem_image.mp h2h2 with ⟨h₃', hh₃', hmul_eq⟩
+    have hsub1 : h₁ - h₃ = r - h₂ := by
+      rw [sub_eq_iff_eq_add]
+      have h1 : h₁ + h₂ = r + h₃ := sub_eq_iff_eq_add.mp hsum
+      have h2 : h₁ + h₂ = ((r - h₂) + h₃) + h₂ := by
+        calc h₁ + h₂ = r + h₃ := h1
+          _ = ((r - h₂) + h₂) + h₃ := by rw [sub_add_cancel]
+          _ = ((r - h₂) + h₃) + h₂ := add_right_comm _ _ _
+      exact add_right_cancel h2
+    have hsub2 : h₂ - h₃' = r - h₂ := by
+      rw [sub_eq_iff_eq_add]
+      have h2 : h₂ + h₂ = ((r - h₂) + h₃') + h₂ := by
+        calc h₂ + h₂ = h₃' + r := hmul_eq.symm
+          _ = r + h₃' := add_comm _ _
+          _ = ((r - h₂) + h₂) + h₃' := by rw [sub_add_cancel]
+          _ = ((r - h₂) + h₃') + h₂ := add_right_comm _ _ _
+      exact add_right_cancel h2
+    have hrh2 : r - h₂ ≠ 0 := sub_ne_zero.mpr (fun heq => hr_not_H (heq ▸ hh₂))
+    have hcard1 := hH_diff (r - h₂) hrh2
+    have heq_pair : (h₁, h₃) = (h₂, h₃') := by
+      refine (Finset.card_le_one.mp (by omega : ((H ×ˢ H).filter (fun p => p.1 - p.2 = r - h₂)).card ≤ 1))
+        (h₁, h₃) ?_ (h₂, h₃') ?_
+      · simp only [Finset.mem_filter, Finset.mem_product]; exact ⟨⟨hh₁, hh₃⟩, hsub1⟩
+      · simp only [Finset.mem_filter, Finset.mem_product]; exact ⟨⟨hh₂, hh₃'⟩, hsub2⟩
+    exact hne12 (congrArg Prod.fst heq_pair)
+
+/-- **Theorem 23A (At Most One Uncovered Residue):** For any planar difference set `H ⊆ G`
+of size `q₀ + 1` (`q₀ ≥ 1`), at most one element of `G` lies outside `(H + H)^{nd} - H`. -/
+theorem planar_nondiagTriple_compl_card_le_one
+    {G : Type*} [Fintype G] [DecidableEq G] [AddCommGroup G]
+    {H : Finset G} {q₀ : ℕ} (hq : 1 ≤ q₀)
+    (hH_diff : IsPlanarDiffSet H) (hH_card : H.card = q₀ + 1) :
+    (Finset.univ.filter (fun r : G => r ∉ nondiagTriple H)).card ≤ 1 := by
+  refine Finset.card_le_one.mpr (fun r₁ hr₁ r₂ hr₂ => ?_)
+  have hm₁ := (planar_not_mem_nondiagTriple_iff hq hH_diff hH_card r₁).mp (Finset.mem_filter.mp hr₁).2
+  have hm₂ := (planar_not_mem_nondiagTriple_iff hq hH_diff hH_card r₂).mp (Finset.mem_filter.mp hr₂).2
+  have hshift : H.image (fun h => h + r₁) = H.image (fun h => h + r₂) := hm₁.symm.trans hm₂
+  by_contra hne
+  obtain ⟨h₁, hh₁, h₂, hh₂, hh12⟩ := Finset.one_lt_card.mp (by omega : 1 < H.card)
+  have hmem₁ : h₁ + r₁ ∈ H.image (fun h => h + r₂) := by
+    rw [← hshift]; exact Finset.mem_image.mpr ⟨h₁, hh₁, rfl⟩
+  have hmem₂ : h₂ + r₁ ∈ H.image (fun h => h + r₂) := by
+    rw [← hshift]; exact Finset.mem_image.mpr ⟨h₂, hh₂, rfl⟩
+  rcases Finset.mem_image.mp hmem₁ with ⟨k₁, hk₁, heq₁⟩
+  rcases Finset.mem_image.mp hmem₂ with ⟨k₂, hk₂, heq₂⟩
+  have hsub_of : ∀ {k h : G}, k + r₂ = h + r₁ → k - h = r₁ - r₂ := by
+    intro k h heq
+    rw [sub_eq_iff_eq_add]
+    have h2 : k + r₂ = ((r₁ - r₂) + h) + r₂ := by
+      calc k + r₂ = h + r₁ := heq
+        _ = r₁ + h := add_comm _ _
+        _ = ((r₁ - r₂) + r₂) + h := by rw [sub_add_cancel]
+        _ = ((r₁ - r₂) + h) + r₂ := add_right_comm _ _ _
+    exact add_right_cancel h2
+  have hcard1 := hH_diff (r₁ - r₂) (sub_ne_zero.mpr hne)
+  have hpeq : (k₁, h₁) = (k₂, h₂) := by
+    refine (Finset.card_le_one.mp (by omega : ((H ×ˢ H).filter (fun p => p.1 - p.2 = r₁ - r₂)).card ≤ 1))
+      (k₁, h₁) ?_ (k₂, h₂) ?_
+    · simp only [Finset.mem_filter, Finset.mem_product]; exact ⟨⟨hk₁, hh₁⟩, hsub_of heq₁⟩
+    · simp only [Finset.mem_filter, Finset.mem_product]; exact ⟨⟨hk₂, hh₂⟩, hsub_of heq₂⟩
+  exact hh12 (congrArg Prod.snd hpeq)
+
+/-- When `2` is not a multiplier of `H`, `(H + H)^{nd} - H` covers 100% of `G`. -/
+theorem planar_nondiagTriple_eq_univ_of_not_two_mult
+    {G : Type*} [Fintype G] [DecidableEq G] [AddCommGroup G]
+    {H : Finset G} {q₀ : ℕ} (hq : 1 ≤ q₀)
+    (hH_diff : IsPlanarDiffSet H) (hH_card : H.card = q₀ + 1)
+    (hno2 : ∀ r : G, H.image (fun h => h + h) ≠ H.image (fun h => h + r)) :
+    nondiagTriple H = Finset.univ := by
+  ext r
+  simp only [Finset.mem_univ, iff_true]
+  by_contra hnot
+  exact hno2 r ((planar_not_mem_nondiagTriple_iff hq hH_diff hH_card r).mp hnot)
+
+/-- **Theorem 23A (Product-Group Self-Sealing):**
+If `H ⊆ G₂` is a planar difference set (`q₀ ≥ 1`) without multiplier `2`, then for any
+`B ⊆ G₁`, every `(x, r) ∉ B × H` with `x ∈ (B + B)^{nd} - B` violates `IsGroupB22`
+when inserted into `B × H`. -/
+theorem theorem23_group_self_sealing
+    {G₁ G₂ : Type*} [Fintype G₁] [DecidableEq G₁] [AddCommGroup G₁]
+    [Fintype G₂] [DecidableEq G₂] [AddCommGroup G₂]
+    {B : Finset G₁} {H : Finset G₂} {q₀ : ℕ} (hq : 1 ≤ q₀)
+    (hH_diff : IsPlanarDiffSet H) (hH_card : H.card = q₀ + 1)
+    (hno2 : ∀ r : G₂, H.image (fun h => h + h) ≠ H.image (fun h => h + r))
+    {x : G₁} {r : G₂} (hx : x ∈ nondiagTriple B) (hnot : (x, r) ∉ B ×ˢ H) :
+    ¬ IsGroupB22 (insert (x, r) (B ×ˢ H)) := by
+  have hr : r ∈ nondiagTriple H := by
+    rw [planar_nondiagTriple_eq_univ_of_not_two_mult hq hH_diff hH_card hno2]
+    exact Finset.mem_univ r
+  rcases (Finset.mem_filter.mp hx).2 with ⟨b₁, hb₁, b₂, hb₂, b₃, hb₃, hb12, hbx⟩
+  rcases (Finset.mem_filter.mp hr).2 with ⟨h₁, hh₁, h₂, hh₂, h₃, hh₃, hh12, hhr⟩
+  let A := insert (x, r) (B ×ˢ H)
+  let s : G₁ × G₂ := (b₁ + b₂, h₁ + h₂)
+  let p₁ : (G₁ × G₂) × (G₁ × G₂) := ((b₁, h₁), (b₂, h₂))
+  let p₂ : (G₁ × G₂) × (G₁ × G₂) := ((b₂, h₂), (b₁, h₁))
+  let p₃ : (G₁ × G₂) × (G₁ × G₂) := ((b₁, h₂), (b₂, h₁))
+  let p₄ : (G₁ × G₂) × (G₁ × G₂) := ((b₂, h₁), (b₁, h₂))
+  let p₅ : (G₁ × G₂) × (G₁ × G₂) := ((x, r), (b₃, h₃))
+  let p₆ : (G₁ × G₂) × (G₁ × G₂) := ((b₃, h₃), (x, r))
+  have hmemA : ∀ {b : G₁} {h : G₂}, b ∈ B → h ∈ H → (b, h) ∈ A := fun hb hh =>
+    Finset.mem_insert_of_mem (Finset.mem_product.mpr ⟨hb, hh⟩)
+  have hxr_ne : ∀ {b : G₁} {h : G₂}, b ∈ B → h ∈ H → (x, r) ≠ (b, h) := fun hb hh heq =>
+    hnot (heq ▸ Finset.mem_product.mpr ⟨hb, hh⟩)
+  have hsum_xr : (x, r) + (b₃, h₃) = s := by
+    refine Prod.ext ?_ ?_
+    · change x + b₃ = b₁ + b₂
+      rw [← hbx, sub_add_cancel]
+    · change r + h₃ = h₁ + h₂
+      rw [← hhr, sub_add_cancel]
+  have hsub : ({p₁, p₂, p₃, p₄, p₅, p₆} : Finset ((G₁ × G₂) × (G₁ × G₂))) ⊆
+      groupOrderedSumReps A s := by
+    intro q hq
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hq
+    simp only [groupOrderedSumReps, Finset.mem_filter, Finset.mem_product]
+    rcases hq with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ⟨⟨hmemA hb₁ hh₁, hmemA hb₂ hh₂⟩, rfl⟩
+    · exact ⟨⟨hmemA hb₂ hh₂, hmemA hb₁ hh₁⟩, Prod.ext (add_comm _ _) (add_comm _ _)⟩
+    · exact ⟨⟨hmemA hb₁ hh₂, hmemA hb₂ hh₁⟩, Prod.ext rfl (add_comm _ _)⟩
+    · exact ⟨⟨hmemA hb₂ hh₁, hmemA hb₁ hh₂⟩, Prod.ext (add_comm _ _) rfl⟩
+    · exact ⟨⟨Finset.mem_insert_self _ _, hmemA hb₃ hh₃⟩, hsum_xr⟩
+    · exact ⟨⟨hmemA hb₃ hh₃, Finset.mem_insert_self _ _⟩, (add_comm _ _).trans hsum_xr⟩
+  have hcard6 : ({p₁, p₂, p₃, p₄, p₅, p₆} : Finset ((G₁ × G₂) × (G₁ × G₂))).card = 6 := by
+    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
+      Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
+      Finset.card_insert_of_notMem, Finset.card_singleton]
+    · simp only [Finset.mem_singleton]
+      intro h; exact hxr_ne hb₃ hh₃ (congrArg Prod.fst h)
+    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+      exact ⟨fun h => hxr_ne hb₂ hh₁ (congrArg Prod.fst h).symm,
+        fun h => hxr_ne hb₁ hh₂ (congrArg Prod.snd h).symm⟩
+    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+      exact ⟨fun h => hb12 (congrArg (fun q => q.1.1) h),
+        fun h => hxr_ne hb₁ hh₂ (congrArg Prod.fst h).symm,
+        fun h => hxr_ne hb₂ hh₁ (congrArg Prod.snd h).symm⟩
+    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+      exact ⟨fun h => hb12 (congrArg (fun q => q.1.1) h).symm,
+        fun h => hh12 (congrArg (fun q => q.1.2) h).symm,
+        fun h => hxr_ne hb₂ hh₂ (congrArg Prod.fst h).symm,
+        fun h => hxr_ne hb₁ hh₁ (congrArg Prod.snd h).symm⟩
+    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+      exact ⟨fun h => hb12 (congrArg (fun q => q.1.1) h),
+        fun h => hh12 (congrArg (fun q => q.1.2) h),
+        fun h => hb12 (congrArg (fun q => q.1.1) h),
+        fun h => hxr_ne hb₁ hh₁ (congrArg Prod.fst h).symm,
+        fun h => hxr_ne hb₂ hh₂ (congrArg Prod.snd h).symm⟩
+  intro hB22
+  have hle := le_trans (hcard6 ▸ Finset.card_le_card hsub) (hB22 s)
+  omega
+
+/-- **Theorem 23B (Integer Product Self-Sealing):**
+In `ℕ`, any `x ∉ mB + H` (`∀ h ∈ H, h < m`) satisfying
+`x + (m * b₃ + h₃) = (m * b₁ + h₁) + (m * b₂ + h₂)` for `b₁ ≠ b₂ ∈ B`, `b₃ ∈ B`,
+`h₁ ≠ h₂ ∈ H`, `h₃ ∈ H` violates `IsB22 (insert x (mB + H))`. -/
+theorem theorem23_nat_prod_self_sealing
+    {m x : ℕ} {B H : Finset ℕ} (hH_lt : ∀ h ∈ H, h < m)
+    (hnot : x ∉ prodSet m B H)
+    {b₁ b₂ b₃ h₁ h₂ h₃ : ℕ}
+    (hb₁ : b₁ ∈ B) (hb₂ : b₂ ∈ B) (hb₃ : b₃ ∈ B)
+    (hh₁ : h₁ ∈ H) (hh₂ : h₂ ∈ H) (hh₃ : h₃ ∈ H)
+    (hb12 : b₁ ≠ b₂) (hh12 : h₁ ≠ h₂)
+    (heq : x + (m * b₃ + h₃) = (m * b₁ + h₁) + (m * b₂ + h₂)) :
+    ¬ IsB22 (insert x (prodSet m B H)) := by
+  have haux : ∀ {u₁ u₂ v₁ v₂ : ℕ},
+      u₁ ∈ B → u₂ ∈ B → v₁ ∈ H → v₂ ∈ H → u₁ < u₂ → v₁ ≠ v₂ →
+      x + (m * b₃ + h₃) = (m * u₁ + v₁) + (m * u₂ + v₂) →
+      ¬ IsB22 (insert x (prodSet m B H)) := by
+    intro u₁ u₂ v₁ v₂ hu₁ hu₂ hv₁ hv₂ hult hvne hsum hB22
+    let A0 := prodSet m B H
+    let A := insert x A0
+    let s := (m * u₁ + v₁) + (m * u₂ + v₂)
+    have hv₁_lt : v₁ < m := hH_lt v₁ hv₁
+    have hv₂_lt : v₂ < m := hH_lt v₂ hv₂
+    have hmul_le : m * (u₁ + 1) ≤ m * u₂ := Nat.mul_le_mul_left m hult
+    have hmul_eq : m * (u₁ + 1) = m * u₁ + m := by ring
+    have hle1 : m * u₁ + v₁ ≤ m * u₂ + v₂ := by omega
+    have hle2 : m * u₁ + v₂ ≤ m * u₂ + v₁ := by omega
+    have hmem0 : ∀ {b h : ℕ}, b ∈ B → h ∈ H → m * b + h ∈ A0 := fun hb hh =>
+      Finset.mem_image.mpr ⟨(b, h), Finset.mem_product.mpr ⟨hb, hh⟩, rfl⟩
+    let q₁ : ℕ × ℕ := (m * u₁ + v₁, m * u₂ + v₂)
+    let q₂ : ℕ × ℕ := (m * u₁ + v₂, m * u₂ + v₁)
+    let q₃ : ℕ × ℕ := if x ≤ m * b₃ + h₃ then (x, m * b₃ + h₃) else (m * b₃ + h₃, x)
+    have hq₁_mem : q₁ ∈ unorderedSumReps A s := by
+      simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product, q₁, s]
+      exact ⟨⟨Finset.mem_insert_of_mem (hmem0 hu₁ hv₁),
+        Finset.mem_insert_of_mem (hmem0 hu₂ hv₂)⟩, hle1, rfl⟩
+    have hq₂_mem : q₂ ∈ unorderedSumReps A s := by
+      simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product, q₂, s]
+      refine ⟨⟨Finset.mem_insert_of_mem (hmem0 hu₁ hv₂),
+        Finset.mem_insert_of_mem (hmem0 hu₂ hv₁)⟩, hle2, ?_⟩
+      omega
+    have hq₃_mem : q₃ ∈ unorderedSumReps A s := by
+      dsimp only [q₃]
+      split_ifs with hle
+      · simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
+        exact ⟨⟨Finset.mem_insert_self _ _, Finset.mem_insert_of_mem (hmem0 hb₃ hh₃)⟩, hle, hsum⟩
+      · simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
+        exact ⟨⟨Finset.mem_insert_of_mem (hmem0 hb₃ hh₃), Finset.mem_insert_self _ _⟩, by omega,
+          by omega⟩
+    have h12 : q₁ ≠ q₂ := by
+      intro h; have := congrArg Prod.fst h; dsimp only [q₁, q₂] at this; omega
+    have h13 : q₁ ≠ q₃ := by
+      intro h
+      dsimp only [q₁, q₃] at h
+      split_ifs at h with hle
+      · exact hnot (congrArg Prod.fst h ▸ hmem0 hu₁ hv₁)
+      · exact hnot (congrArg Prod.snd h ▸ hmem0 hu₂ hv₂)
+    have h23 : q₂ ≠ q₃ := by
+      intro h
+      dsimp only [q₂, q₃] at h
+      split_ifs at h with hle
+      · exact hnot (congrArg Prod.fst h ▸ hmem0 hu₁ hv₂)
+      · exact hnot (congrArg Prod.snd h ▸ hmem0 hu₂ hv₁)
+    have hsub : ({q₁, q₂, q₃} : Finset (ℕ × ℕ)) ⊆ unorderedSumReps A s := by
+      intro q hq
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hq
+      rcases hq with rfl | rfl | rfl
+      · exact hq₁_mem
+      · exact hq₂_mem
+      · exact hq₃_mem
+    have hcard3 : ({q₁, q₂, q₃} : Finset (ℕ × ℕ)).card = 3 := by
+      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+      · simp [h23]
+      · simp [h12, h13]
+    have hle := le_trans (hcard3 ▸ Finset.card_le_card hsub) (hB22 s)
+    omega
+  rcases lt_or_gt_of_ne hb12 with hlt | hgt
+  · exact haux hb₁ hb₂ hh₁ hh₂ hlt hh12 heq
+  · exact haux hb₂ hb₁ hh₂ hh₁ hgt (Ne.symm hh12) (by omega)
+
+/-- Zero-carry specialization of Theorem 23B: `x = m * b_x + r` with
+`b_x + b₃ = b₁ + b₂` and `r + h₃ = h₁ + h₂`. -/
+theorem theorem23_nat_prod_self_sealing_zero_carry
+    {m b_x r : ℕ} {B H : Finset ℕ} (hH_lt : ∀ h ∈ H, h < m)
+    (hnot : m * b_x + r ∉ prodSet m B H)
+    {b₁ b₂ b₃ h₁ h₂ h₃ : ℕ}
+    (hb₁ : b₁ ∈ B) (hb₂ : b₂ ∈ B) (hb₃ : b₃ ∈ B)
+    (hh₁ : h₁ ∈ H) (hh₂ : h₂ ∈ H) (hh₃ : h₃ ∈ H)
+    (hb12 : b₁ ≠ b₂) (hh12 : h₁ ≠ h₂)
+    (hb_sum : b_x + b₃ = b₁ + b₂) (hh_sum : r + h₃ = h₁ + h₂) :
+    ¬ IsB22 (insert (m * b_x + r) (prodSet m B H)) := by
+  refine theorem23_nat_prod_self_sealing hH_lt hnot hb₁ hb₂ hb₃ hh₁ hh₂ hh₃ hb12 hh12 ?_
+  calc (m * b_x + r) + (m * b₃ + h₃)
+      = m * (b_x + b₃) + (r + h₃) := by ring
+    _ = m * (b₁ + b₂) + (h₁ + h₂) := by rw [hb_sum, hh_sum]
+    _ = (m * b₁ + h₁) + (m * b₂ + h₂) := by ring
 
 end Erdos158Projective
