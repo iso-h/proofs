@@ -2433,8 +2433,13 @@ theorem planar_not_mem_nondiagTriple_iff
         calc h₁ + h = ((r - h) + h₃) + h := by rw [h1]
           _ = ((r - h) + h) + h₃ := add_right_comm _ _ _
           _ = r + h₃ := by rw [sub_add_cancel]
-      subst hh1_eq
-      have h2 : h + h = h₃ + r := sub_eq_sub_imp_add_eq_add hp.2
+      rw [hh1_eq] at hp
+      have h2 : h + h = h₃ + r := by
+        have h1 : h = (r - h) + h₃ := sub_eq_iff_eq_add.mp hp.2
+        calc h + h = ((r - h) + h₃) + h := congrArg (· + h) h1
+          _ = ((r - h) + h) + h₃ := add_right_comm _ _ _
+          _ = r + h₃ := by rw [sub_add_cancel]
+          _ = h₃ + r := add_comm _ _
       exact Finset.mem_image.mpr ⟨h₃, hp.1.2, h2.symm⟩
     have hcard_eq : (H.image (fun h => h + h)).card = (H.image (fun h => h + r)).card := by
       rw [Finset.card_image_of_injective H hinj2, Finset.card_image_of_injective H hinjr]
@@ -2463,7 +2468,7 @@ theorem planar_not_mem_nondiagTriple_iff
         refine (Finset.card_le_one.mp (by omega : ((H ×ˢ H).filter (fun p => p.1 - p.2 = a - r)).card ≤ 1))
           (b, a) ?_ (a, r) ?_
         · simp only [Finset.mem_filter, Finset.mem_product]; exact ⟨⟨hb, ha_mem⟩, hsub_ba⟩
-        · simp only [Finset.mem_filter, Finset.mem_product]; exact ⟨⟨ha_mem, hrH⟩, rfl⟩
+        · simp only [Finset.mem_filter, Finset.mem_product]; exact ⟨⟨ha_mem, hrH⟩, trivial⟩
       exact ha_ne (congrArg Prod.snd heq_pair)
     rcases (Finset.mem_filter.mp hmem).2 with ⟨h₁, hh₁, h₂, hh₂, h₃, hh₃, hne12, hsum⟩
     have h2h2 : h₂ + h₂ ∈ H.image (fun h => h + r) := by
@@ -2644,7 +2649,7 @@ theorem theorem23_nat_prod_self_sealing
     have hmul_eq : m * (u₁ + 1) = m * u₁ + m := by ring
     have hle1 : m * u₁ + v₁ ≤ m * u₂ + v₂ := by omega
     have hle2 : m * u₁ + v₂ ≤ m * u₂ + v₁ := by omega
-    have hmem0 : ∀ {b h : ℕ}, b ∈ B → h ∈ H → m * b + h ∈ A0 := fun hb hh =>
+    have hmem0 : ∀ {b h : ℕ}, b ∈ B → h ∈ H → m * b + h ∈ A0 := fun {b h} hb hh =>
       Finset.mem_image.mpr ⟨(b, h), Finset.mem_product.mpr ⟨hb, hh⟩, rfl⟩
     let q₁ : ℕ × ℕ := (m * u₁ + v₁, m * u₂ + v₂)
     let q₂ : ℕ × ℕ := (m * u₁ + v₂, m * u₂ + v₁)
