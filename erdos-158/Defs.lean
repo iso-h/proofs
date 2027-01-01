@@ -201,38 +201,45 @@ theorem isB22_toIntFinset {A : Finset ℕ}
       · intro p hp
         simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
           Finset.mem_product, Finset.mem_image] at hp
-        rcases hp.1.1 with ⟨a, ha, rfl⟩
-        rcases hp.1.2 with ⟨b, hb, rfl⟩
-        simp only [Int.toNat_ofNat, unorderedSumReps,
-          Finset.mem_filter, Finset.mem_product]
+        rcases hp.1.1 with ⟨a, ha, hpa⟩
+        rcases hp.1.2 with ⟨b, hb, hpb⟩
+        have hp' := hp
+        rw [← hpa, ← hpb] at hp'
         have hsum : ((a + b : ℕ) : ℤ) = (n : ℤ) := by
           calc
             ((a + b : ℕ) : ℤ) = (a : ℤ) + (b : ℤ) := by simp
-            _ = s := hp.2.2
+            _ = s := hp'.2.2
             _ = (n : ℤ) := hs_cast.symm
-        exact ⟨⟨ha, hb⟩, by exact_mod_cast hp.2.1,
-          by exact_mod_cast hsum⟩
+        have hleNat : a ≤ b := by exact_mod_cast hp'.2.1
+        have hsumNat : a + b = n := by exact_mod_cast hsum
+        rw [← hpa, ← hpb]
+        simp only [Int.toNat_ofNat, unorderedSumReps,
+          Finset.mem_filter, Finset.mem_product]
+        exact ⟨⟨ha, hb⟩, hleNat, hsumNat⟩
       · intro p hp q hq heq
         rcases p with ⟨x, y⟩
         rcases q with ⟨u, v⟩
         simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
           Finset.mem_product, Finset.mem_image] at hp hq
-        rcases hp.1.1 with ⟨a, ha, rfl⟩
-        rcases hp.1.2 with ⟨b, hb, rfl⟩
-        rcases hq.1.1 with ⟨c, hc, rfl⟩
-        rcases hq.1.2 with ⟨d, hd, rfl⟩
-        simp only [Int.toNat_ofNat, Prod.mk.injEq] at heq
-        rcases heq with ⟨hab, hcd⟩
-        subst c
-        subst d
-        rfl
+        rcases hp.1.1 with ⟨a, ha, hpa⟩
+        rcases hp.1.2 with ⟨b, hb, hpb⟩
+        rcases hq.1.1 with ⟨c, hc, hqc⟩
+        rcases hq.1.2 with ⟨d, hd, hqd⟩
+        have heqNat : (a, b) = (c, d) := by
+          simpa [hpa, hpb, hqc, hqd] using heq
+        rcases heqNat with ⟨rfl, rfl⟩
+        apply Prod.ext
+        · exact hpa.symm.trans hqc
+        · exact hpb.symm.trans hqd
     exact hle.trans (hA n)
   · have hne : ¬ (Z.sumReps (toIntFinset A) s).Nonempty := by
       rintro ⟨p, hp⟩
       simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
         Finset.mem_product, Finset.mem_image] at hp
-      rcases hp.1.1 with ⟨a, ha, rfl⟩
-      rcases hp.1.2 with ⟨b, hb, rfl⟩
+      rcases hp.1.1 with ⟨a, ha, hpa⟩
+      rcases hp.1.2 with ⟨b, hb, hpb⟩
+      have hp' := hp
+      rw [← hpa, ← hpb] at hp'
       omega
     have hempty := Finset.not_nonempty_iff_eq_empty.mp hne
     rw [hempty]
