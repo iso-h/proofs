@@ -424,6 +424,153 @@ theorem excessIncidences_card_le
   omega
 
 
+/-- The common right-neighbors of two columns separated by q, in the
+i-th D-block. -/
+def horizontalPairHeights (A : Finset ℕ) (D q i : ℕ) : Finset ℕ :=
+  (Finset.range D).filter (fun h =>
+    D * i + h ∈ A ∧ D * i + h + q ∈ A)
+
+/-- **Fixed-horizontal-displacement excess budget.**
+For q ≥ D, each excess common-neighbor height determines a non-square
+rectangle of horizontal side q and vertical side h - min(C i). Two
+incidences with the same vertical side would give two translates of that
+rectangle, which is impossible in a B₂[2] set. Hence there are at most
+D - 1 excess incidences across all D-blocks. -/
+theorem fixed_horizontal_excess_budget
+    {A : Finset ℕ} (hA : IsB22 A)
+    (D q T : ℕ) (hD : 0 < D) (hDq : D ≤ q) :
+    (excessIncidences (Finset.range T) (horizontalPairHeights A D q)).card
+      ≤ D - 1 := by
+  let C : ℕ → Finset ℕ := horizontalPairHeights A D q
+  apply excessIncidences_card_le (Finset.range T) C D
+  · intro i hi h hh
+    have htmp := hh
+    simp only [C, horizontalPairHeights, Finset.mem_filter, Finset.mem_range] at htmp
+    exact Finset.mem_range.mpr htmp.1
+  · intro i j h k hi hj hh hk heq
+    have hmem_i : h ∈ C i := by
+      by_cases hne : (C i).Nonempty
+      · have he : h ∈ (C i).erase ((C i).min' hne) := by
+          simpa [excessFiber, hne] using hh
+        exact (Finset.mem_erase.mp he).2
+      · simp [excessFiber, hne] at hh
+    have hmem_j : k ∈ C j := by
+      by_cases hne : (C j).Nonempty
+      · have he : k ∈ (C j).erase ((C j).min' hne) := by
+          simpa [excessFiber, hne] using hk
+        exact (Finset.mem_erase.mp he).2
+      · simp [excessFiber, hne] at hk
+    have hCi : (C i).Nonempty := ⟨h, hmem_i⟩
+    have hCj : (C j).Nonempty := ⟨k, hmem_j⟩
+    let mi : ℕ := (C i).min' hCi
+    let mj : ℕ := (C j).min' hCj
+    have hmi_mem : mi ∈ C i := by
+      simpa [mi] using Finset.min'_mem (C i) hCi
+    have hmj_mem : mj ∈ C j := by
+      simpa [mj] using Finset.min'_mem (C j) hCj
+    have hmi_le : mi ≤ h := by
+      simpa [mi] using Finset.min'_le (C i) h hmem_i
+    have hmj_le : mj ≤ k := by
+      simpa [mj] using Finset.min'_le (C j) k hmem_j
+    have hmi_ne : h ≠ mi := by
+      have he : h ∈ (C i).erase mi := by
+        simpa [excessFiber, hCi, mi] using hh
+      exact (Finset.mem_erase.mp he).1
+    have hmj_ne : k ≠ mj := by
+      have he : k ∈ (C j).erase mj := by
+        simpa [excessFiber, hCj, mj] using hk
+      exact (Finset.mem_erase.mp he).1
+    have hmi_lt : mi < D := by
+      have htmp := hmi_mem
+      simp only [C, horizontalPairHeights, Finset.mem_filter, Finset.mem_range] at htmp
+      exact htmp.1
+    have hmj_lt : mj < D := by
+      have htmp := hmj_mem
+      simp only [C, horizontalPairHeights, Finset.mem_filter, Finset.mem_range] at htmp
+      exact htmp.1
+    have hh_lt : h < D := by
+      have htmp := hmem_i
+      simp only [C, horizontalPairHeights, Finset.mem_filter, Finset.mem_range] at htmp
+      exact htmp.1
+    have hk_lt : k < D := by
+      have htmp := hmem_j
+      simp only [C, horizontalPairHeights, Finset.mem_filter, Finset.mem_range] at htmp
+      exact htmp.1
+    have hdiff : h - mi = k - mj := by
+      simpa [excessDifference, C, mi, mj, hCi, hCj] using heq
+    have hdpos : 0 < h - mi := by omega
+    have hdlt : h - mi < D := by omega
+    have hbase_i : D * i + mi ∈ A ∧ D * i + mi + q ∈ A := by
+      have htmp := hmi_mem
+      simp only [C, horizontalPairHeights, Finset.mem_filter, Finset.mem_range] at htmp
+      exact htmp.2
+    have htop_i : D * i + h ∈ A ∧ D * i + h + q ∈ A := by
+      have htmp := hmem_i
+      simp only [C, horizontalPairHeights, Finset.mem_filter, Finset.mem_range] at htmp
+      exact htmp.2
+    have hbase_j : D * j + mj ∈ A ∧ D * j + mj + q ∈ A := by
+      have htmp := hmj_mem
+      simp only [C, horizontalPairHeights, Finset.mem_filter, Finset.mem_range] at htmp
+      exact htmp.2
+    have htop_j : D * j + k ∈ A ∧ D * j + k + q ∈ A := by
+      have htmp := hmem_j
+      simp only [C, horizontalPairHeights, Finset.mem_filter, Finset.mem_range] at htmp
+      exact htmp.2
+    let a : ℕ := D * i + mi
+    let a' : ℕ := D * j + mj
+    let d : ℕ := h - mi
+    have hqpos : 0 < q := by omega
+    have hqd : q ≠ d := by omega
+    have ha : a ∈ A := by simpa [a] using hbase_i.1
+    have haq : a + q ∈ A := by simpa [a] using hbase_i.2
+    have had : a + d ∈ A := by
+      change D * i + mi + (h - mi) ∈ A
+      have heq' : D * i + mi + (h - mi) = D * i + h := by omega
+      rw [heq']
+      exact htop_i.1
+    have haqd : a + q + d ∈ A := by
+      change D * i + mi + q + (h - mi) ∈ A
+      have heq' : D * i + mi + q + (h - mi) = D * i + h + q := by omega
+      rw [heq']
+      exact htop_i.2
+    have hd_eq_j : d = k - mj := by simpa [d] using hdiff
+    have ha' : a' ∈ A := by simpa [a'] using hbase_j.1
+    have haq' : a' + q ∈ A := by simpa [a'] using hbase_j.2
+    have had' : a' + d ∈ A := by
+      change D * j + mj + d ∈ A
+      rw [hd_eq_j]
+      have heq' : D * j + mj + (k - mj) = D * j + k := by omega
+      rw [heq']
+      exact htop_j.1
+    have ha'qd : a' + q + d ∈ A := by
+      change D * j + mj + q + d ∈ A
+      rw [hd_eq_j]
+      have heq' : D * j + mj + q + (k - mj) = D * j + k + q := by omega
+      rw [heq']
+      exact htop_j.2
+    by_cases haa : a = a'
+    · have hcoord : D * i + mi = D * j + mj := by simpa [a, a'] using haa
+      have hij : i = j := by
+        by_contra hne
+        rcases lt_or_gt_of_ne hne with hlt | hgt
+        · have hstep : D * i + D ≤ D * j := by
+            calc
+              D * i + D = D * (i + 1) := by rw [Nat.mul_succ]
+              _ ≤ D * j := Nat.mul_le_mul_left D (Nat.succ_le_iff.mpr hlt)
+          omega
+        · have hstep : D * j + D ≤ D * i := by
+            calc
+              D * j + D = D * (j + 1) := by rw [Nat.mul_succ]
+              _ ≤ D * i := Nat.mul_le_mul_left D (Nat.succ_le_iff.mpr hgt)
+          omega
+      subst j
+      have hmi_mj : mi = mj := by omega
+      have hh_k : h = k := by omega
+      exact ⟨rfl, hh_k⟩
+    · exact b22_rect_translate_unique hA hqpos hdpos hqd haa
+        ha haq had haqd ha' haq' had' ha'qd
+
+
 /-!
 ## Section 1: Exact Dyadic Shell-Pair Partition Identity for `M₂(j)`
 -/
