@@ -1635,7 +1635,7 @@ theorem multi_window_jitter_density_cap_of_global_B22
     (hW_sub : ∀ t < 4 ^ L, jitterProdWindow m₀ (B t) (H t) (τ t) ⊆ A)
     (hW_disjoint : ∀ i < 4 ^ L, ∀ j < 4 ^ L, i ≠ j →
       Disjoint (jitterProdWindow m₀ (B i) (H i) (τ i))
-        (jitterProdWindow m₀ (B j) (H j) (τ j))
+        (jitterProdWindow m₀ (B j) (H j) (τ j)))
     (hden : ∀ j ≤ L, 2 ^ j * R ≤
       ∑ t ∈ Finset.range (4 ^ j),
         (jitterProdWindow m₀ (B t) (H t) (τ t)).card) :
