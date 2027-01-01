@@ -212,6 +212,7 @@ theorem isB22_toIntFinset {A : Finset ℕ}
             _ = (n : ℤ) := hs_cast.symm
         have hleNat : a ≤ b := by exact_mod_cast hp'.2.1
         have hsumNat : a + b = n := by exact_mod_cast hsum
+        change (p.1.toNat, p.2.toNat) ∈ unorderedSumReps A n
         rw [← hpa, ← hpb]
         simp only [Int.toNat_ofNat, unorderedSumReps,
           Finset.mem_filter, Finset.mem_product]
