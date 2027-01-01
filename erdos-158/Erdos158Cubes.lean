@@ -315,9 +315,11 @@ private lemma b22_rect_translate_ordered {A : Finset ℕ} (hA : IsB22 A)
       mkOrderedPair (a + q) (a' + d) ≠ mkOrderedPair (a + d) (a' + q) := by
     intro h
     rcases (mkOrderedPair_eq_iff _ _ _ _).mp h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> omega
-  exact not_three_unordered_pairs hA ha ha'qd (by dsimp [s]; omega)
-    haq ha'd (by dsimp [s]; omega)
-    had ha'q (by dsimp [s]; omega) h₁₂ h₁₃ h₂₃
+  have hs₁ : a + (a' + q + d) = s := by omega
+  have hs₂ : (a + q) + (a' + d) = s := by omega
+  have hs₃ : (a + d) + (a' + q) = s := by omega
+  exact not_three_unordered_pairs hA ha ha'qd hs₁
+    haq ha'd hs₂ had ha'q hs₃ h₁₂ h₁₃ h₂₃
 
 /-- Two distinct translates of the same non-square rectangle cannot both
 lie in a `B₂[2]` set.  No midpoint-alignment hypothesis is needed. -/
