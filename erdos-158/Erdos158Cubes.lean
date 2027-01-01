@@ -1005,13 +1005,14 @@ theorem theorem24_max_diff_le_two_sat_cap (A : Finset ℕ) (hA : IsB22 A)
   have hbound2 : 8 * ((rectSums A).card + (threeAPSums A).card) ≤ A.card * A.card + 3 * A.card := by
     cases hk : A.card with
     | zero =>
+      rw [hk] at h4 h2ch
       rw [h2ch] at h4
-      have h0 : 0 * (0 - 1) + 4 * 0 = 0 := rfl
-      rw [h0] at h4
       omega
     | succ m =>
+      rw [hk] at h4 h2ch
       have hsub : m + 1 - 1 = m := rfl
       rw [hsub] at h2ch
+      rw [h2ch] at h4
       rw [h2ch] at h4
       have hsq : (m + 1) * (m + 1) = (m + 1) * m + (m + 1) := by ring
       rw [hsq]
