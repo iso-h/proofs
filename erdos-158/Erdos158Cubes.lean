@@ -362,9 +362,9 @@ lemma excessFiber_card (S : Finset ℕ) :
   by_cases h : S.Nonempty
   · rw [excessFiber, dif_pos h]
     rw [Finset.card_erase_of_mem (Finset.min'_mem S h)]
-    simp
+    simp [h]
   · rw [excessFiber, dif_neg h]
-    simp
+    simp [h]
 
 lemma excessIncidences_card_eq_sum (B : Finset ℕ) (C : ℕ → Finset ℕ) :
     (excessIncidences B C).card =
@@ -413,7 +413,7 @@ theorem excessIncidences_card_le
     have h := hinj b₁ b₂ h₁ h₂ hb₁ hb₂ hh₁ hh₂ hxy
     rcases h with ⟨rfl, rfl⟩
     rfl
-  exact Finset.card_le_card_of_injOn (excessDifference C) hmaps hinjOn
+  simpa using Finset.card_le_card_of_injOn (excessDifference C) hmaps hinjOn
 
 /-!
 ## Section 1: Exact Dyadic Shell-Pair Partition Identity for `M₂(j)`
