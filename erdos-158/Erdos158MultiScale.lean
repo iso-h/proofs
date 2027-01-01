@@ -109,7 +109,7 @@ private lemma offDiag_card_eq_mul_pred {α : Type*} [DecidableEq α] (s : Finset
   | zero => simp
   | succ k =>
     have hid : (k + 1) * (k + 1) = (k + 1) * k + (k + 1) := by ring
-    omega
+    rw [Nat.add_sub_cancel, hid, Nat.add_sub_cancel]
 
 private lemma two_mul_card_strictPairs (S : Finset ℕ) :
     2 * (strictPairs S).card = S.card * (S.card - 1) := by
@@ -392,7 +392,7 @@ theorem harmonic_l2_block_lb (w : ℕ → ℕ) (L R : ℕ)
         _ ≤ 2 ^ (L - j) * (∑ t ∈ Finset.range (4 ^ j), w t) :=
             Nat.mul_le_mul_left _ (hden j hjL)
     have hconst : ∑ _j ∈ Finset.range L, 2 ^ L * R = L * (2 ^ L * R) := by
-      simp [Finset.sum_const, smul_eq_mul]
+      simp [Finset.sum_const]
     have hlast : 2 * (2 ^ L * R) ≤ 2 * (∑ t ∈ Finset.range (4 ^ L), w t) :=
       Nat.mul_le_mul_left 2 (hden L le_rfl)
     rw [hconst] at hterm
@@ -413,10 +413,7 @@ theorem harmonic_l2_block_lb (w : ℕ → ℕ) (L R : ℕ)
   have hR : (∑ t ∈ Finset.range (4 ^ L), (w t) ^ 2) * ((3 * L + 4) * 4 ^ L) =
       ((3 * L + 4) * ∑ t ∈ Finset.range (4 ^ L), (w t) ^ 2) * 4 ^ L := by ring
   rw [hL, hR] at hsq
-  have hpos : 0 < 4 ^ L := by
-    induction L with
-    | zero => simp
-    | succ k ih => rw [pow_succ]; omega
+  have hpos : 0 < 4 ^ L := Nat.pow_pos (by decide : 0 < 4)
   exact Nat.le_of_mul_le_mul_right hsq hpos
 
 private lemma block_pairwiseDisjoint (A : Finset ℕ) (D T : ℕ) :
@@ -562,14 +559,12 @@ theorem rect_pairs_short_le_four_mul_shortSatSums (A : Finset ℕ) (D : ℕ) (hA
     intro s _
     set Ts := T.filter (fun x => f x = s)
     by_cases hne : Ts.Nonempty
-    · obtain ⟨⟨d₀, a₀, b₀⟩, hx₀⟩ := hne
+    · obtain ⟨⟨d₀', a₀', b₀'⟩, hx₀⟩ := hne
       simp only [Ts, T, G, f, Finset.mem_filter, Finset.mem_biUnion, Finset.mem_Ico,
         Finset.mem_image, Finset.mem_offDiag, fiber] at hx₀
-      rcases hx₀ with ⟨⟨d₀', ⟨hd₀1, _⟩, ⟨a₀', b₀'⟩, ⟨⟨ha₀A, ha₀dA⟩, ⟨hb₀A, hb₀dA⟩, hab₀⟩, hEq0⟩, hs₀⟩
-      have hd0 : d₀' = d₀ := congrArg Prod.fst hEq0
-      have ha0 : a₀' = a₀ := congrArg (fun z => z.2.1) hEq0
-      have hb0 : b₀' = b₀ := congrArg (fun z => z.2.2) hEq0
-      subst hd0; subst ha0; subst hb0
+      rcases hx₀ with ⟨⟨d₀, ⟨hd₀1, _⟩, ⟨a₀, b₀⟩, ⟨⟨ha₀A, ha₀dA⟩, ⟨hb₀A, hb₀dA⟩, hab₀⟩, hEq0⟩, hs₀⟩
+      simp only [Prod.mk.injEq] at hEq0
+      rcases hEq0 with ⟨rfl, rfl, rfl⟩
       let q₁ : ℕ × ℕ := (min a₀ (b₀ + d₀), max a₀ (b₀ + d₀))
       let q₂ : ℕ × ℕ := (min b₀ (a₀ + d₀), max b₀ (a₀ + d₀))
       have hq₁ : q₁ ∈ unorderedSumReps A s := mem_unorderedSumReps_minmax ha₀A hb₀dA (by omega)
@@ -609,14 +604,12 @@ theorem rect_pairs_short_le_four_mul_shortSatSums (A : Finset ℕ) (D : ℕ) (hA
       have hle_target : Ts.card ≤ target.card := by
         refine Finset.card_le_card_of_injOn (fun x => x.2) ?_ ?_
         · intro x hx
-          rcases x with ⟨d, a, b⟩
+          rcases x with ⟨d', a', b'⟩
           simp only [Finset.mem_coe, Ts, T, G, f, Finset.mem_filter, Finset.mem_biUnion,
             Finset.mem_Ico, Finset.mem_image, Finset.mem_offDiag, fiber] at hx
-          rcases hx with ⟨⟨d', ⟨hd1, _⟩, ⟨a', b'⟩, ⟨⟨haA, hadA⟩, ⟨hbA, hbdA⟩, hab⟩, hEq⟩, hsum⟩
-          have hd' : d' = d := congrArg Prod.fst hEq
-          have ha' : a' = a := congrArg (fun z => z.2.1) hEq
-          have hb' : b' = b := congrArg (fun z => z.2.2) hEq
-          subst hd'; subst ha'; subst hb'
+          rcases hx with ⟨⟨d, ⟨hd1, _⟩, ⟨a, b⟩, ⟨⟨haA, hadA⟩, ⟨hbA, hbdA⟩, hab⟩, hEq⟩, hsum⟩
+          simp only [Prod.mk.injEq] at hEq
+          rcases hEq with ⟨rfl, rfl, rfl⟩
           let p₁ : ℕ × ℕ := (min a (b + d), max a (b + d))
           let p₂ : ℕ × ℕ := (min b (a + d), max b (a + d))
           have hp₁ : p₁ ∈ unorderedSumReps A s := mem_unorderedSumReps_minmax haA hbdA (by omega)
@@ -654,7 +647,7 @@ theorem rect_pairs_short_le_four_mul_shortSatSums (A : Finset ℕ) (D : ℕ) (hA
       simp
   calc ∑ s ∈ shortSatSums A D, (T.filter (fun x => f x = s)).card
       ≤ ∑ _s ∈ shortSatSums A D, 4 := Finset.sum_le_sum hfib
-    _ = 4 * (shortSatSums A D).card := by simp [Finset.sum_const, smul_eq_mul, mul_comm]
+    _ = 4 * (shortSatSums A D).card := by simp [Finset.sum_const, mul_comm]
 
 /-- **Theorem 16c (Unconditional Linear-Density `S₂` Lower Bound).**
 If `A` is `B₂[2]` and satisfies the 4-adic density threshold up to `4^L * D` with
@@ -673,7 +666,7 @@ theorem linear_density_s2_lb (A : Finset ℕ) {D : ℕ} (hD : 0 < D) (L R : ℕ)
     omega
   have hcs := sum_mul_sq_le_sq_mul_sq_nat (Finset.Ico 1 D) (diffCount A) (fun _ => 1)
   have hones : ∑ _d ∈ Finset.Ico 1 D, (1 : ℕ) ^ 2 = D - 1 := by
-    simp [Finset.sum_const, smul_eq_mul, Nat.card_Ico]
+    simp [Finset.sum_const, Nat.card_Ico]
   have hsum1 : ∑ d ∈ Finset.Ico 1 D, diffCount A d * 1 = shortDiffMass A D := by
     simp [shortDiffMass]
   have hsumsq : ∑ d ∈ Finset.Ico 1 D, (diffCount A d) ^ 2 ≤
@@ -694,8 +687,10 @@ theorem linear_density_s2_lb (A : Finset ℕ) {D : ℕ} (hD : 0 < D) (L R : ℕ)
       _ = 4 * S * D + M₁ * D := by ring
   have h1 : 2 * D * D ≤ M₁ * D := Nat.mul_le_mul_right D h2D
   have h2 : 2 * D * M₁ ≤ M₁ * M₁ := Nat.mul_le_mul_right M₁ h2D
-  have hcomb : 2 * D * D + M₁ * D ≤ 4 * S * D + M₁ * D := by
-    have heq : 2 * D * M₁ = M₁ * D + M₁ * D := by ring
+  have hcomb : 2 * (D * D) + M₁ * D ≤ 2 * ((2 * S) * D) + M₁ * D := by
+    have hL : 2 * (D * D) = 2 * D * D := by ring
+    have hR : 2 * ((2 * S) * D) = 4 * S * D := by ring
+    have hM : 2 * D * M₁ = M₁ * D + M₁ * D := by ring
     omega
   have hcancel : D * D ≤ (2 * S) * D := by omega
   exact Nat.le_of_mul_le_mul_right hcancel hD
@@ -712,6 +707,7 @@ private lemma card_prodWindow {m₀ : ℕ} {B H : Finset ℕ} (hH : ∀ h ∈ H,
   · exact Finset.card_product B H
   · intro p hp q hq hEq
     simp only [Finset.mem_coe, Finset.mem_product] at hp hq
+    dsimp only at hEq
     have hu : p.1 = q.1 := by
       by_contra hne
       exact mul_add_ne_of_ne (hH p.2 hp.2) (hH q.2 hq.2) hne hEq
@@ -730,6 +726,7 @@ theorem product_window_diffs_disjoint {m₀ : ℕ} {B₁ H₁ B₂ H₂ : Finset
   simp only [Finset.mem_product, posDiffs, strictPairs, Finset.mem_image, Finset.mem_filter] at hp1 hp2
   rcases hp1 with ⟨⟨⟨u₁, u₂⟩, ⟨⟨hu1, hu2⟩, hult⟩, hdB1⟩, ⟨⟨h₁, h₂⟩, ⟨⟨hh1, hh2⟩, hhlt⟩, hdH1⟩⟩
   rcases hp2 with ⟨⟨⟨v₁, v₂⟩, ⟨⟨hv1, hv2⟩, hvlt⟩, hdB2⟩, ⟨⟨k₁, k₂⟩, ⟨⟨hk1, hk2⟩, hklt⟩, hdH2⟩⟩
+  simp only at hult hhlt hvlt hklt hdB1 hdH1 hdB2 hdH2
   let s := m₀ * (u₁ + v₂) + (h₁ + k₂)
   let p1 : ℕ × ℕ := (m₀ * u₁ + h₁, m₀ * v₂ + k₂)
   let p2 : ℕ × ℕ := (m₀ * u₁ + h₂, m₀ * v₂ + k₁)
@@ -786,10 +783,11 @@ theorem weighted_multi_window_product_lock (m₀ M_B H_max T : ℕ)
     simp only [Finset.mem_coe, Finset.mem_range] at hi hj
     exact product_window_diffs_disjoint (hH_lt i hi) (hcross i hi j hj hij)
   have hsub : (Finset.range T).biUnion D ⊆ Finset.Ico 1 M_B ×ˢ Finset.Ico 1 H_max := by
-    intro p hp
+    intro ⟨p1, p2⟩ hp
     simp only [Finset.mem_biUnion, Finset.mem_range, D, Finset.mem_product, posDiffs,
       strictPairs, Finset.mem_image, Finset.mem_filter] at hp
-    rcases hp with ⟨t, ht, ⟨⟨u₁, u₂⟩, ⟨⟨hu1, hu2⟩, hult⟩, rfl⟩, ⟨⟨h₁, h₂⟩, ⟨⟨hh1, hh2⟩, hhlt⟩, rfl⟩⟩
+    rcases hp with ⟨t, ht, ⟨⟨u₁, u₂⟩, ⟨⟨hu1, hu2⟩, hult⟩, hdB⟩, ⟨⟨h₁, h₂⟩, ⟨⟨hh1, hh2⟩, hhlt⟩, hdH⟩⟩
+    simp only at hult hhlt hdB hdH
     have hu2_lt := Finset.mem_range.mp (hB_sub t ht hu2)
     have hh2_lt := Finset.mem_range.mp (hH_sub t ht hh2)
     simp only [Finset.mem_product, Finset.mem_Ico]
@@ -873,7 +871,7 @@ theorem sheared_modulus_lock {m₁ m₂ M_B H_max : ℕ} {B₀ H₀ : Finset ℕ
     simp only [Finset.mem_coe, strictPairs, Finset.mem_filter, Finset.mem_product] at hp hq
     have hp_rep : p ∈ unorderedSumReps H₀ (p.1 + p.2) := by
       simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
-      exact ⟨hp.1, le_of_lt hp.2, rfl⟩
+      exact ⟨hp.1, le_of_lt hp.2, trivial⟩
     have hq_rep : q ∈ unorderedSumReps H₀ (p.1 + p.2) := by
       simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
       exact ⟨hq.1, le_of_lt hq.2, hEq.symm⟩
@@ -894,6 +892,7 @@ theorem sheared_modulus_lock {m₁ m₂ M_B H_max : ℕ} {B₀ H₀ : Finset ℕ
       Finset.mem_product] at hx1 hx2
     rcases hx1 with ⟨_, ⟨⟨h₁, h₁'⟩, ⟨⟨hh1, hh1'⟩, hlt1⟩, rfl⟩, hx1⟩
     rcases hx2 with ⟨_, ⟨⟨h₂, h₂'⟩, ⟨⟨hh2, hh2'⟩, hlt2⟩, rfl⟩, hx2⟩
+    simp only at hlt1 hlt2 hx1 hx2
     let S := m₁ * v₂ + m₂ * v₁ + (h₁ + h₁')
     let p1 : ℕ × ℕ := (m₁ * v₂ + h₁, m₂ * v₁ + h₁')
     let p2 : ℕ × ℕ := (m₁ * v₂ + h₁', m₂ * v₁ + h₁)
@@ -946,10 +945,10 @@ theorem sheared_modulus_lock {m₁ m₂ M_B H_max : ℕ} {B₀ H₀ : Finset ℕ
   have hcard := Finset.card_le_card hsub
   rw [Finset.card_biUnion hdisj, Finset.card_range] at hcard
   have htr_card : ∀ v ∈ B₀, (trans v).card = S_ord.card := fun v _ =>
-    Finset.card_image_of_injective _ (fun _ _ h => by dsimp at h; omega)
+    Finset.card_image_of_injective _ (fun _ _ h => by omega)
   have hsum : ∑ v ∈ B₀, (trans v).card = B₀.card * S_ord.card := by
     rw [Finset.sum_congr rfl htr_card]
-    simp [Finset.sum_const, smul_eq_mul]
+    simp [Finset.sum_const]
   rw [hsum] at hcard
   calc B₀.card * (H₀.card * (H₀.card - 1))
       = B₀.card * (2 * S_ord.card) := by rw [← hS_card]
@@ -982,6 +981,7 @@ theorem multi_window_cherry_involution_disjoint {W₁ W₂ : Finset ℕ} (hcross
     Finset.mem_product] at hp1 hp2
   rcases hp1 with ⟨⟨x₁, x₂, x₃⟩, ⟨⟨hx1, hx2, hx3⟩, hx12, hx23⟩, hp1⟩
   rcases hp2 with ⟨_, ⟨⟨y₁, y₂, y₃⟩, ⟨⟨hy1, hy2, hy3⟩, hy12, hy23⟩, rfl⟩, hp2⟩
+  simp only at hx12 hx23 hy12 hy23 hp1 hp2
   have hd1 : x₂ - x₁ = (y₃ - y₁) - (y₂ - y₁) := by
     have := congrArg Prod.fst (hp1.trans hp2.symm)
     simpa using this
@@ -1009,6 +1009,7 @@ private lemma boxShapes_subset_cherryShapes (W : Finset ℕ) :
   intro p hp
   simp only [boxShapes, Finset.mem_image, Finset.mem_filter, Finset.mem_product] at hp
   rcases hp with ⟨⟨x, b₁, b₂, b₃⟩, ⟨⟨hx, hb1, _, hb3⟩, h1, h2, hbox⟩, rfl⟩
+  simp only at h1 h2 hbox
   simp only [cherryShapes, Finset.mem_image, Finset.mem_filter, Finset.mem_product]
   exact ⟨(x, b₁, b₃), ⟨⟨hx, hb1, hb3⟩, h1, by omega⟩, rfl⟩
 
@@ -1017,6 +1018,7 @@ private lemma boxShapes_subset_involution_cherryShapes (W : Finset ℕ) :
   intro p hp
   simp only [boxShapes, Finset.mem_image, Finset.mem_filter, Finset.mem_product] at hp
   rcases hp with ⟨⟨x, b₁, b₂, b₃⟩, ⟨⟨hx, _, hb2, hb3⟩, h1, h2, hbox⟩, rfl⟩
+  simp only at h1 h2 hbox
   simp only [Finset.mem_image, cherryShapes, cherryInvolution, Finset.mem_filter,
     Finset.mem_product]
   refine ⟨(b₂ - x, b₃ - x), ⟨(x, b₂, b₃), ⟨⟨hx, hb2, hb3⟩, by omega, by omega⟩, rfl⟩, ?_⟩
@@ -1047,6 +1049,7 @@ theorem multi_window_box_shapes_card_bound (m T : ℕ) (W : ℕ → Finset ℕ)
     simp only [Finset.mem_biUnion, Finset.mem_range, boxShapes, Finset.mem_image,
       Finset.mem_filter, Finset.mem_product] at hp
     rcases hp with ⟨t, ht, ⟨x, b₁, b₂, b₃⟩, ⟨⟨_, _, _, hb3⟩, h1, h2, hbox⟩, rfl⟩
+    simp only at h1 h2 hbox
     have hb3_lt := Finset.mem_range.mp (hsub t ht hb3)
     simp only [strictPairs, Finset.mem_filter, Finset.mem_product, Finset.mem_Ico]
     exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by omega⟩
@@ -1132,6 +1135,7 @@ private lemma sum_quotFiber_pairs_le {W : Finset ℕ} {m₀ M_B : ℕ}
       Finset.mem_product] at hd1 hd2
     rcases hd1 with ⟨⟨q₁, q₂⟩, ⟨⟨⟨a₁, ⟨ha1, hra1⟩, hqa1⟩, ⟨a₂, ⟨ha2, hra2⟩, hqa2⟩⟩, hqlt⟩, hdq⟩
     rcases hd2 with ⟨⟨p₁, p₂⟩, ⟨⟨⟨b₁, ⟨hb1, hrb1⟩, hqb1⟩, ⟨b₂, ⟨hb2, hrb2⟩, hqb2⟩⟩, hplt⟩, hdp⟩
+    simp only at hqlt hdq hplt hdp hqa1 hqa2 hqb1 hqb2
     have ha1_eq : m₀ * q₁ + w₁0 % m₀ = a₁ := by rw [← hqa1, ← hra1]; exact Nat.div_add_mod a₁ m₀
     have ha2_eq : m₀ * q₂ + w₁0 % m₀ = a₂ := by rw [← hqa2, ← hra2]; exact Nat.div_add_mod a₂ m₀
     have hb1_eq : m₀ * p₁ + w₂0 % m₀ = b₁ := by rw [← hqb1, ← hrb1]; exact Nat.div_add_mod b₁ m₀
@@ -1167,11 +1171,14 @@ private lemma sum_quotFiber_pairs_le {W : Finset ℕ} {m₀ M_B : ℕ}
     intro d hd
     simp only [Finset.mem_biUnion, D, posDiffs, strictPairs, quotFiber, Finset.mem_image,
       Finset.mem_filter, Finset.mem_product] at hd
-    rcases hd with ⟨r, _, ⟨q₁, q₂⟩, ⟨⟨_, ⟨w₂, ⟨hw2, _⟩, rfl⟩⟩, hlt⟩, rfl⟩
+    rcases hd with ⟨r, _, ⟨q₁, q₂⟩, ⟨⟨_, ⟨w₂, ⟨hw2, _⟩, hq2⟩⟩, hlt⟩, rfl⟩
+    simp only at hlt hq2
     have hw2_lt : w₂ < M_B * m₀ := by
       rw [mul_comm]
       exact Finset.mem_range.mp (hW_sub hw2)
-    have hq2_lt : w₂ / m₀ < M_B := (Nat.div_lt_iff_lt_mul hm₀).mpr hw2_lt
+    have hq2_lt : q₂ < M_B := by
+      rw [← hq2]
+      exact (Nat.div_lt_iff_lt_mul hm₀).mpr hw2_lt
     simp only [Finset.mem_Ico]
     exact ⟨by omega, by omega⟩
   have hcard := Finset.card_le_card hsub
@@ -1206,7 +1213,7 @@ theorem sidon_product_almost_injective {W : Finset ℕ} {m₀ M_B : ℕ}
       W.card := by
     rw [card_eq_sum_quotFiber W m₀]
     have hones : (resProj W m₀).card = ∑ _r ∈ resProj W m₀, 1 := by
-      simp [Finset.sum_const, smul_eq_mul]
+      simp [Finset.sum_const]
     rw [hones, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun r hr => ?_
     simp only [resProj, Finset.mem_image] at hr
@@ -1228,7 +1235,7 @@ theorem sidon_product_collapse {W : Finset ℕ} {m₀ M_B : ℕ}
   have hsum_sub : ∑ r ∈ resProj W m₀, ((quotFiber W m₀ r).card - 1) =
       W.card - (resProj W m₀).card := by
     have hones : (resProj W m₀).card = ∑ _r ∈ resProj W m₀, 1 := by
-      simp [Finset.sum_const, smul_eq_mul]
+      simp [Finset.sum_const]
     have hadd : (∑ r ∈ resProj W m₀, ((quotFiber W m₀ r).card - 1)) + (resProj W m₀).card =
         W.card := by
       rw [card_eq_sum_quotFiber W m₀, hones, ← Finset.sum_add_distrib]
@@ -1246,7 +1253,7 @@ theorem sidon_product_collapse {W : Finset ℕ} {m₀ M_B : ℕ}
       W.card - (resProj W m₀).card := by
     simpa using hsum_sub
   have hones : ∑ _r ∈ resProj W m₀, (1 : ℕ) ^ 2 = (resProj W m₀).card := by
-    simp [Finset.sum_const, smul_eq_mul]
+    simp [Finset.sum_const]
   have hsq_le : ∑ r ∈ resProj W m₀, ((quotFiber W m₀ r).card - 1) ^ 2 ≤ 2 * (M_B - 1) := by
     have hstep : ∑ r ∈ resProj W m₀, ((quotFiber W m₀ r).card - 1) ^ 2 ≤
         ∑ r ∈ resProj W m₀, (quotFiber W m₀ r).card * ((quotFiber W m₀ r).card - 1) := by
