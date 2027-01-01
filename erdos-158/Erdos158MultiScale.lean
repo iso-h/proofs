@@ -1374,6 +1374,7 @@ private lemma strictPairs_card_two_mul (S : Finset ℕ) : 2 * (strictPairs S).ca
 private lemma sidon_sq_le_four_mul_posDiffs {S : Finset ℕ} (hS : Erdos158.N.IsSidon S) (h2 : 2 ≤ S.card) : S.card ^ 2 ≤ 4 * (posDiffs S).card := by
   have hinj : Set.InjOn (fun p : ℕ × ℕ => p.2 - p.1) (strictPairs S) := by
     intro p₁ hp₁ p₂ hp₂ heq; simp only [Finset.mem_coe, strictPairs, Finset.mem_filter, Finset.mem_product] at hp₁ hp₂
+    change p₁.2 - p₁.1 = p₂.2 - p₂.1 at heq
     have hsum : p₁.2 + p₂.1 = p₂.2 + p₁.1 := by
       calc
         p₁.2 + p₂.1 = (p₁.2 - p₁.1 + p₁.1) + p₂.1 := by
