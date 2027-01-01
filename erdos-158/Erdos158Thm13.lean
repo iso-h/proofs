@@ -10,7 +10,7 @@ import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
-open Erdos158.N (unorderedSumReps)
+open Erdos158.N (unorderedSumReps fiber)
 
 /-!
 # Theorem 13: Exact Finite $S_2$-Energy Bridge for $B_2[2]$ Sets (Erdős Problem #158)
@@ -35,10 +35,6 @@ namespace Erdos158Thm13
 /-- `A` is a `B_2[2]` set: every sum has at most 2 unordered representations. -/
 def IsB22 (A : Finset ℕ) : Prop :=
   ∀ s : ℕ, (unorderedSumReps A s).card ≤ 2
-
-/-- Difference fiber `S_d(A) = {a ∈ A : a + d ∈ A}`. -/
-def fiber (A : Finset ℕ) (d : ℕ) : Finset ℕ :=
-  A.filter (fun a => a + d ∈ A)
 
 /-- Difference multiplicity `r_{A-A}(d) = |S_d(A)|`. -/
 def diffCount (A : Finset ℕ) (d : ℕ) : ℕ :=

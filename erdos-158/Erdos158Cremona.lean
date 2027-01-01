@@ -9,7 +9,7 @@ import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
 
-open Erdos158.N (unorderedSumReps)
+open Erdos158.N (unorderedSumReps crossSumReps CrossB22)
 
 /-!
 # Erdős Problem #158 — Cremona–Collineation Integer Sidon Escape (Theorem 22)
@@ -47,14 +47,6 @@ def IsB22 (A : Finset ℕ) : Prop :=
 /-- `A ⊆ ℕ` is Sidon (`B₂[1]`) if every sum has at most `1` unordered representation. -/
 def IsSidon (A : Finset ℕ) : Prop :=
   ∀ s : ℕ, (unorderedSumReps A s).card ≤ 1
-
-/-- Ordered cross-sum representations `(a, b) ∈ A × B` with `a + b = s`. -/
-def crossSumReps (A B : Finset ℕ) (s : ℕ) : Finset (ℕ × ℕ) :=
-  (A ×ˢ B).filter (fun p => p.1 + p.2 = s)
-
-/-- Cross-sum `A + B` has at most `2` ordered representations at every sum `s`. -/
-def CrossB22 (A B : Finset ℕ) : Prop :=
-  ∀ s : ℕ, (crossSumReps A B s).card ≤ 2
 
 /-- Product set `m₀ B₀ + H₀ = {m₀ * b + h : b ∈ B₀, h ∈ H₀}`. -/
 def prodSet (m₀ : ℕ) (B₀ H₀ : Finset ℕ) : Finset ℕ :=

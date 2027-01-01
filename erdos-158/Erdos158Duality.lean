@@ -21,10 +21,6 @@ open Erdos158.N
 
 /-! ### 1. Core Definitions -/
 
-/-- Difference fiber `S_d(A) = {a ∈ A : a + d ∈ A}`. -/
-def fiber (A : Finset ℕ) (d : ℕ) : Finset ℕ :=
-  A.filter (fun a => a + d ∈ A)
-
 /-- Cross-difference count: `|{(a₁, a₂) ∈ A₁ × A₂ : a₂ = a₁ + d}|`. -/
 def crossDiffCount (A₁ A₂ : Finset ℕ) (d : ℕ) : ℕ :=
   ((A₁ ×ˢ A₂).filter (fun p => p.2 = p.1 + d)).card

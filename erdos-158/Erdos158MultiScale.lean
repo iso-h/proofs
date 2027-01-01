@@ -8,7 +8,7 @@ import Mathlib.Data.Finset.Prod
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
 
-open Erdos158.N (unorderedSumReps)
+open Erdos158.N (unorderedSumReps crossSumReps CrossB22 fiber strictPairs posDiffs)
 
 /-!
 # Erdős Problem #158 — Multi-Scale & Multi-Window Locks (Theorems 16–19)
@@ -47,18 +47,6 @@ def IsB22 (A : Finset ℕ) : Prop :=
 def IsSidon (A : Finset ℕ) : Prop :=
   ∀ s : ℕ, (unorderedSumReps A s).card ≤ 1
 
-/-- Ordered cross-sum representations `(a, b) ∈ A × B` with `a + b = s`. -/
-def crossSumReps (A B : Finset ℕ) (s : ℕ) : Finset (ℕ × ℕ) :=
-  (A ×ˢ B).filter (fun p => p.1 + p.2 = s)
-
-/-- Cross-window `B₂[2]` condition `max_s r_{A + B}(s) ≤ 2`. -/
-def CrossB22 (A B : Finset ℕ) : Prop :=
-  ∀ s : ℕ, (crossSumReps A B s).card ≤ 2
-
-/-- Difference fiber `S_d(A) = {a ∈ A | a + d ∈ A}`. -/
-def fiber (A : Finset ℕ) (d : ℕ) : Finset ℕ :=
-  A.filter (fun a => a + d ∈ A)
-
 /-- Difference multiplicity `r_A(d) = |S_d(A)|`. -/
 def diffCount (A : Finset ℕ) (d : ℕ) : ℕ :=
   (fiber A d).card
@@ -78,14 +66,6 @@ def block (A : Finset ℕ) (D t : ℕ) : Finset ℕ :=
 /-- Element count `w_t = |A ∩ [tD, (t+1)D)|`. -/
 def blockCount (A : Finset ℕ) (D t : ℕ) : ℕ :=
   (block A D t).card
-
-/-- Strictly increasing pairs `(a, b) ∈ S × S` with `a < b`. -/
-def strictPairs (S : Finset ℕ) : Finset (ℕ × ℕ) :=
-  (S ×ˢ S).filter (fun p => p.1 < p.2)
-
-/-- Positive difference set `(S - S)⁺ = {b - a | a < b ∈ S}`. -/
-def posDiffs (S : Finset ℕ) : Finset ℕ :=
-  (strictPairs S).image (fun p => p.2 - p.1)
 
 private lemma sq_eq_mul_pred_add (n : ℕ) : n ^ 2 = n * (n - 1) + n := by
   cases n with

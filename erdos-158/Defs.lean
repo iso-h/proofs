@@ -116,6 +116,26 @@ def IsSidon (S : Finset ℕ) : Prop :=
 def unorderedSumReps (A : Finset ℕ) (s : ℕ) : Finset (ℕ × ℕ) :=
   (A ×ˢ A).filter (fun p => p.1 ≤ p.2 ∧ p.1 + p.2 = s)
 
+/-- Difference fiber `S_d(A) = {a ∈ A : a + d ∈ A}`. -/
+def fiber (A : Finset ℕ) (d : ℕ) : Finset ℕ :=
+  A.filter (fun a => a + d ∈ A)
+
+/-- Ordered cross-sum representations `(a, b) ∈ A × B` with `a + b = s`. -/
+def crossSumReps (A B : Finset ℕ) (s : ℕ) : Finset (ℕ × ℕ) :=
+  (A ×ˢ B).filter (fun p => p.1 + p.2 = s)
+
+/-- Cross-sum `A + B` has at most `2` ordered representations at every sum `s`. -/
+def CrossB22 (A B : Finset ℕ) : Prop :=
+  ∀ s : ℕ, (crossSumReps A B s).card ≤ 2
+
+/-- Strict ordered pairs `(a, b) ∈ A × A` with `a < b`. -/
+def strictPairs (A : Finset ℕ) : Finset (ℕ × ℕ) :=
+  (A ×ˢ A).filter (fun p => p.1 < p.2)
+
+/-- Positive difference set `(A - A)⁺ = {b - a : a < b ∈ A}`. -/
+def posDiffs (A : Finset ℕ) : Finset ℕ :=
+  (strictPairs A).image (fun p => p.2 - p.1)
+
 end N
 
 end Erdos158
