@@ -844,7 +844,7 @@ private lemma dvd_sub_modNat {p : ℕ} (hp : 0 < p) (x : ℤ) :
     refine ⟨((n / p : ℕ) : ℤ), ?_⟩
     have h := Nat.div_add_mod n p
     have hcast : (p : ℤ) * ((n / p : ℕ) : ℤ) + ((n % p : ℕ) : ℤ) = (n : ℤ) := by exact_mod_cast h
-    dsimp only [modNat]
+    change (n : ℤ) - ((n % p : ℕ) : ℤ) = (p : ℤ) * ((n / p : ℕ) : ℤ)
     omega
   | negSucc n =>
     refine ⟨-(((n / p : ℕ) : ℤ) + 1), ?_⟩
@@ -1067,7 +1067,8 @@ private lemma qnr_mul_qnr_isQR {p : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2) {x y
                 calc 2 * p = p * 2 := by ring
                   _ ≤ p * q := Nat.mul_le_mul_left p hge
               omega
-          right; omega
+          rw [hq1, mul_one] at hq
+          right; dsimp only [k₂]; omega
       · rintro (rfl | rfl)
         · refine ⟨Finset.mem_Ico.mpr ⟨hk₁_pos, hk₁_lt⟩, ?_⟩
           have h1 := dvd_sub_modNat hp.pos ((k₁ : ℤ) ^ 2)
@@ -1532,6 +1533,7 @@ theorem quadWindow_translate_overlap_le_two {p i j : ℕ} (hp : Nat.Prime p)
     ((quadWindow p i).filter (fun (x : ℕ) => ∃ y ∈ quadWindow p j, (x : ℤ) = (y : ℤ) + t)).card ≤ 2 := by
   let S : Finset ℕ := (quadWindow p i).filter
     (fun (x : ℕ) => ∃ y ∈ quadWindow p j, (x : ℤ) = (y : ℤ) + t)
+  change S.card ≤ 2
   by_contra hgt
   have h3 : 3 ≤ S.card := by omega
   obtain ⟨x₁, hx₁⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
@@ -1758,7 +1760,7 @@ theorem quadPencilLift_isB22 {p m : ℕ} {u : ℕ → ℕ}
         omega
       have hpair_eq : (u d₁, u d₂) = (u c₁, u c₂) := by
         have hsid := hu_sidon (u c₁ + u c₂)
-        refine Finset.card_le_one.mp hsid ?_ ?_
+        refine Finset.card_le_one.mp hsid (a := (u d₁, u d₂)) ?_ (b := (u c₁, u c₂)) ?_
         · simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
           exact ⟨⟨⟨d₁, hd₁, rfl⟩, ⟨d₂, hd₂, rfl⟩⟩, hud_le, hu_sum⟩
         · simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
@@ -1919,8 +1921,8 @@ theorem twoBlockPencil_isB22 {p M a b : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2)
             · have := hlt_a q₂.1 ha1'; have := hlt_a q₂.2 ha; omega
             · rcases Finset.mem_image.mp hb1' with ⟨y, _, hy⟩; omega
           · rcases Finset.mem_image.mp hb with ⟨y, _, hy⟩; omega
-        have hf1 : q₁.1 = q₂.1 := congrArg Prod.fst heq
-        have hf2 : q₁.2 - M = q₂.2 - M := congrArg Prod.snd heq
+        have hf1 : q₁.1 = q₂.1 := by simpa [f] using congrArg Prod.fst heq
+        have hf2 : q₁.2 - M = q₂.2 - M := by simpa [f] using congrArg Prod.snd heq
         exact Prod.ext hf1 (by omega)
       calc (unorderedSumReps W s).card
           = ((unorderedSumReps W s).image f).card := (Finset.card_image_of_injOn hinj).symm
@@ -2059,7 +2061,7 @@ theorem theorem21_two_by_two_escape {p M a₁ b₁ a₂ b₂ : ℕ}
             · have := hlt ha'; have := hlt ha; omega
             · rcases Finset.mem_image.mp hb' with ⟨y, _, hy⟩; omega
           · rcases Finset.mem_image.mp hb with ⟨y, _, hy⟩; omega
-        exact Prod.ext (congrArg Prod.fst heq) (by
+        exact Prod.ext (by simpa [fA] using congrArg Prod.fst heq) (by
           have := congrArg Prod.snd heq; dsimp only [fA] at this; omega)
       let fB : ℕ × ℕ → ℕ × ℕ := fun q => (q.1 - M, q.2)
       have hsubB : B.image fB ⊆ crossSumReps (quadWindow p b₁) (quadWindow p a₂) (s - M) := by
@@ -2084,7 +2086,8 @@ theorem theorem21_two_by_two_escape {p M a₁ b₁ a₂ b₂ : ℕ}
         have h1 := (Finset.mem_filter.mp (Finset.mem_coe.mp hq₁)).2
         have h2 := (Finset.mem_filter.mp (Finset.mem_coe.mp hq₂)).2
         exact Prod.ext (by
-          have := congrArg Prod.fst heq; dsimp only [fB] at this; omega) (congrArg Prod.snd heq)
+          have := congrArg Prod.fst heq; dsimp only [fB] at this; omega)
+          (by simpa [fB] using congrArg Prod.snd heq)
       have hA_le : A.card ≤ (crossSumReps (quadWindow p a₁) (quadWindow p b₂) (s - M)).card := by
         rw [← Finset.card_image_of_injOn hinjA]; exact Finset.card_le_card hsubA
       have hB_le : B.card ≤ (crossSumReps (quadWindow p b₁) (quadWindow p a₂) (s - M)).card := by
@@ -2094,6 +2097,7 @@ theorem theorem21_two_by_two_escape {p M a₁ b₁ a₂ b₂ : ℕ}
       have hcoup := modCoupling_of_vertex_lock_qnr hp hp2 h12 h21 hlock hqnr
         (((s - M) / (3 * p) : ℕ) : ℤ) (((s - M) % (3 * p) : ℕ) : ℤ)
       unfold modCouplingCount at hcoup
+      change (crossSumReps W₁ W₂ s).card ≤ 2
       omega
     · let f : ℕ × ℕ → ℕ × ℕ := fun q => (q.1 - M, q.2 - M)
       have hboth : ∀ q ∈ crossSumReps W₁ W₂ s,
@@ -2158,7 +2162,7 @@ theorem theorem21_two_by_two_witness_p7 {M : ℕ} (hM : 294 ≤ M) :
     rintro ⟨_, t, ht⟩
     let r := modNat 7 t
     have hr_lt : r < 7 := modNat_lt (by omega) t
-    have htr : (7 : ℤ) ∣ t - (r : ℤ) := dvd_sub_modNat (by omega) t
+    have htr : (7 : ℤ) ∣ t - (r : ℤ) := dvd_sub_modNat (p := 7) (by omega) t
     have hr_sq : (7 : ℤ) ∣ (r : ℤ) ^ 2 - 48 := by
       have hid : (r : ℤ) ^ 2 - 48 =
           (t ^ 2 - ((4 : ℤ) + 4) * (1 + 5)) - (t + (r : ℤ)) * (t - (r : ℤ)) := by ring
@@ -2166,7 +2170,7 @@ theorem theorem21_two_by_two_witness_p7 {M : ℕ} (hM : 294 ≤ M) :
       exact dvd_sub ht (dvd_mul_of_dvd_right htr _)
     rcases hr_sq with ⟨q, hq⟩
     rcases (by omega : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5 ∨ r = 6) with
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
+      hr0 | hr0 | hr0 | hr0 | hr0 | hr0 | hr0 <;> (rw [hr0] at hq; omega)
   refine theorem21_two_by_two_escape hp7 (by omega) (by omega)
     (by omega) (by omega) (by omega) (by omega)
     (by omega) (by omega) (by omega) (by omega)
@@ -2180,7 +2184,7 @@ theorem theorem21_two_by_two_witness_p7 {M : ℕ} (hM : 294 ≤ M) :
 lemma modCoupled_legendre_flip {p : ℕ} (hp : Nat.Prime p) (hp2 : p ≠ 2)
     {a₁ b₁ a₂ b₂ : ℤ}
     (ha₁ : ¬ ((p : ℤ) ∣ a₁)) (hb₁ : ¬ ((p : ℤ) ∣ b₁))
-    (ha₂ : ¬ ((p : ℤ) ∣ a₂)) (hb₂ : ¬ ((p : ℤ) ∣ b₂))
+    (_ha₂ : ¬ ((p : ℤ) ∣ a₂)) (hb₂ : ¬ ((p : ℤ) ∣ b₂))
     (h12 : ¬ ((p : ℤ) ∣ a₁ + b₂)) (h21 : ¬ ((p : ℤ) ∣ b₁ + a₂))
     (hcoup : IsModCoupledB22 p a₁ b₁ a₂ b₂) :
     IsQR p (a₁ * b₁) ↔ ¬ IsQR p (a₂ * b₂) := by
