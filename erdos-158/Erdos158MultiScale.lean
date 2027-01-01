@@ -1266,14 +1266,14 @@ theorem sumset_window_diffs_disjoint {D : ℕ} {X₁ H₁ X₂ H₂ : Finset ℕ
   let q₃ : ℕ × ℕ := (x₁' + h₁, x₂ + h₂')
   have hmem₁ : q₁ ∈ crossSumReps (sumsetWindow X₁ H₁) (sumsetWindow X₂ H₂) s := by
     simp only [crossSumReps, sumsetWindow, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
-    refine ⟨⟨⟨(x₁, h₁), Finset.mem_product.mpr ⟨hx₁, hh₁⟩, rfl⟩, ⟨(x₂', h₂'), Finset.mem_product.mpr ⟨hx₂', hh₂'⟩, rfl⟩⟩, rfl⟩
+    refine ⟨⟨⟨(x₁, h₁), ⟨hx₁, hh₁⟩, rfl⟩, ⟨(x₂', h₂'), ⟨hx₂', hh₂'⟩, rfl⟩⟩, rfl⟩
   have hmem₂ : q₂ ∈ crossSumReps (sumsetWindow X₁ H₁) (sumsetWindow X₂ H₂) s := by
     simp only [crossSumReps, sumsetWindow, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
-    refine ⟨⟨⟨(x₁, h₁'), Finset.mem_product.mpr ⟨hx₁, hh₁'⟩, rfl⟩, ⟨(x₂', h₂), Finset.mem_product.mpr ⟨hx₂', hh₂⟩, rfl⟩⟩, ?_⟩
+    refine ⟨⟨⟨(x₁, h₁'), ⟨hx₁, hh₁'⟩, rfl⟩, ⟨(x₂', h₂), ⟨hx₂', hh₂⟩, rfl⟩⟩, ?_⟩
     dsimp [q₂, s]; omega
   have hmem₃ : q₃ ∈ crossSumReps (sumsetWindow X₁ H₁) (sumsetWindow X₂ H₂) s := by
     simp only [crossSumReps, sumsetWindow, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
-    refine ⟨⟨⟨(x₁', h₁), Finset.mem_product.mpr ⟨hx₁', hh₁⟩, rfl⟩, ⟨(x₂, h₂'), Finset.mem_product.mpr ⟨hx₂, hh₂'⟩, rfl⟩⟩, ?_⟩
+    refine ⟨⟨⟨(x₁', h₁), ⟨hx₁', hh₁⟩, rfl⟩, ⟨(x₂, h₂'), ⟨hx₂, hh₂'⟩, rfl⟩⟩, ?_⟩
     dsimp [q₃, s]; omega
   have hq12 : q₁ ≠ q₂ := by intro h; have := congrArg Prod.fst h; dsimp [q₁, q₂] at this; omega
   have hq13 : q₁ ≠ q₃ := by intro h; have := congrArg Prod.fst h; dsimp [q₁, q₃] at this; omega
@@ -1381,7 +1381,7 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
               m₀ * b₂ + J ≤ m₀ * b₂ + m₀ := Nat.add_le_add_left hJle _
               _ = m₀ * (b₂ + 1) := by omega
               _ ≤ m₀ * b₁ := hstep
-          have hx₂ : m₀ * b₂ + τ t b₂ < m₀ * b₂ + J :=
+          have hx₂ : m₀ * b₂ + τ i b₂ < m₀ * b₂ + J :=
             Nat.add_lt_add_left hτ2 _
           omega
       have := Nat.mul_le_mul_left m₀ hb_lt; omega
@@ -1422,6 +1422,10 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
         apply Finset.sum_congr rfl
         intro k hk
         rw [Finset.mem_Ico] at hk
+        have hmk : 2 * J ≤ m₀ * k := by
+          calc
+            2 * J ≤ (2 * J) * k := Nat.le_mul_of_pos_right _ hk.1
+            _ ≤ m₀ * k := Nat.mul_le_mul_right k hJ2
         rw [Nat.card_Ico]
         omega
       _ = (M_B - 1) * (2 * J - 1) := by
