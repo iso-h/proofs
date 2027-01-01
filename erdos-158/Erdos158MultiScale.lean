@@ -1577,9 +1577,13 @@ theorem sum_blockPairExcessAt_le
           apply Finset.mem_filter.mpr
           refine ⟨Finset.mem_range.mpr ?_, hmod⟩
           have hmodlt : p.1 % M < M := Nat.mod_lt p.1 hM
-          have hdivmod := Nat.div_add_mod p.1 M
-          dsimp [t]
-          omega
+          have hdivmod :
+              p.1 = M * (p.1 / M) + p.1 % M := by
+            simpa [Nat.mul_comm] using (Nat.div_add_mod p.1 M).symm
+          calc
+            p.1 = M * (p.1 / M) + p.1 % M := hdivmod
+            _ < M * (p.1 / M) + M := Nat.add_lt_add_left hmodlt _
+            _ = (p.1 / M + 1) * M := by ring
         have hlocal : p.1 ∈ blockPairStartsInBlock M t Δ := by
           unfold blockPairStartsInBlock
           exact Finset.mem_filter.mpr ⟨hlocalStart, by rfl⟩
