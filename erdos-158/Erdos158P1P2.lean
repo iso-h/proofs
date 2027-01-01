@@ -381,7 +381,7 @@ lemma diff_decode {p a_lo b_lo a_hi b_hi d : ℕ}
         Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (Nat.mod_lt d hp)] at hmod
     have hhi_mul : 4 * p * b_hi = 4 * p * (a_hi + d / (4 * p)) := by omega
     have hhi : b_hi = a_hi + d / (4 * p) := Nat.mul_left_cancel hp hhi_mul
-    omega
+    exact ⟨by rw [← hmod]; omega, by rw [hhi]; omega⟩
   · right
     have h1 : (4 * p + b_lo - a_lo) + 4 * p * b_hi =
         d % (4 * p) + 4 * p * (a_hi + d / (4 * p) + 1) := by
@@ -392,7 +392,7 @@ lemma diff_decode {p a_lo b_lo a_hi b_hi d : ℕ}
         Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (Nat.mod_lt d hp)] at hmod
     have hhi_mul : 4 * p * b_hi = 4 * p * (a_hi + d / (4 * p) + 1) := by omega
     have hhi : b_hi = a_hi + d / (4 * p) + 1 := Nat.mul_left_cancel hp hhi_mul
-    omega
+    exact ⟨by rw [← hmod]; omega, by rw [hhi]; omega⟩
 
 theorem p1p2_diffFiber_le_four {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) {d : ℕ} (hd : 1 ≤ d) :
     (diffFiber (p1p2 p) d).card ≤ 4 := by
@@ -550,7 +550,7 @@ theorem p1p2_diffFiber_le_four {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) {d : ℕ} 
       obtain ⟨hlo12, hhi12⟩ := branch_unique (by omega) (by omega) (by omega) (by omega) heq₁ heq₂
       obtain ⟨hlo13, hhi13⟩ := branch_unique (by omega) (by omega) (by omega) (by omega) heq₁ heq₃
       set Δ : ZMod p := (y₁ : ZMod p) - x₁
-      set H : ZMod p := (((2 * y₁ * y₁) % p : ℤ) - ((x₁ * x₁) % p : ℤ) : ℤ)
+      set H : ZMod p := Int.cast ((((2 * y₁ * y₁) % p : ℕ) : ℤ) - (((x₁ * x₁) % p : ℕ) : ℤ))
       have mk_q : ∀ x y : ℕ, ((1 + 2 * y : ℤ) - (2 * x : ℤ) = (1 + 2 * y₁ : ℤ) - (2 * x₁ : ℤ)) →
           (((2 * y * y) % p : ℤ) - ((x * x) % p : ℤ) = ((2 * y₁ * y₁) % p : ℤ) - ((x₁ * x₁) % p : ℤ)) →
           (1 : ZMod p) * (x : ZMod p) ^ 2 + (4 * Δ) * (x : ZMod p) + (2 * Δ ^ 2 - H) = 0 := by
@@ -596,7 +596,7 @@ theorem p1p2_diffFiber_le_four {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) {d : ℕ} 
       obtain ⟨hlo12, hhi12⟩ := branch_unique (by omega) (by omega) (by omega) (by omega) heq₁ heq₂
       obtain ⟨hlo13, hhi13⟩ := branch_unique (by omega) (by omega) (by omega) (by omega) heq₁ heq₃
       set Δ : ZMod p := (y₁ : ZMod p) - x₁
-      set H : ZMod p := (((y₁ * y₁) % p : ℤ) - ((2 * x₁ * x₁) % p : ℤ) : ℤ)
+      set H : ZMod p := Int.cast ((((y₁ * y₁) % p : ℕ) : ℤ) - (((2 * x₁ * x₁) % p : ℕ) : ℤ))
       have mk_q : ∀ x y : ℕ, ((2 * y : ℤ) - (1 + 2 * x : ℤ) = (2 * y₁ : ℤ) - (1 + 2 * x₁ : ℤ)) →
           (((y * y) % p : ℤ) - ((2 * x * x) % p : ℤ) = ((y₁ * y₁) % p : ℤ) - ((2 * x₁ * x₁) % p : ℤ)) →
           (-1 : ZMod p) * (x : ZMod p) ^ 2 + (2 * Δ) * (x : ZMod p) + (Δ ^ 2 - H) = 0 := by
