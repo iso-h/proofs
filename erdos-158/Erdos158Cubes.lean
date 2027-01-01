@@ -609,7 +609,6 @@ theorem blockPair_total_excess_budget
     _ = (Finset.Ico 1 M).card * (D - 1) := by simp
     _ = (M - 1) * (D - 1) := by
       rw [Nat.card_Ico]
-      omega
 
 
 
