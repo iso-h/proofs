@@ -1486,6 +1486,7 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
     intro p hp; rcases Finset.mem_biUnion.mp hp with ⟨t, ht, hp_t⟩; simp only [S_act, Finset.mem_filter, Finset.mem_range] at ht
     rcases p with ⟨Δ, d⟩; rw [Finset.mem_product] at hp_t ⊢; constructor
     · rcases Finset.mem_image.mp hp_t.1 with ⟨⟨x₁, x₂⟩, hx, rfl⟩; simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hx
+      have horder := hx.2
       rcases Finset.mem_image.mp hx.1.1 with ⟨b₁, hb₁, rfl⟩; rcases Finset.mem_image.mp hx.1.2 with ⟨b₂, hb₂, rfl⟩
       have hb₁_lt := Finset.mem_range.mp (hB_sub t ht.1 hb₁); have hb₂_lt := Finset.mem_range.mp (hB_sub t ht.1 hb₂)
       have hτ1 := hτ_lt t ht.1 b₁ hb₁; have hτ2 := hτ_lt t ht.1 b₂ hb₂
@@ -1505,7 +1506,7 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
               _ ≤ m₀ * b₁ := hstep
           have hx₂ : m₀ * b₂ + τ t b₂ < m₀ * b₂ + J :=
             Nat.add_lt_add_left hτ2 _
-          change m₀ * b₁ + τ t b₁ < m₀ * b₂ + τ t b₂ at hx.2
+          change m₀ * b₁ + τ t b₁ < m₀ * b₂ + τ t b₂ at horder
           omega
       have hbounds := jittered_diff_bounds hJ hJ2 hτ1 hτ2 hb_lt
       refine Finset.mem_biUnion.mpr ⟨b₂ - b₁, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
