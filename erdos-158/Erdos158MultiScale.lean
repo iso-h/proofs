@@ -1305,7 +1305,7 @@ private lemma strictPairs_card_two_mul (S : Finset ℕ) : 2 * (strictPairs S).ca
   have hsub : S.card * S.card - S.card = S.card * (S.card - 1) := by cases S.card <;> simp [Nat.mul_succ]
   omega
 
-private lemma sidon_sq_le_four_mul_posDiffs {S : Finset ℕ} (hS : IsSidon S) (h2 : 2 ≤ S.card) : S.card ^ 2 ≤ 4 * (posDiffs S).card := by
+private lemma sidon_sq_le_four_mul_posDiffs {S : Finset ℕ} (hS : Erdos158.N.IsSidon S) (h2 : 2 ≤ S.card) : S.card ^ 2 ≤ 4 * (posDiffs S).card := by
   have hinj : Set.InjOn (fun p : ℕ × ℕ => p.2 - p.1) (strictPairs S) := by
     intro p₁ hp₁ p₂ hp₂ heq; simp only [Finset.mem_coe, strictPairs, Finset.mem_filter, Finset.mem_product] at hp₁ hp₂
     rcases hS p₁.2 hp₁.1.2 p₂.1 hp₂.1.1 p₂.2 hp₂.1.2 p₁.1 hp₁.1.1 (by omega) with ⟨h1, h2'⟩ | ⟨h1, _⟩
@@ -1316,7 +1316,7 @@ private lemma sidon_sq_le_four_mul_posDiffs {S : Finset ℕ} (hS : IsSidon S) (h
   have hsq : S.card ^ 2 ≤ 2 * (S.card * (S.card - 1)) := by cases S.card with | zero => omega | succ n => have : 1 ≤ n := by omega; nlinarith
   omega
 
-private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ} {τ : ℕ → ℕ} (hJ2 : 2 * J ≤ m₀) (hτ : ∀ b ∈ B, τ b < J) (hB : IsSidon B) (h2 : 2 ≤ B.card) : B.card ^ 2 ≤ 4 * (posDiffs (jitterBase m₀ B τ)).card := by
+private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ} {τ : ℕ → ℕ} (hJ2 : 2 * J ≤ m₀) (hτ : ∀ b ∈ B, τ b < J) (hB : Erdos158.N.IsSidon B) (h2 : 2 ≤ B.card) : B.card ^ 2 ≤ 4 * (posDiffs (jitterBase m₀ B τ)).card := by
   let f : ℕ → ℕ := fun b => m₀ * b + τ b
   have hf_mono : ∀ b₁ ∈ B, ∀ b₂ ∈ B, b₁ < b₂ → f b₁ < f b₂ := by
     intro b₁ hb₁ b₂ hb₂ hlt; have h1 := hτ b₁ hb₁; have h2' := hτ b₂ hb₂; dsimp [f]; have : m₀ * (b₁ + 1) ≤ m₀ * b₂ := Nat.mul_le_mul_left m₀ hlt; omega
@@ -1339,10 +1339,17 @@ private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ}
     · omega
   have hle : (strictPairs B).card ≤ (posDiffs (jitterBase m₀ B τ)).card := by rw [← Finset.card_image_of_injOn hinj]; exact Finset.card_le_card hmap_sub
   have hsp := strictPairs_card_two_mul B
-  have hsq : B.card ^ 2 ≤ 2 * (B.card * (B.card - 1)) := by cases B.card with | zero => omega | succ n => have : 1 ≤ n := by omega; nlinarith
+  have hsq : B.card ^ 2 ≤ 2 * (B.card * (B.card - 1)) := by
+    cases B.card with
+    | zero => omega
+    | succ n =>
+      have hn : 1 ≤ n := by omega
+      have hsub : n + 1 - 1 = n := by omega
+      rw [hsub]
+      nlinarith
   omega
 
-theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : J + D ≤ m₀) (hB_sub : ∀ t < T, B t ⊆ Finset.range M_B) (hH_sub : ∀ t < T, H t ⊆ Finset.range D) (hτ_lt : ∀ t < T, ∀ b ∈ B t, τ t b < J) (hB_sid : ∀ t < T, IsSidon (B t)) (hH_sid : ∀ t < T, IsSidon (H t)) (hcross : ∀ i < T, ∀ j < T, i ≠ j → CrossB22 (jitterProdWindow m₀ (B i) (H i) (τ i)) (jitterProdWindow m₀ (B j) (H j) (τ j))) : ∑ t ∈ (Finset.range T).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card), (jitterProdWindow m₀ (B t) (H t) (τ t)).card ^ 2 ≤ 16 * (M_B - 1) * (2 * J - 1) * (D - 1) := by
+theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : J + D ≤ m₀) (hB_sub : ∀ t < T, B t ⊆ Finset.range M_B) (hH_sub : ∀ t < T, H t ⊆ Finset.range D) (hτ_lt : ∀ t < T, ∀ b ∈ B t, τ t b < J) (hB_sid : ∀ t < T, Erdos158.N.IsSidon (B t)) (hH_sid : ∀ t < T, Erdos158.N.IsSidon (H t)) (hcross : ∀ i < T, ∀ j < T, i ≠ j → CrossB22 (jitterProdWindow m₀ (B i) (H i) (τ i)) (jitterProdWindow m₀ (B j) (H j) (τ j))) : ∑ t ∈ (Finset.range T).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card), (jitterProdWindow m₀ (B t) (H t) (τ t)).card ^ 2 ≤ 16 * (M_B - 1) * (2 * J - 1) * (D - 1) := by
   let S_act := (Finset.range T).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card)
   let U_X : Finset ℕ := (Finset.Ico 1 M_B).biUnion (fun k => Finset.Ico (m₀ * k + 1 - J) (m₀ * k + J))
   let U_H : Finset ℕ := Finset.Ico 1 D
@@ -1425,7 +1432,7 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
     _ ≤ 16 * ((M_B - 1) * (2 * J - 1) * (D - 1)) := Nat.mul_le_mul_left 16 hsum_card
     _ = 16 * (M_B - 1) * (2 * J - 1) * (D - 1) := by ring
 
-theorem multi_window_jitter_density_cap (m₀ M_B D J L R : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : J + D ≤ m₀) (hB_sub : ∀ t < 4 ^ L, B t ⊆ Finset.range M_B) (hH_sub : ∀ t < 4 ^ L, H t ⊆ Finset.range D) (hτ_lt : ∀ t < 4 ^ L, ∀ b ∈ B t, τ t b < J) (hB_sid : ∀ t < 4 ^ L, IsSidon (B t)) (hH_sid : ∀ t < 4 ^ L, IsSidon (H t)) (hnondeg : ∀ t < 4 ^ L, 2 ≤ (B t).card ∧ 2 ≤ (H t).card) (hcross : ∀ i < 4 ^ L, ∀ j < 4 ^ L, i ≠ j → CrossB22 (jitterProdWindow m₀ (B i) (H i) (τ i)) (jitterProdWindow m₀ (B j) (H j) (τ j))) (hden : ∀ j ≤ L, 2 ^ j * R ≤ ∑ t ∈ Finset.range (4 ^ j), (jitterProdWindow m₀ (B t) (H t) (τ t)).card) : (L + 2) ^ 2 * R ^ 2 ≤ (3 * L + 4) * (16 * (M_B - 1) * (2 * J - 1) * (D - 1)) := by
+theorem multi_window_jitter_density_cap (m₀ M_B D J L R : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : J + D ≤ m₀) (hB_sub : ∀ t < 4 ^ L, B t ⊆ Finset.range M_B) (hH_sub : ∀ t < 4 ^ L, H t ⊆ Finset.range D) (hτ_lt : ∀ t < 4 ^ L, ∀ b ∈ B t, τ t b < J) (hB_sid : ∀ t < 4 ^ L, Erdos158.N.IsSidon (B t)) (hH_sid : ∀ t < 4 ^ L, Erdos158.N.IsSidon (H t)) (hnondeg : ∀ t < 4 ^ L, 2 ≤ (B t).card ∧ 2 ≤ (H t).card) (hcross : ∀ i < 4 ^ L, ∀ j < 4 ^ L, i ≠ j → CrossB22 (jitterProdWindow m₀ (B i) (H i) (τ i)) (jitterProdWindow m₀ (B j) (H j) (τ j))) (hden : ∀ j ≤ L, 2 ^ j * R ≤ ∑ t ∈ Finset.range (4 ^ j), (jitterProdWindow m₀ (B t) (H t) (τ t)).card) : (L + 2) ^ 2 * R ^ 2 ≤ (3 * L + 4) * (16 * (M_B - 1) * (2 * J - 1) * (D - 1)) := by
   have h1 := harmonic_l2_block_lb (fun t => (jitterProdWindow m₀ (B t) (H t) (τ t)).card) L R hden
   have h2 := weighted_multi_window_jitter_lock m₀ M_B D J (4 ^ L) B H τ hJ hJ2 hcarry hB_sub hH_sub hτ_lt hB_sid hH_sid hcross
   have hfilt : (Finset.range (4 ^ L)).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card) = Finset.range (4 ^ L) := by ext t; simp only [Finset.mem_filter, Finset.mem_range, and_iff_left_iff_imp]; exact hnondeg t
