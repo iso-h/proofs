@@ -1240,6 +1240,26 @@ def jitterBase (m₀ : ℕ) (B : Finset ℕ) (τ : ℕ → ℕ) : Finset ℕ :=
 def jitterProdWindow (m₀ : ℕ) (B H : Finset ℕ) (τ : ℕ → ℕ) : Finset ℕ :=
   sumsetWindow (jitterBase m₀ B τ) H
 
+/-- A bounded jitter changes a positive base difference by at most J - 1. -/
+private lemma jittered_diff_bounds {m J b₁ b₂ t₁ t₂ : ℕ}
+    (hJ : 0 < J) (hJ2 : 2 * J ≤ m) (ht₁ : t₁ < J) (ht₂ : t₂ < J)
+    (hb : b₁ < b₂) :
+    m * (b₂ - b₁) + 1 - J ≤ (m * b₂ + t₂) - (m * b₁ + t₁) ∧
+      (m * b₂ + t₂) - (m * b₁ + t₁) < m * (b₂ - b₁) + J := by
+  have hgap : 1 ≤ b₂ - b₁ := by omega
+  have hm : J ≤ m := by omega
+  have hmul : m * b₂ = m * b₁ + m * (b₂ - b₁) := by
+    have h := (Nat.mul_sub_left_distrib m b₂ b₁).symm
+    omega
+  have hmgap : m ≤ m * (b₂ - b₁) := Nat.mul_le_mul_left m hgap
+  have hle : m * b₁ + t₁ ≤ m * b₂ + t₂ := by
+    rw [hmul]
+    omega
+  have hcancel := Nat.sub_add_cancel hle
+  rw [hmul] at hcancel
+  omega
+
+
 theorem sumset_window_diffs_disjoint {D : ℕ} {X₁ H₁ X₂ H₂ : Finset ℕ}
     (hH₁ : ∀ h ∈ H₁, h < D)
     (hsep : ∀ x₁ ∈ X₁, ∀ x₂ ∈ X₁, x₁ < x₂ → D ≤ x₂ - x₁)
@@ -1308,18 +1328,38 @@ private lemma strictPairs_card_two_mul (S : Finset ℕ) : 2 * (strictPairs S).ca
 private lemma sidon_sq_le_four_mul_posDiffs {S : Finset ℕ} (hS : Erdos158.N.IsSidon S) (h2 : 2 ≤ S.card) : S.card ^ 2 ≤ 4 * (posDiffs S).card := by
   have hinj : Set.InjOn (fun p : ℕ × ℕ => p.2 - p.1) (strictPairs S) := by
     intro p₁ hp₁ p₂ hp₂ heq; simp only [Finset.mem_coe, strictPairs, Finset.mem_filter, Finset.mem_product] at hp₁ hp₂
-    rcases hS p₁.2 hp₁.1.2 p₂.1 hp₂.1.1 p₂.2 hp₂.1.2 p₁.1 hp₁.1.1 (by omega) with ⟨h1, h2'⟩ | ⟨h1, _⟩
+    have hsum : p₁.2 + p₂.1 = p₂.2 + p₁.1 := by
+      calc
+        p₁.2 + p₂.1 = (p₁.2 - p₁.1 + p₁.1) + p₂.1 := by
+          rw [Nat.sub_add_cancel (Nat.le_of_lt hp₁.2)]
+        _ = (p₂.2 - p₂.1 + p₂.1) + p₁.1 := by
+          rw [heq]
+          omega
+        _ = p₂.2 + p₁.1 := by
+          rw [Nat.sub_add_cancel (Nat.le_of_lt hp₂.2)]
+    rcases hS p₁.2 hp₁.1.2 p₂.1 hp₂.1.1 p₂.2 hp₂.1.2 p₁.1 hp₁.1.1 hsum with ⟨h1, h2'⟩ | ⟨h1, _⟩
     · exact Prod.ext h2'.symm h1
     · omega
   have hpd : (posDiffs S).card = (strictPairs S).card := Finset.card_image_of_injOn hinj
   have hsp := strictPairs_card_two_mul S; rw [hpd]
-  have hsq : S.card ^ 2 ≤ 2 * (S.card * (S.card - 1)) := by cases S.card with | zero => omega | succ n => have : 1 ≤ n := by omega; nlinarith
+  have hsq : S.card ^ 2 ≤ 2 * (S.card * (S.card - 1)) :=
+    sq_le_two_mul_mul_pred h2
   omega
 
 private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ} {τ : ℕ → ℕ} (hJ2 : 2 * J ≤ m₀) (hτ : ∀ b ∈ B, τ b < J) (hB : Erdos158.N.IsSidon B) (h2 : 2 ≤ B.card) : B.card ^ 2 ≤ 4 * (posDiffs (jitterBase m₀ B τ)).card := by
   let f : ℕ → ℕ := fun b => m₀ * b + τ b
   have hf_mono : ∀ b₁ ∈ B, ∀ b₂ ∈ B, b₁ < b₂ → f b₁ < f b₂ := by
-    intro b₁ hb₁ b₂ hb₂ hlt; have h1 := hτ b₁ hb₁; have h2' := hτ b₂ hb₂; dsimp [f]; have : m₀ * (b₁ + 1) ≤ m₀ * b₂ := Nat.mul_le_mul_left m₀ hlt; omega
+    intro b₁ hb₁ b₂ hb₂ hlt
+    have h1 := hτ b₁ hb₁
+    have h2' := hτ b₂ hb₂
+    have hJle : J ≤ m₀ := by omega
+    dsimp [f]
+    calc
+      m₀ * b₁ + τ b₁ < m₀ * b₁ + J := Nat.add_lt_add_left h1 _
+      _ ≤ m₀ * b₁ + m₀ := Nat.add_le_add_left hJle _
+      _ = m₀ * (b₁ + 1) := by rw [Nat.mul_succ]
+      _ ≤ m₀ * b₂ := Nat.mul_le_mul_left m₀ (Nat.succ_le_iff.mpr hlt)
+      _ ≤ m₀ * b₂ + τ b₂ := Nat.le_add_right _ _
   have hmap_sub : (strictPairs B).image (fun p => f p.2 - f p.1) ⊆ posDiffs (jitterBase m₀ B τ) := by
     intro d hd; rcases Finset.mem_image.mp hd with ⟨⟨b₁, b₂⟩, hp, rfl⟩; simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hp
     refine Finset.mem_image.mpr ⟨(f b₁, f b₂), ?_, rfl⟩; simp only [strictPairs, jitterBase, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
@@ -1329,24 +1369,46 @@ private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ}
     have hτ1 := hτ p₁.1 hp₁.1.1; have hτ2 := hτ p₁.2 hp₁.1.2; have hτ3 := hτ p₂.1 hp₂.1.1; have hτ4 := hτ p₂.2 hp₂.1.2
     have hf1 := hf_mono p₁.1 hp₁.1.1 p₁.2 hp₁.1.2 hp₁.2; have hf2 := hf_mono p₂.1 hp₂.1.1 p₂.2 hp₂.1.2 hp₂.2
     have hdiff_eq : p₁.2 - p₁.1 = p₂.2 - p₂.1 := by
-      by_contra hne; rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hmul : m₀ * (p₁.2 - p₁.1 + 1) ≤ m₀ * (p₂.2 - p₂.1) := Nat.mul_le_mul_left m₀ hlt; dsimp [f] at heq hf1 hf2
-        have := (Nat.mul_sub_left_distrib m₀ p₁.2 p₁.1).symm; have := (Nat.mul_sub_left_distrib m₀ p₂.2 p₂.1).symm; omega
-      · have hmul : m₀ * (p₂.2 - p₂.1 + 1) ≤ m₀ * (p₁.2 - p₁.1) := Nat.mul_le_mul_left m₀ hgt; dsimp [f] at heq hf1 hf2
-        have := (Nat.mul_sub_left_distrib m₀ p₁.2 p₁.1).symm; have := (Nat.mul_sub_left_distrib m₀ p₂.2 p₂.1).symm; omega
-    rcases hB p₁.2 hp₁.1.2 p₂.1 hp₂.1.1 p₂.2 hp₂.1.2 p₁.1 hp₁.1.1 (by omega) with ⟨h1, h2'⟩ | ⟨h1, _⟩
+      by_contra hne
+      rcases lt_or_gt_of_ne hne with hlt | hgt
+      · have hbnd₁ := jittered_diff_bounds (by omega) hJ2 hτ1 hτ2 hp₁.2
+        have hbnd₂ := jittered_diff_bounds (by omega) hJ2 hτ3 hτ4 hp₂.2
+        have hstep : m₀ * (p₁.2 - p₁.1) + m₀ ≤ m₀ * (p₂.2 - p₂.1) := by
+          have h := Nat.mul_le_mul_left m₀ (Nat.succ_le_iff.mpr hlt)
+          simpa [Nat.mul_succ] using h
+        have hsep : m₀ * (p₁.2 - p₁.1) + J ≤
+            m₀ * (p₂.2 - p₂.1) + 1 - J := by omega
+        have : f p₁.2 - f p₁.1 < f p₂.2 - f p₂.1 := by
+          dsimp [f] at hbnd₁ hbnd₂
+          omega
+        omega
+      · have hbnd₁ := jittered_diff_bounds (by omega) hJ2 hτ1 hτ2 hp₁.2
+        have hbnd₂ := jittered_diff_bounds (by omega) hJ2 hτ3 hτ4 hp₂.2
+        have hstep : m₀ * (p₂.2 - p₂.1) + m₀ ≤ m₀ * (p₁.2 - p₁.1) := by
+          have h := Nat.mul_le_mul_left m₀ (Nat.succ_le_iff.mpr hgt)
+          simpa [Nat.mul_succ] using h
+        have hsep : m₀ * (p₂.2 - p₂.1) + J ≤
+            m₀ * (p₁.2 - p₁.1) + 1 - J := by omega
+        have : f p₂.2 - f p₂.1 < f p₁.2 - f p₁.1 := by
+          dsimp [f] at hbnd₁ hbnd₂
+          omega
+        omega
+    have hsum : p₁.2 + p₂.1 = p₂.2 + p₁.1 := by
+      calc
+        p₁.2 + p₂.1 = (p₁.2 - p₁.1 + p₁.1) + p₂.1 := by
+          rw [Nat.sub_add_cancel (Nat.le_of_lt hp₁.2)]
+        _ = (p₂.2 - p₂.1 + p₂.1) + p₁.1 := by
+          rw [hdiff_eq]
+          omega
+        _ = p₂.2 + p₁.1 := by
+          rw [Nat.sub_add_cancel (Nat.le_of_lt hp₂.2)]
+    rcases hB p₁.2 hp₁.1.2 p₂.1 hp₂.1.1 p₂.2 hp₂.1.2 p₁.1 hp₁.1.1 hsum with ⟨h1, h2'⟩ | ⟨h1, _⟩
     · exact Prod.ext h2'.symm h1
     · omega
   have hle : (strictPairs B).card ≤ (posDiffs (jitterBase m₀ B τ)).card := by rw [← Finset.card_image_of_injOn hinj]; exact Finset.card_le_card hmap_sub
   have hsp := strictPairs_card_two_mul B
-  have hsq : B.card ^ 2 ≤ 2 * (B.card * (B.card - 1)) := by
-    cases B.card with
-    | zero => omega
-    | succ n =>
-      have hn : 1 ≤ n := by omega
-      have hsub : n + 1 - 1 = n := by omega
-      rw [hsub]
-      nlinarith
+  have hsq : B.card ^ 2 ≤ 2 * (B.card * (B.card - 1)) :=
+    sq_le_two_mul_mul_pred h2
   omega
 
 theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : J + D ≤ m₀) (hB_sub : ∀ t < T, B t ⊆ Finset.range M_B) (hH_sub : ∀ t < T, H t ⊆ Finset.range D) (hτ_lt : ∀ t < T, ∀ b ∈ B t, τ t b < J) (hB_sid : ∀ t < T, Erdos158.N.IsSidon (B t)) (hH_sid : ∀ t < T, Erdos158.N.IsSidon (H t)) (hcross : ∀ i < T, ∀ j < T, i ≠ j → CrossB22 (jitterProdWindow m₀ (B i) (H i) (τ i)) (jitterProdWindow m₀ (B j) (H j) (τ j))) : ∑ t ∈ (Finset.range T).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card), (jitterProdWindow m₀ (B t) (H t) (τ t)).card ^ 2 ≤ 16 * (M_B - 1) * (2 * J - 1) * (D - 1) := by
