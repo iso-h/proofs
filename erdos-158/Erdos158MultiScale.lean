@@ -1022,7 +1022,7 @@ private lemma boxShapes_subset_involution_cherryShapes (W : Finset ℕ) :
   simp only [Finset.mem_image, cherryShapes, cherryInvolution, Finset.mem_filter,
     Finset.mem_product]
   refine ⟨(b₂ - x, b₃ - x), ⟨(x, b₂, b₃), ⟨⟨hx, hb2, hb3⟩, by dsimp; omega, by dsimp; omega⟩, rfl⟩, ?_⟩
-  ext <;> dsimp <;> omega
+  ext <;> (dsimp; omega)
 
 /-- **Theorem 18b (Multi-Window Box-Disjointness Lock).**
 Any two windows `W₁, W₂` with `CrossB22 W₁ W₂` have disjoint 4-point box-shape sets. -/
@@ -1050,7 +1050,7 @@ theorem multi_window_box_shapes_card_bound (m T : ℕ) (W : ℕ → Finset ℕ)
       Finset.mem_filter, Finset.mem_product] at hp
     rcases hp with ⟨t, ht, ⟨x, b₁, b₂, b₃⟩, ⟨⟨_, _, _, hb3⟩, h1, h2, hbox⟩, rfl⟩
     simp only at h1 h2 hbox
-    have hb3_lt := Finset.mem_range.mp (hsub t ht hb3)
+    have hb3_lt : b₃ < m := by simpa using Finset.mem_range.mp (hsub t ht hb3)
     simp only [strictPairs, Finset.mem_filter, Finset.mem_product, Finset.mem_Ico]
     exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by omega⟩
   have hle := Finset.card_le_card hpack
