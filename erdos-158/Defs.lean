@@ -200,7 +200,7 @@ theorem Unordered.isB22_toIntFinset {A : Finset ℕ}
         (p.1.toNat, p.2.toNat))
       · intro p hp
         simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
-          Finset.mem_product] at hp
+          Finset.mem_product, Finset.mem_image] at hp
         rcases hp.1.1 with ⟨a, ha, rfl⟩
         rcases hp.1.2 with ⟨b, hb, rfl⟩
         simp only [Int.toNat_ofNat, unorderedSumReps,
@@ -216,7 +216,7 @@ theorem Unordered.isB22_toIntFinset {A : Finset ℕ}
         rcases p with ⟨x, y⟩
         rcases q with ⟨u, v⟩
         simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
-          Finset.mem_product] at hp hq
+          Finset.mem_product, Finset.mem_image] at hp hq
         rcases hp.1.1 with ⟨a, ha, rfl⟩
         rcases hp.1.2 with ⟨b, hb, rfl⟩
         rcases hq.1.1 with ⟨c, hc, rfl⟩
@@ -230,7 +230,7 @@ theorem Unordered.isB22_toIntFinset {A : Finset ℕ}
   · have hempty : Z.sumReps (toIntFinset A) s = ∅ := by
       ext p
       simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
-        Finset.mem_product, Finset.not_mem_empty]
+        Finset.mem_product, Finset.mem_image, Finset.not_mem_empty]
       intro hp
       rcases hp.1.1 with ⟨a, ha, rfl⟩
       rcases hp.1.2 with ⟨b, hb, rfl⟩
