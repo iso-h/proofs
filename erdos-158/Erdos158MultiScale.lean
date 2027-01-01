@@ -1462,7 +1462,7 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
       have hbounds := jittered_diff_bounds hJ hJ2 hτ1 hτ2 hb_lt
       refine Finset.mem_biUnion.mpr ⟨b₂ - b₁, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
       exact Finset.mem_Ico.mpr hbounds
-    rcases Finset.mem_image.mp hp_t.2 with ⟨⟨h₁, h₂⟩, hh, rfl⟩; simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hh
+    · rcases Finset.mem_image.mp hp_t.2 with ⟨⟨h₁, h₂⟩, hh, rfl⟩; simp only [strictPairs, Finset.mem_filter, Finset.mem_product] at hh
       have hh₂_lt := Finset.mem_range.mp (hH_sub t ht.1 hh.1.2); rw [Finset.mem_Ico]; omega
   have hUX_card : U_X.card ≤ (M_B - 1) * (2 * J - 1) := by
     calc
