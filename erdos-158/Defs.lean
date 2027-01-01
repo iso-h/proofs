@@ -226,7 +226,7 @@ theorem isB22_toIntFinset {A : Finset ℕ}
         rcases hq.1.1 with ⟨c, hc, hqc⟩
         rcases hq.1.2 with ⟨d, hd, hqd⟩
         have heqNat : (a, b) = (c, d) := by
-          simpa [hpa, hpb, hqc, hqd] using heq
+          simpa [← hpa, ← hpb, ← hqc, ← hqd] using heq
         rcases heqNat with ⟨rfl, rfl⟩
         apply Prod.ext
         · exact hpa.symm.trans hqc
