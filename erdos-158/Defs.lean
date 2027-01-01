@@ -246,6 +246,83 @@ theorem isB22_toIntFinset {A : Finset ℕ}
     rw [hempty]
     simp
 
+
+/-- Sidonicity also transfers from the integer image back to naturals. -/
+theorem isSidon_of_toIntFinset {A : Finset ℕ}
+    (hS : Z.IsSidon (toIntFinset A)) : Unordered.IsSidon A := by
+  intro n
+  have hle :
+      (unorderedSumReps A n).card
+        ≤ (Z.sumReps (toIntFinset A) (n : ℤ)).card := by
+    apply Finset.card_le_card_of_injOn
+      (fun p : ℕ × ℕ => ((p.1 : ℤ), (p.2 : ℤ)))
+    · intro p hp
+      simp only [Finset.mem_coe, unorderedSumReps, Finset.mem_filter,
+        Finset.mem_product] at hp
+      simp only [Z.sumReps, toIntFinset, Finset.mem_filter,
+        Finset.mem_product]
+      refine ⟨⟨Finset.mem_image.mpr ⟨p.1, hp.1.1, rfl⟩,
+        Finset.mem_image.mpr ⟨p.2, hp.1.2, rfl⟩⟩, ?_, ?_⟩
+      · exact_mod_cast hp.2.1
+      · exact_mod_cast hp.2.2
+    · intro p hp q hq heq
+      apply Prod.ext
+      · exact_mod_cast congrArg Prod.fst heq
+      · exact_mod_cast congrArg Prod.snd heq
+  exact hle.trans (hS (n : ℤ))
+
+/-- Erasing one natural number commutes with the embedding into integers. -/
+theorem toIntFinset_erase (A : Finset ℕ) (a : ℕ) :
+    toIntFinset (A.erase a) = (toIntFinset A).erase (a : ℤ) := by
+  ext z
+  constructor
+  · intro hz
+    rcases Finset.mem_image.mp hz with ⟨b, hb, hbz⟩
+    rcases Finset.mem_erase.mp hb with ⟨hba, hbA⟩
+    apply Finset.mem_erase.mpr
+    refine ⟨?_, Finset.mem_image.mpr ⟨b, hbA, hbz⟩⟩
+    intro hza
+    have hEq : b = a := by exact_mod_cast hbz.trans hza
+    exact hba hEq
+  · intro hz
+    rcases Finset.mem_erase.mp hz with ⟨hza, hzA⟩
+    rcases Finset.mem_image.mp hzA with ⟨b, hb, hbz⟩
+    have hba : b ≠ a := by
+      intro hEq
+      apply hza
+      simpa [hEq] using hbz.symm
+    exact Finset.mem_image.mpr
+      ⟨b, Finset.mem_erase.mpr ⟨hba, hb⟩, hbz⟩
+
+/-- The natural difference fiber embeds exactly as the corresponding
+integer difference fiber. -/
+theorem toIntFinset_fiber (A : Finset ℕ) (d : ℕ) :
+    toIntFinset (Erdos158.N.fiber A d) =
+      (toIntFinset A).filter (fun z => z + (d : ℤ) ∈ toIntFinset A) := by
+  ext z
+  constructor
+  · intro hz
+    rcases Finset.mem_image.mp hz with ⟨a, ha, haz⟩
+    have ha' : a ∈ A ∧ a + d ∈ A := by
+      simpa [Erdos158.N.fiber] using ha
+    rw [← haz]
+    apply Finset.mem_filter.mpr
+    exact ⟨Finset.mem_image.mpr ⟨a, ha'.1, rfl⟩,
+      Finset.mem_image.mpr ⟨a + d, ha'.2, by simp⟩⟩
+  · intro hz
+    rcases Finset.mem_filter.mp hz with ⟨hzA, hzad⟩
+    rcases Finset.mem_image.mp hzA with ⟨a, ha, haz⟩
+    rcases Finset.mem_image.mp hzad with ⟨b, hb, hbad⟩
+    have hcast : (b : ℤ) = ((a + d : ℕ) : ℤ) := by
+      calc
+        (b : ℤ) = z + (d : ℤ) := hbad
+        _ = (a : ℤ) + (d : ℤ) := by rw [← haz]
+        _ = ((a + d : ℕ) : ℤ) := by simp
+    have hba : b = a + d := by exact_mod_cast hcast
+    subst b
+    apply Finset.mem_image.mpr ⟨a, ?_, haz⟩
+    simpa [Erdos158.N.fiber] using And.intro ha hb
+
 end Unordered
 
 /-! #### Ordered ↔ Unordered Bridge Theorems -/
