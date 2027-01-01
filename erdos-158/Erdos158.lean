@@ -16,3 +16,4 @@ import Erdos158MultiScale
 import Erdos158Projective
 import Erdos158Cremona
 import Erdos158Cubes
+import Erdos158P1P2
