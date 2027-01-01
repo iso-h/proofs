@@ -6,6 +6,13 @@
 
 import Erdos158
 
+-- Defs
+#print axioms Erdos158.N.diffCount_eq_unordered
+#print axioms Erdos158.N.IsSidon_iff_unordered
+#print axioms Erdos158.N.sumCount_add_one_of_mem_diagSums
+#print axioms Erdos158.N.sumCount_of_not_mem_diagSums
+#print axioms Erdos158.N.IsB22_iff_unordered
+
 -- Erdos158Fibers
 #print axioms Erdos158Fibers.no_nonadjacent_3ap
 #print axioms Erdos158Fibers.unique_4ap

@@ -182,6 +182,200 @@ def diffCount (A : Finset ℕ) (d : ℕ) : ℕ :=
 
 end Unordered
 
+/-! #### Ordered ↔ Unordered Bridge Theorems -/
+
+/-- Ordered difference count equals fiber cardinality (`Unordered.diffCount`). -/
+theorem diffCount_eq_unordered (A : Finset ℕ) (d : ℕ) :
+    diffCount A d = Unordered.diffCount A d := by
+  unfold diffCount Unordered.diffCount fiber
+  refine Finset.card_bij (fun p _ => p.1) ?_ ?_ ?_
+  · intro p hp
+    simp only [Finset.mem_filter, Finset.mem_product] at hp ⊢
+    exact ⟨hp.1.1, by rw [← hp.2]; exact hp.1.2⟩
+  · intro p₁ hp₁ p₂ hp₂ heq
+    simp only [Finset.mem_filter, Finset.mem_product] at hp₁ hp₂
+    obtain ⟨_, h1⟩ := hp₁
+    obtain ⟨_, h2⟩ := hp₂
+    exact Prod.ext heq (by omega)
+  · intro a ha
+    simp only [Finset.mem_filter] at ha
+    refine ⟨(a, a + d), ?_, rfl⟩
+    simp only [Finset.mem_filter, Finset.mem_product]
+    exact ⟨⟨ha.1, ha.2⟩, rfl⟩
+
+/-- The 4-variable Sidon predicate is equivalent to having at most `1` unordered sum representation per sum. -/
+theorem IsSidon_iff_unordered (A : Finset ℕ) :
+    IsSidon A ↔ Unordered.IsSidon A := by
+  constructor
+  · intro hS s
+    rcases (unorderedSumReps A s).eq_empty_or_nonempty with hemp | ⟨p₀, hp₀⟩
+    · rw [hemp, Finset.card_empty]
+      exact Nat.zero_le 1
+    · have hsub : unorderedSumReps A s ⊆ {p₀} := by
+        intro p hp
+        rw [Finset.mem_singleton]
+        simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product] at hp hp₀
+        obtain ⟨⟨hp1, hp2⟩, hple, hpsum⟩ := hp
+        obtain ⟨⟨hq1, hq2⟩, hqle, hqsum⟩ := hp₀
+        rcases hS p.1 hp1 p.2 hp2 p₀.1 hq1 p₀.2 hq2 (hpsum.trans hqsum.symm) with
+          ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · exact Prod.ext h1 h2
+        · exact Prod.ext (by omega) (by omega)
+      calc (unorderedSumReps A s).card
+          ≤ ({p₀} : Finset (ℕ × ℕ)).card := Finset.card_le_card hsub
+        _ = 1 := Finset.card_singleton p₀
+  · intro hU a ha b hb c hc d hd heq
+    have hmem : ∀ x y, x ∈ A → y ∈ A → x ≤ y → x + y = a + b →
+        (x, y) ∈ unorderedSumReps A (a + b) := by
+      intro x y hx hy hle hsum
+      simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product]
+      exact ⟨⟨hx, hy⟩, hle, hsum⟩
+    have huniq : ∀ p q, p ∈ unorderedSumReps A (a + b) → q ∈ unorderedSumReps A (a + b) → p = q := by
+      intro p q hp hq
+      by_contra hne
+      have hsub : ({p, q} : Finset (ℕ × ℕ)) ⊆ unorderedSumReps A (a + b) := by
+        intro x hx
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        rcases hx with rfl | rfl
+        · exact hp
+        · exact hq
+      have hle := Finset.card_le_card hsub
+      rw [Finset.card_pair hne] at hle
+      have h1 := hU (a + b)
+      omega
+    rcases le_total a b with hab | hba <;> rcases le_total c d with hcd | hdc
+    · have hpq := huniq (a, b) (c, d) (hmem a b ha hb hab rfl) (hmem c d hc hd hcd heq.symm)
+      left; exact Prod.mk.inj hpq
+    · have hpq := huniq (a, b) (d, c) (hmem a b ha hb hab rfl) (hmem d c hd hc hdc (by omega))
+      right; exact Prod.mk.inj hpq
+    · have hpq := huniq (b, a) (c, d) (hmem b a hb ha hba (by omega)) (hmem c d hc hd hcd heq.symm)
+      right; exact ⟨(Prod.mk.inj hpq).2, (Prod.mk.inj hpq).1⟩
+    · have hpq := huniq (b, a) (d, c) (hmem b a hb ha hba (by omega)) (hmem d c hd hc hdc (by omega))
+      left; exact ⟨(Prod.mk.inj hpq).2, (Prod.mk.inj hpq).1⟩
+
+private lemma sumCount_add_diag_eq_two_mul (A : Finset ℕ) (n : ℕ) :
+    sumCount A n + ((A ×ˢ A).filter (fun p => p.1 = p.2 ∧ p.1 + p.2 = n)).card =
+      2 * (unorderedSumReps A n).card := by
+  let L := (A ×ˢ A).filter (fun p => p.1 < p.2 ∧ p.1 + p.2 = n)
+  let D := (A ×ˢ A).filter (fun p => p.1 = p.2 ∧ p.1 + p.2 = n)
+  let R := (A ×ˢ A).filter (fun p => p.2 < p.1 ∧ p.1 + p.2 = n)
+  have hU : unorderedSumReps A n = L ∪ D := by
+    ext p
+    simp only [unorderedSumReps, L, D, Finset.mem_union, Finset.mem_filter, Finset.mem_product]
+    constructor
+    · rintro ⟨hp, hle, hsum⟩
+      by_cases heq : p.1 = p.2
+      · exact Or.inr ⟨hp, heq, hsum⟩
+      · exact Or.inl ⟨hp, by omega, hsum⟩
+    · rintro (⟨hp, hlt, hsum⟩ | ⟨hp, heq, hsum⟩)
+      · exact ⟨hp, by omega, hsum⟩
+      · exact ⟨hp, by omega, hsum⟩
+  have hLD : Disjoint L D := by
+    rw [Finset.disjoint_left]
+    intro p hL hD
+    simp only [L, D, Finset.mem_filter] at hL hD
+    obtain ⟨_, hlt, _⟩ := hL
+    obtain ⟨_, heq, _⟩ := hD
+    omega
+  have hS : (A ×ˢ A).filter (fun p => p.1 + p.2 = n) = unorderedSumReps A n ∪ R := by
+    ext p
+    simp only [unorderedSumReps, R, Finset.mem_union, Finset.mem_filter, Finset.mem_product]
+    constructor
+    · rintro ⟨hp, hsum⟩
+      by_cases hle : p.1 ≤ p.2
+      · exact Or.inl ⟨hp, hle, hsum⟩
+      · exact Or.inr ⟨hp, by omega, hsum⟩
+    · rintro (⟨hp, _, hsum⟩ | ⟨hp, _, hsum⟩)
+      · exact ⟨hp, hsum⟩
+      · exact ⟨hp, hsum⟩
+  have hUR : Disjoint (unorderedSumReps A n) R := by
+    rw [Finset.disjoint_left]
+    intro p hP hR
+    simp only [unorderedSumReps, R, Finset.mem_filter] at hP hR
+    obtain ⟨_, hle, _⟩ := hP
+    obtain ⟨_, hgt, _⟩ := hR
+    omega
+  have hLR : R.card = L.card := by
+    refine Finset.card_bij (fun p _ => (p.2, p.1)) ?_ ?_ ?_
+    · intro p hp
+      simp only [R, L, Finset.mem_filter, Finset.mem_product] at hp ⊢
+      obtain ⟨⟨hp1, hp2⟩, hgt, hsum⟩ := hp
+      exact ⟨⟨hp2, hp1⟩, hgt, by omega⟩
+    · intro p₁ _ p₂ _ heq
+      have h := Prod.mk.inj heq
+      exact Prod.ext h.2 h.1
+    · intro p hp
+      simp only [L, Finset.mem_filter, Finset.mem_product] at hp
+      obtain ⟨⟨hp1, hp2⟩, hlt, hsum⟩ := hp
+      refine ⟨(p.2, p.1), ?_, Prod.ext rfl rfl⟩
+      simp only [R, Finset.mem_filter, Finset.mem_product]
+      exact ⟨⟨hp2, hp1⟩, hlt, by omega⟩
+  have hcardU : (unorderedSumReps A n).card = L.card + D.card := by
+    rw [hU, Finset.card_union_of_disjoint hLD]
+  have hcardS : sumCount A n = (unorderedSumReps A n).card + R.card := by
+    unfold sumCount
+    rw [hS, Finset.card_union_of_disjoint hUR]
+  change sumCount A n + D.card = 2 * (unorderedSumReps A n).card
+  omega
+
+/-- For any diagonal sum `n ∈ diagSums A`, `sumCount A n + 1 = 2 * |unorderedSumReps A n|`. -/
+theorem sumCount_add_one_of_mem_diagSums (A : Finset ℕ) {n : ℕ} (hn : n ∈ diagSums A) :
+    sumCount A n + 1 = 2 * (unorderedSumReps A n).card := by
+  have hbase := sumCount_add_diag_eq_two_mul A n
+  simp only [diagSums, Finset.mem_image] at hn
+  obtain ⟨a, ha, h2a⟩ := hn
+  have hD : (A ×ˢ A).filter (fun p => p.1 = p.2 ∧ p.1 + p.2 = n) = {(a, a)} := by
+    ext p
+    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_singleton]
+    constructor
+    · rintro ⟨_, heq, hsum⟩
+      exact Prod.ext (by omega) (by omega)
+    · rintro rfl
+      exact ⟨⟨ha, ha⟩, rfl, by omega⟩
+  rw [hD, Finset.card_singleton] at hbase
+  exact hbase
+
+/-- For any non-diagonal sum `n ∉ diagSums A`, `sumCount A n = 2 * |unorderedSumReps A n|`. -/
+theorem sumCount_of_not_mem_diagSums (A : Finset ℕ) {n : ℕ} (hn : n ∉ diagSums A) :
+    sumCount A n = 2 * (unorderedSumReps A n).card := by
+  have hbase := sumCount_add_diag_eq_two_mul A n
+  have hD : (A ×ˢ A).filter (fun p => p.1 = p.2 ∧ p.1 + p.2 = n) = ∅ := by
+    ext p
+    simp only [Finset.mem_filter, Finset.mem_product]
+    constructor
+    · rintro ⟨⟨hp1, _⟩, heq, hsum⟩
+      exfalso
+      apply hn
+      simp only [diagSums, Finset.mem_image]
+      exact ⟨p.1, hp1, by omega⟩
+    · intro hp
+      simp at hp
+  rw [hD, Finset.card_empty, add_zero] at hbase
+  exact hbase
+
+/-- Ordered `B₂[2]` predicate is equivalent to having at most `2` unordered sum representations per sum. -/
+theorem IsB22_iff_unordered (A : Finset ℕ) :
+    IsB22 A ↔ Unordered.IsB22 A := by
+  constructor
+  · rintro ⟨hdiag, hnondiag⟩ s
+    by_cases hs : s ∈ diagSums A
+    · have h1 := sumCount_add_one_of_mem_diagSums A hs
+      have h2 := hdiag s hs
+      omega
+    · have h1 := sumCount_of_not_mem_diagSums A hs
+      have h2 := hnondiag s hs
+      omega
+  · intro hU
+    refine ⟨?_, ?_⟩
+    · intro n hn
+      have h1 := sumCount_add_one_of_mem_diagSums A hn
+      have h2 := hU n
+      omega
+    · intro n hn
+      have h1 := sumCount_of_not_mem_diagSums A hn
+      have h2 := hU n
+      omega
+
 end N
 
 end Erdos158
