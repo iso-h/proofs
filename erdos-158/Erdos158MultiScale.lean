@@ -1534,13 +1534,15 @@ theorem sum_blockPairExcessAt_le
       Erdos158Cubes.excessIncidences
         (blockPairStartsInBlock M t Δ)
         (Erdos158Cubes.horizontalPairHeights A D (D * Δ))
-    have hdisj : (Finset.range T).PairwiseDisjoint E := by
+    have hdisj : ((Finset.range T : Finset ℕ) : Set ℕ).PairwiseDisjoint E := by
       intro t ht u hu htu
       refine Finset.disjoint_left.mpr ?_
       intro p hp1 hp2
-      simp only [E, Erdos158Cubes.excessIncidences, Finset.mem_sigma] at hp1 hp2
-      have hqt : p.1 / M = t := (Finset.mem_filter.mp hp1.1).2
-      have hqu : p.1 / M = u := (Finset.mem_filter.mp hp2.1).2
+      rcases Finset.mem_sigma.mp hp1 with ⟨hi1, _⟩
+      rcases Finset.mem_sigma.mp hp2 with ⟨hi2, _⟩
+      unfold blockPairStartsInBlock at hi1 hi2
+      rcases Finset.mem_filter.mp hi1 with ⟨_, hquot1⟩
+      rcases Finset.mem_filter.mp hi2 with ⟨_, hquot2⟩
       omega
     have hunion :
         (Finset.range T).biUnion E =
@@ -1548,32 +1550,41 @@ theorem sum_blockPairExcessAt_le
             (Erdos158Cubes.blockPairStarts M T Δ)
             (Erdos158Cubes.horizontalPairHeights A D (D * Δ)) := by
       ext p
-      simp only [Finset.mem_biUnion, Finset.mem_range, E,
-        Erdos158Cubes.excessIncidences, Finset.mem_sigma]
       constructor
-      · rintro ⟨t, ht, hi, hp⟩
-        have hlocal := Finset.mem_filter.mp hi
-        have hlocal' := Finset.mem_filter.mp hlocal.1
-        simp only [Erdos158Cubes.blockPairStarts, Finset.mem_filter,
-          Finset.mem_range]
-        refine ⟨?_, hlocal'.2⟩
+      · intro hp
+        rcases Finset.mem_biUnion.mp hp with ⟨t, ht, hp⟩
+        rcases Finset.mem_range.mp ht with htlt
+        rcases Finset.mem_sigma.mp hp with ⟨hi, he⟩
+        unfold blockPairStartsInBlock at hi
+        rcases Finset.mem_filter.mp hi with ⟨hi, hquot⟩
+        rcases Finset.mem_filter.mp hi with ⟨hirange, hmod⟩
+        have hit : p.1 < (t + 1) * M := Finset.mem_range.mp hirange
         have hstep : (t + 1) * M ≤ T * M :=
-          Nat.mul_le_mul_right M (Nat.succ_le_iff.mpr ht)
-        exact lt_of_lt_of_le (Finset.mem_range.mp hlocal'.1) hstep
-      · rintro ⟨hi, hp⟩
-        have hglobal := Finset.mem_filter.mp hi
-        have hglobalRange : p.1 < T * M := Finset.mem_range.mp hglobal.1
-        have hdiv : p.1 / M < T :=
-          (Nat.div_lt_iff_lt_mul hM).2 hglobalRange
-        refine ⟨p.1 / M, hdiv, ?_, hp⟩
-        simp only [blockPairStartsInBlock, Finset.mem_filter]
-        refine ⟨?_, rfl⟩
-        simp only [Erdos158Cubes.blockPairStarts, Finset.mem_filter,
-          Finset.mem_range]
-        have hmod : p.1 % M < M := Nat.mod_lt p.1 hM
-        have hdivmod := Nat.div_add_mod p.1 M
-        refine ⟨?_, hglobal.2⟩
-        omega
+          Nat.mul_le_mul_right M (Nat.succ_le_iff.mpr htlt)
+        have hglobal : p.1 ∈ Erdos158Cubes.blockPairStarts M T Δ :=
+          Finset.mem_filter.mpr
+            ⟨Finset.mem_range.mpr (lt_of_lt_of_le hit hstep), hmod⟩
+        exact Finset.mem_sigma.mpr ⟨hglobal, he⟩
+      · intro hp
+        rcases Finset.mem_sigma.mp hp with ⟨hi, he⟩
+        rcases Finset.mem_filter.mp hi with ⟨hirange, hmod⟩
+        have hilt : p.1 < T * M := Finset.mem_range.mp hirange
+        let t : ℕ := p.1 / M
+        have ht : t < T := by
+          dsimp [t]
+          exact (Nat.div_lt_iff_lt_mul hM).2 hilt
+        have hlocalStart : p.1 ∈ Erdos158Cubes.blockPairStarts M (t + 1) Δ := by
+          apply Finset.mem_filter.mpr
+          refine ⟨Finset.mem_range.mpr ?_, hmod⟩
+          have hmodlt : p.1 % M < M := Nat.mod_lt p.1 hM
+          have hdivmod := Nat.div_add_mod p.1 M
+          dsimp [t]
+          omega
+        have hlocal : p.1 ∈ blockPairStartsInBlock M t Δ := by
+          unfold blockPairStartsInBlock
+          exact Finset.mem_filter.mpr ⟨hlocalStart, by rfl⟩
+        exact Finset.mem_biUnion.mpr
+          ⟨t, Finset.mem_range.mpr ht, Finset.mem_sigma.mpr ⟨hlocal, he⟩⟩
     calc
       (∑ t ∈ Finset.range T, (E t).card)
           = ((Finset.range T).biUnion E).card := by
