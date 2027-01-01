@@ -1764,7 +1764,7 @@ theorem quadPencilLift_isB22 {p m : ℕ} {u : ℕ → ℕ}
         · simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
           exact ⟨⟨⟨d₁, hd₁, rfl⟩, ⟨d₂, hd₂, rfl⟩⟩, hud_le, hu_sum⟩
         · simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product, Finset.mem_image]
-          exact ⟨⟨⟨c₁, hc₁, rfl⟩, ⟨c₂, hc₂, rfl⟩⟩, huc_le, rfl⟩
+          exact ⟨⟨⟨c₁, hc₁, rfl⟩, ⟨c₂, hc₂, rfl⟩⟩, huc_le, trivial⟩
       have hd1_eq : d₁ = c₁ :=
         hu_inj (Finset.mem_coe.mpr hd₁) (Finset.mem_coe.mpr hc₁) (congrArg Prod.fst hpair_eq)
       have hd2_eq : d₂ = c₂ :=
