@@ -2,7 +2,7 @@ name: Lean 4 CI (Erdos 158)
 
 on:
   push:
-    branches: [main]
+    branches: [main, "refactor/**"]
     paths:
       - 'erdos-158/**/*.lean'
       - 'erdos-158/lakefile.toml'
