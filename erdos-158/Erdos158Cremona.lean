@@ -1,4 +1,5 @@
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Action.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Powerset
@@ -106,14 +107,21 @@ private lemma eq_of_add_mod_eq {v a b c : ℕ} (hv : 0 < v) (ha : a < v) (hb : b
     (h : (a + c) % v = (b + c) % v) : a = b := by
   have hc : c % v < v := Nat.mod_lt c hv
   have h1 : (a + c % v) % v = (b + c % v) % v := by
-    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, h, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+    calc (a + c % v) % v = (a % v + c % v % v) % v := Nat.add_mod a (c % v) v
+      _ = (a % v + c % v) % v := by rw [Nat.mod_mod]
+      _ = (a + c) % v := (Nat.add_mod a c v).symm
+      _ = (b + c) % v := h
+      _ = (b % v + c % v) % v := Nat.add_mod b c v
+      _ = (b % v + c % v % v) % v := by rw [Nat.mod_mod]
+      _ = (b + c % v) % v := (Nat.add_mod b (c % v) v).symm
   have hmod : ∀ u < v, (u + c % v) % v = if u + c % v < v then u + c % v else u + c % v - v := by
     intro u hu
     split_ifs with hlt
     · exact Nat.mod_eq_of_lt hlt
     · have hsub : u + c % v - v < v := by omega
       have heq : u + c % v = (u + c % v - v) + v := by omega
-      rw [heq, Nat.add_mod_right, Nat.mod_eq_of_lt hsub]
+      conv_lhs => rw [heq]
+      rw [Nat.add_mod_right, Nat.mod_eq_of_lt hsub]
   rw [hmod a ha, hmod b hb] at h1
   split_ifs at h1 <;> omega
 
@@ -268,11 +276,12 @@ theorem cremonaLift_crossB22 {v m₀ : ℕ} {B₀ : Finset ℕ} {ψ : ℕ → �
     have hsum_r_lt : h + ψ (modNeg v x) < m₀ := by omega
     have hg2_lt : g₂ < m₀ := Nat.mod_lt s (by omega)
     have heq_s : m₀ * (b + x) + (h + ψ (modNeg v x)) = m₀ * (s / m₀) + g₂ := by
-      have hdiv := Nat.div_add_mod s m₀
-      have hl : m₀ * (b + x) + (h + ψ (modNeg v x)) = (m₀ * b + h) + (m₀ * x + ψ (modNeg v x)) := by
-        ring
-      dsimp only [g₂]
-      omega
+      have hdiv : m₀ * (s / m₀) + g₂ = s := Nat.div_add_mod s m₀
+      calc m₀ * (b + x) + (h + ψ (modNeg v x))
+          = (m₀ * b + h) + (m₀ * x + ψ (modNeg v x)) := by ring
+        _ = q.1 + q.2 := by rw [hq1, hq2]
+        _ = s := hq.2
+        _ = m₀ * (s / m₀) + g₂ := hdiv.symm
     obtain ⟨hbx, hhr⟩ := mul_add_eq_mul_add_iff hsum_r_lt hg2_lt heq_s
     have hq1_mod : q.1 % m₀ = h := by
       rw [← hq1]; exact mul_add_mod_eq (by omega)
@@ -547,6 +556,7 @@ lemma card_powersetCard_superset {W e : Finset ℕ} {r k : ℕ}
         omega
   have hinj : Set.InjOn (fun V => V ∪ e) ↑((W \ e).powersetCard (k - r)) := by
     intro V₁ hV₁ V₂ hV₂ heq
+    dsimp only at heq
     have hd₁ : Disjoint V₁ e :=
       Disjoint.mono_left (Finset.mem_powersetCard.mp (Finset.mem_coe.mp hV₁)).1 Finset.sdiff_disjoint
     have hd₂ : Disjoint V₂ e :=
