@@ -1013,7 +1013,6 @@ theorem theorem24_max_diff_le_two_sat_cap (A : Finset ℕ) (hA : IsB22 A)
       have hsub : m + 1 - 1 = m := rfl
       rw [hsub] at h2ch
       rw [h2ch] at h4
-      rw [h2ch] at h4
       have hsq : (m + 1) * (m + 1) = (m + 1) * m + (m + 1) := by ring
       rw [hsq]
       omega
