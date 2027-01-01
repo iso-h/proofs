@@ -1414,7 +1414,8 @@ private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ}
   have hinj : Set.InjOn (fun p : ℕ × ℕ => f p.2 - f p.1) (strictPairs B) := by
     intro p₁ hp₁ p₂ hp₂ heq; simp only [Finset.mem_coe, strictPairs, Finset.mem_filter, Finset.mem_product] at hp₁ hp₂
     have hτ1 := hτ p₁.1 hp₁.1.1; have hτ2 := hτ p₁.2 hp₁.1.2; have hτ3 := hτ p₂.1 hp₂.1.1; have hτ4 := hτ p₂.2 hp₂.1.2
-    have hf1 := hf_mono p₁.1 hp₁.1.1 p₁.2 hp₁.1.2 hp₁.2; have hf2 := hf_mono p₂.1 hp₂.1.1 p₂.2 hp₂.1.2 hp₂.2
+    change f p₁.2 - f p₁.1 = f p₂.2 - f p₂.1 at heq
+    dsimp [f] at heq
     have hdiff_eq : p₁.2 - p₁.1 = p₂.2 - p₂.1 := by
       by_contra hne
       rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -1425,9 +1426,8 @@ private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ}
           simpa [Nat.mul_succ] using h
         have hsep : m₀ * (p₁.2 - p₁.1) + J ≤
             m₀ * (p₂.2 - p₂.1) + 1 - J := by omega
-        have : f p₁.2 - f p₁.1 < f p₂.2 - f p₂.1 := by
-          dsimp [f] at hbnd₁ hbnd₂
-          omega
+        have : m₀ * p₁.2 + τ p₁.2 - (m₀ * p₁.1 + τ p₁.1) <
+            m₀ * p₂.2 + τ p₂.2 - (m₀ * p₂.1 + τ p₂.1) := by omega
         omega
       · have hbnd₁ := jittered_diff_bounds (by omega) hJ2 hτ1 hτ2 hp₁.2
         have hbnd₂ := jittered_diff_bounds (by omega) hJ2 hτ3 hτ4 hp₂.2
@@ -1436,9 +1436,8 @@ private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ}
           simpa [Nat.mul_succ] using h
         have hsep : m₀ * (p₂.2 - p₂.1) + J ≤
             m₀ * (p₁.2 - p₁.1) + 1 - J := by omega
-        have : f p₂.2 - f p₂.1 < f p₁.2 - f p₁.1 := by
-          dsimp [f] at hbnd₁ hbnd₂
-          omega
+        have : m₀ * p₂.2 + τ p₂.2 - (m₀ * p₂.1 + τ p₂.1) <
+            m₀ * p₁.2 + τ p₁.2 - (m₀ * p₁.1 + τ p₁.1) := by omega
         omega
     have hsum : p₁.2 + p₂.1 = p₂.2 + p₁.1 := by
       calc
