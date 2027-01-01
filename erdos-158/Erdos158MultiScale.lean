@@ -1497,6 +1497,107 @@ theorem blockPair_total_common_neighbors_le_sqrt
       congr 1
       omega
 
+
+/-- Column-pair starts belonging to macroblock t. The quotient condition
+selects exactly the flattened column indices in that block. -/
+def blockPairStartsInBlock (M t Δ : ℕ) : Finset ℕ :=
+  (Erdos158Cubes.blockPairStarts M (t + 1) Δ).filter (fun i => i / M = t)
+
+/-- Total excess common-neighbor incidences charged to macroblock t, summed
+over all positive within-block column separations. -/
+def blockPairExcessAt (A : Finset ℕ) (M D t : ℕ) : ℕ :=
+  ∑ Δ ∈ Finset.Ico 1 M,
+    (Erdos158Cubes.excessIncidences
+      (blockPairStartsInBlock M t Δ)
+      (Erdos158Cubes.horizontalPairHeights A D (D * Δ))).card
+
+/-- The per-block excess charges form a genuine partition of the global
+fixed-separation excess incidences. In particular, their total is bounded
+independently of the number of blocks. -/
+theorem sum_blockPairExcessAt_le
+    {A : Finset ℕ} (hA : Erdos158.N.Unordered.IsB22 A)
+    (M T D : ℕ) (hM : 0 < M) (hD : 0 < D) :
+    (∑ t ∈ Finset.range T, blockPairExcessAt A M D t)
+      ≤ (M - 1) * (D - 1) := by
+  have hpartition :
+      ∀ Δ : ℕ,
+        (∑ t ∈ Finset.range T,
+          (Erdos158Cubes.excessIncidences
+            (blockPairStartsInBlock M t Δ)
+            (Erdos158Cubes.horizontalPairHeights A D (D * Δ))).card)
+          =
+        (Erdos158Cubes.excessIncidences
+          (Erdos158Cubes.blockPairStarts M T Δ)
+          (Erdos158Cubes.horizontalPairHeights A D (D * Δ))).card := by
+    intro Δ
+    let E : ℕ → Finset (Σ _ : ℕ, ℕ) := fun t =>
+      Erdos158Cubes.excessIncidences
+        (blockPairStartsInBlock M t Δ)
+        (Erdos158Cubes.horizontalPairHeights A D (D * Δ))
+    have hdisj : (Finset.range T).PairwiseDisjoint E := by
+      intro t ht u hu htu
+      refine Finset.disjoint_left.mpr ?_
+      intro p hp1 hp2
+      simp only [E, Erdos158Cubes.excessIncidences, Finset.mem_sigma] at hp1 hp2
+      have hqt : p.1 / M = t := (Finset.mem_filter.mp hp1.1).2
+      have hqu : p.1 / M = u := (Finset.mem_filter.mp hp2.1).2
+      omega
+    have hunion :
+        (Finset.range T).biUnion E =
+          Erdos158Cubes.excessIncidences
+            (Erdos158Cubes.blockPairStarts M T Δ)
+            (Erdos158Cubes.horizontalPairHeights A D (D * Δ)) := by
+      ext p
+      simp only [Finset.mem_biUnion, Finset.mem_range, E,
+        Erdos158Cubes.excessIncidences, Finset.mem_sigma]
+      constructor
+      · rintro ⟨t, ht, hi, hp⟩
+        have hlocal := Finset.mem_filter.mp hi
+        simp only [Erdos158Cubes.blockPairStarts, Finset.mem_filter,
+          Finset.mem_range]
+        refine ⟨?_, hlocal.2⟩
+        have hstep : (t + 1) * M ≤ T * M :=
+          Nat.mul_le_mul_right M (Nat.succ_le_iff.mpr ht)
+        exact lt_of_lt_of_le hlocal.1.1 hstep
+      · rintro ⟨hi, hp⟩
+        have hglobal := Finset.mem_filter.mp hi
+        have hdiv : p.1 / M < T :=
+          (Nat.div_lt_iff_lt_mul hM).2 hglobal.1
+        refine ⟨p.1 / M, hdiv, ?_, hp⟩
+        simp only [blockPairStartsInBlock, Finset.mem_filter]
+        refine ⟨?_, rfl⟩
+        simp only [Erdos158Cubes.blockPairStarts, Finset.mem_filter,
+          Finset.mem_range]
+        have hmod : p.1 % M < M := Nat.mod_lt p.1 hM
+        have hdivmod := Nat.div_add_mod p.1 M
+        refine ⟨?_, hglobal.2⟩
+        omega
+    calc
+      (∑ t ∈ Finset.range T, (E t).card)
+          = ((Finset.range T).biUnion E).card := by
+            rw [Finset.card_biUnion hdisj]
+      _ = (Erdos158Cubes.excessIncidences
+          (Erdos158Cubes.blockPairStarts M T Δ)
+          (Erdos158Cubes.horizontalPairHeights A D (D * Δ))).card := by
+            rw [hunion]
+  unfold blockPairExcessAt
+  rw [Finset.sum_comm]
+  calc
+    (∑ Δ ∈ Finset.Ico 1 M,
+      ∑ t ∈ Finset.range T,
+        (Erdos158Cubes.excessIncidences
+          (blockPairStartsInBlock M t Δ)
+          (Erdos158Cubes.horizontalPairHeights A D (D * Δ))).card)
+        ≤ (∑ Δ ∈ Finset.Ico 1 M,
+            (Erdos158Cubes.excessIncidences
+              (Erdos158Cubes.blockPairStarts M T Δ)
+              (Erdos158Cubes.horizontalPairHeights A D (D * Δ))).card) := by
+          apply Finset.sum_le_sum
+          intro Δ hΔ
+          rw [hpartition Δ]
+    _ ≤ (M - 1) * (D - 1) :=
+      Erdos158Cubes.blockPair_total_excess_budget hA M T D hD
+
 private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ} {τ : ℕ → ℕ} (hJ2 : 2 * J ≤ m₀) (hτ : ∀ b ∈ B, τ b < J) (hB : Erdos158.N.IsSidon B) (h2 : 2 ≤ B.card) : B.card ^ 2 ≤ 4 * (posDiffs (jitterBase m₀ B τ)).card := by
   let f : ℕ → ℕ := fun b => m₀ * b + τ b
   have hf_mono : ∀ b₁ ∈ B, ∀ b₂ ∈ B, b₁ < b₂ → f b₁ < f b₂ := by
