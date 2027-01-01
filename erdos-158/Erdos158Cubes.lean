@@ -887,7 +887,8 @@ lemma choose_two_eq_u1nd_add_threeAP_add_two_rect (A : Finset ℕ) (hA : IsB22 A
         omega
       have hnom : ¬ ∃ m ∈ A, 2 * m = 2 * a + d₁ + d₂ := by
         rintro ⟨m, hm, h2m⟩
-        exact not_three_unordered_pairs hA (s := 2 * a + d₁ + d₂) ha ha12 (by omega) ha1 ha2 (by omega) hm hm (by omega)
+        exact not_three_unordered_pairs hA (s := 2 * a + d₁ + d₂)
+          ha ha12 (by omega) ha1 ha2 (by omega) hm hm (by omega)
           (by rw [ne_eq, mkOrderedPair_eq_iff]; omega)
           (by rw [ne_eq, mkOrderedPair_eq_iff]; omega)
           (by rw [ne_eq, mkOrderedPair_eq_iff]; omega)
