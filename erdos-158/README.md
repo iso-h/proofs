@@ -77,3 +77,14 @@ Let $q$ be a prime power, $v = q^2 + q + 1$, $B_0 \subset \{0, \dots, v - 1\}$ a
    - Exhaustive $\mathrm{PGL}(3, 2)$ ($168$ maps): $8$ natively full-density Sidon, $147$ natively $B_2[2]$.
    - Exhaustive $\mathrm{PGL}(3, 3)$ ($5{,}616$ maps): $0$ natively Sidon ($\min C_2 = 1$), $2{,}804$ natively full-density $B_2[2]$.
    - For $q \in \{7, 8, 9, 11\}$ ($v \in \{57, 73, 91, 133\}$): extracted Sidon subsets lock onto $\approx 2.5\,v^{2/3} = \Theta(m^{1/3})$ (`38, 43, 51, 67`), and extracted $B_2[2]$ subsets lock onto $\approx 2.17\,v^{4/5} = \Theta(m^{2/5})$ (`54, 67, 80, 110`).
+
+### Theorem 23 (Exact Self-Sealing Theorem for Singer Products; `Erdos158Projective.lean` Section 3 — 11/11 Green)
+Let $H \subseteq G$ be a planar difference set of size $q_0 + 1$ ($q_0 \ge 1$, $|G| = q_0^2 + q_0 + 1$ odd) in a finite abelian group $G$, and let $(H + H)^{\mathrm{nd}} - H := \{h_1 + h_2 - h_3 : h_1, h_2, h_3 \in H,\ h_1 \ne h_2\}$.
+1. **Exact Multiplier Characterization (`planar_not_mem_nondiagTriple_iff`, `planar_nondiagTriple_compl_card_le_one`):**
+   $$r \notin (H + H)^{\mathrm{nd}} - H \iff 2H = H + r.$$
+   Hence at most $1$ residue in $G$ can ever be uncovered (attained in characteristic $2$, e.g. $q_0 \in \{2, 4, 8\}$), and **0** residues are missed whenever $2$ is not a multiplier of $H$ (`planar_nondiagTriple_eq_univ_of_not_two_mult`, covering every odd prime power $q_0 \ge 3$).
+2. **Product-Group & Integer Maximality Lock (`theorem23_group_self_sealing`, `theorem23_nat_prod_self_sealing`, `theorem23_nat_prod_self_sealing_zero_carry`):**
+   Whenever $2$ is not a multiplier of $H$, every $(x, r) \notin B \times H$ with $x \in (B + B)^{\mathrm{nd}} - B$ forces $6 > 4$ ordered sum representations in $B \times H \cup \{(x, r)\}$; in $\mathbb{N}$, any $x \notin mB + H$ satisfying $x + (m b_3 + h_3) = (m b_1 + h_1) + (m b_2 + h_2)$ ($b_1 \ne b_2$, $h_1 \ne h_2$) forces $3 > 2$ unordered sum representations. In particular, maximal Singer products $vB + H$ are 100% self-sealing (`init_blocked = 100.0%`, `+0` backfillable integers at $X = 262{,}144$): their decaying Sidon prefix $B(n/v)$ cannot be repaired.
+3. **Multi-Scale Frontier Audit (`erdos_158_multiscale_frontier.py`, $X \in \{4096, 16384, 65536, 262144\}$):**
+   - No multi-scale uniform construction (`Epoch-ET`, `Epoch-QP`, `Epoch-Prod`, `TwinSpike`) beats `Greedy B_2[2]` (`c_min: 1.33 → 0.97`, `c_min √ln X: 3.83 → 3.43`), and every uniform architecture has `c_min √ln X` strictly decreasing.
+   - Single-scale Diffuse Piece B witnesses (`mB + H`, `QP-Lift`) fail O'Bryant's mid-scale bound at $N \ge \sqrt{mX}$ via the valley law $E_{\mathrm{pair}}(N, X/N)/N \le \sqrt{mX}/N + 1$, and planting their tails onto uniform prefixes on $[0, X/4)$ loses $62\%$–$75\%$ of the tail to cross-sum cherry collisions even in $[X/2, X)$ where direct prefix blocking $S_2(A_0) - A_0$ is zero.
