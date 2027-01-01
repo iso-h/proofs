@@ -375,8 +375,6 @@ lemma excessIncidences_card_eq_sum (B : Finset ℕ) (C : ℕ → Finset ℕ) :
   exact excessFiber_card (C b)
 
 /-- If the normalized offsets from the minimum of each fiber are injective
-on the excess incidences, then their total number is at most D. -/
-/-- If the normalized offsets from the minimum of each fiber are injective
 on the excess incidences, then their total number is at most D - 1.
 Every excess offset is positive and strictly smaller than D. -/
 theorem excessIncidences_card_le
@@ -406,7 +404,7 @@ theorem excessIncidences_card_le
     · have he : p.2 ∈ (C p.1).erase ((C p.1).min' hne) := by
         simpa [excessFiber, hne] using hh
       have hnot := (Finset.mem_erase.mp he).1
-      have hmin := Finset.min'_le (C p.1) hne hmem
+      have hmin := Finset.min'_le (C p.1) p.2 hmem
       simp only [excessDifference, dif_pos hne, Finset.mem_Ico]
       omega
     · simp [excessFiber, hne] at hh
