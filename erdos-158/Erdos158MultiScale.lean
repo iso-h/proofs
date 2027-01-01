@@ -1553,16 +1553,18 @@ theorem sum_blockPairExcessAt_le
       constructor
       · rintro ⟨t, ht, hi, hp⟩
         have hlocal := Finset.mem_filter.mp hi
+        have hlocal' := Finset.mem_filter.mp hlocal.1
         simp only [Erdos158Cubes.blockPairStarts, Finset.mem_filter,
           Finset.mem_range]
-        refine ⟨?_, hlocal.1.2⟩
+        refine ⟨?_, hlocal'.2⟩
         have hstep : (t + 1) * M ≤ T * M :=
           Nat.mul_le_mul_right M (Nat.succ_le_iff.mpr ht)
-        exact lt_of_lt_of_le hlocal.1.1 hstep
+        exact lt_of_lt_of_le (Finset.mem_range.mp hlocal'.1) hstep
       · rintro ⟨hi, hp⟩
         have hglobal := Finset.mem_filter.mp hi
+        have hglobalRange : p.1 < T * M := Finset.mem_range.mp hglobal.1
         have hdiv : p.1 / M < T :=
-          (Nat.div_lt_iff_lt_mul hM).2 hglobal.1
+          (Nat.div_lt_iff_lt_mul hM).2 hglobalRange
         refine ⟨p.1 / M, hdiv, ?_, hp⟩
         simp only [blockPairStartsInBlock, Finset.mem_filter]
         refine ⟨?_, rfl⟩
