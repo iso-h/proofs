@@ -2657,7 +2657,7 @@ theorem theorem23_nat_prod_self_sealing
     have hq₁_mem : q₁ ∈ unorderedSumReps A s := by
       simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product, q₁, s]
       exact ⟨⟨Finset.mem_insert_of_mem (hmem0 hu₁ hv₁),
-        Finset.mem_insert_of_mem (hmem0 hu₂ hv₂)⟩, hle1, rfl⟩
+        Finset.mem_insert_of_mem (hmem0 hu₂ hv₂)⟩, hle1, trivial⟩
     have hq₂_mem : q₂ ∈ unorderedSumReps A s := by
       simp only [unorderedSumReps, Finset.mem_filter, Finset.mem_product, q₂, s]
       refine ⟨⟨Finset.mem_insert_of_mem (hmem0 hu₁ hv₂),
