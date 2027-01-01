@@ -648,7 +648,6 @@ theorem blockPair_common_neighbors_le
     by_cases hne : (C i).Nonempty
     · have hpos : 1 ≤ (C i).card := Finset.card_pos.mpr hne
       simp [hne]
-      omega
     · simp [hne]
   have hBsub : B ⊆ Finset.range (T * M) := by
     intro i hi
