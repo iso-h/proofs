@@ -1,5 +1,5 @@
 name = "erdos-158"
-defaultTargets = ["Defs", "Erdos158Fibers", "Erdos158Extensions", "Erdos158BandsAndL4", "Erdos158Duality", "Erdos158Greedy", "Erdos158Thm13", "Erdos158Locks", "Erdos158MultiScale"]
+defaultTargets = ["Defs", "Erdos158Fibers", "Erdos158Extensions", "Erdos158BandsAndL4", "Erdos158Duality", "Erdos158Greedy", "Erdos158Thm13", "Erdos158Locks", "Erdos158MultiScale", "Erdos158Projective"]
 
 [[require]]
 name = "mathlib"
@@ -32,3 +32,6 @@ name = "Erdos158Locks"
 
 [[lean_lib]]
 name = "Erdos158MultiScale"
+
+[[lean_lib]]
+name = "Erdos158Projective"
