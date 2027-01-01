@@ -363,8 +363,8 @@ lemma excessFiber_card (S : Finset ℕ) :
   · rw [excessFiber, dif_pos h]
     rw [Finset.card_erase_of_mem (Finset.min'_mem S h)]
     simp [h]
-  · rw [excessFiber, dif_neg h]
-    simp [h]
+  · have hS : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp h
+    simp [excessFiber, hS]
 
 lemma excessIncidences_card_eq_sum (B : Finset ℕ) (C : ℕ → Finset ℕ) :
     (excessIncidences B C).card =
