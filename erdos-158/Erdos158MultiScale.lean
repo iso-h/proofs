@@ -1490,8 +1490,6 @@ private lemma jitterBase_sq_le_four_mul_posDiffs {m₀ J : ℕ} {B : Finset ℕ}
   omega
 
 theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : 2 * J + D ≤ m₀)
-    (hgap_sep : ∀ t < T, ∀ x₁ ∈ posDiffs (jitterBase m₀ (B t) (τ t)),
-      ∀ x₂ ∈ posDiffs (jitterBase m₀ (B t) (τ t)), x₁ < x₂ → D ≤ x₂ - x₁)
     (hB_sub : ∀ t < T, B t ⊆ Finset.range M_B) (hH_sub : ∀ t < T, H t ⊆ Finset.range D) (hτ_lt : ∀ t < T, ∀ b ∈ B t, τ t b < J) (hB_sid : ∀ t < T, Erdos158.N.IsSidon (B t)) (hH_sid : ∀ t < T, Erdos158.N.IsSidon (H t)) (hcross : ∀ i < T, ∀ j < T, i ≠ j → CrossB22 (jitterProdWindow m₀ (B i) (H i) (τ i)) (jitterProdWindow m₀ (B j) (H j) (τ j))) : ∑ t ∈ (Finset.range T).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card), (jitterProdWindow m₀ (B t) (H t) (τ t)).card ^ 2 ≤ 16 * (M_B - 1) * (2 * J - 1) * (D - 1) := by
   let S_act := (Finset.range T).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card)
   let U_X : Finset ℕ := (Finset.Ico 1 M_B).biUnion (fun k => Finset.Ico (m₀ * k + 1 - J) (m₀ * k + J))
@@ -1505,6 +1503,10 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
     have hBsq := jitterBase_sq_le_four_mul_posDiffs hJ2 (hτ_lt t htT) (hB_sid t htT) hB2
     have hHsq := sidon_sq_le_four_mul_posDiffs (hH_sid t htT) hH2
     rw [Finset.card_product]; nlinarith
+  have hgap_sep : ∀ t < T, ∀ x₁ ∈ posDiffs (jitterBase m₀ (B t) (τ t)),
+      ∀ x₂ ∈ posDiffs (jitterBase m₀ (B t) (τ t)), x₁ < x₂ → D ≤ x₂ - x₁ := by
+    intro t ht
+    exact jittered_posDiffs_separated hJ hJ2 hcarry (hτ_lt t ht) (hB_sid t ht)
   have hdisj : Set.PairwiseDisjoint (S_act : Set ℕ) (fun t => posDiffs (jitterBase m₀ (B t) (τ t)) ×ˢ posDiffs (H t)) := by
     intro i hi j hj hij; simp only [Finset.mem_coe, S_act, Finset.mem_filter, Finset.mem_range] at hi hj
     apply sumset_window_diffs_disjoint (D := D)
@@ -1566,11 +1568,9 @@ theorem weighted_multi_window_jitter_lock (m₀ M_B D J T : ℕ) (B H : ℕ → 
     _ = 16 * (M_B - 1) * (2 * J - 1) * (D - 1) := by ring
 
 theorem multi_window_jitter_density_cap (m₀ M_B D J L R : ℕ) (B H : ℕ → Finset ℕ) (τ : ℕ → ℕ → ℕ) (hJ : 0 < J) (hJ2 : 2 * J ≤ m₀) (hcarry : 2 * J + D ≤ m₀)
-    (hgap_sep : ∀ t < 4 ^ L, ∀ x₁ ∈ posDiffs (jitterBase m₀ (B t) (τ t)),
-      ∀ x₂ ∈ posDiffs (jitterBase m₀ (B t) (τ t)), x₁ < x₂ → D ≤ x₂ - x₁)
     (hB_sub : ∀ t < 4 ^ L, B t ⊆ Finset.range M_B) (hH_sub : ∀ t < 4 ^ L, H t ⊆ Finset.range D) (hτ_lt : ∀ t < 4 ^ L, ∀ b ∈ B t, τ t b < J) (hB_sid : ∀ t < 4 ^ L, Erdos158.N.IsSidon (B t)) (hH_sid : ∀ t < 4 ^ L, Erdos158.N.IsSidon (H t)) (hnondeg : ∀ t < 4 ^ L, 2 ≤ (B t).card ∧ 2 ≤ (H t).card) (hcross : ∀ i < 4 ^ L, ∀ j < 4 ^ L, i ≠ j → CrossB22 (jitterProdWindow m₀ (B i) (H i) (τ i)) (jitterProdWindow m₀ (B j) (H j) (τ j))) (hden : ∀ j ≤ L, 2 ^ j * R ≤ ∑ t ∈ Finset.range (4 ^ j), (jitterProdWindow m₀ (B t) (H t) (τ t)).card) : (L + 2) ^ 2 * R ^ 2 ≤ (3 * L + 4) * (16 * (M_B - 1) * (2 * J - 1) * (D - 1)) := by
   have h1 := harmonic_l2_block_lb (fun t => (jitterProdWindow m₀ (B t) (H t) (τ t)).card) L R hden
-  have h2 := weighted_multi_window_jitter_lock m₀ M_B D J (4 ^ L) B H τ hJ hJ2 hcarry hgap_sep hB_sub hH_sub hτ_lt hB_sid hH_sid hcross
+  have h2 := weighted_multi_window_jitter_lock m₀ M_B D J (4 ^ L) B H τ hJ hJ2 hcarry hB_sub hH_sub hτ_lt hB_sid hH_sid hcross
   have hfilt : (Finset.range (4 ^ L)).filter (fun t => 2 ≤ (B t).card ∧ 2 ≤ (H t).card) = Finset.range (4 ^ L) := by ext t; simp only [Finset.mem_filter, Finset.mem_range, and_iff_left_iff_imp]; exact hnondeg t
   rw [hfilt] at h2; exact h1.trans (Nat.mul_le_mul_left (3 * L + 4) h2)
 
