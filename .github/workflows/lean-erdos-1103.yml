@@ -1,0 +1,112 @@
+name: Lean 4 CI (Erdos 1103)
+
+on:
+  push:
+    branches: [main, "refactor/**"]
+    paths:
+      - 'erdos-1103/**/*.lean'
+      - 'erdos-1103/lakefile.toml'
+      - 'erdos-1103/lake-manifest.json'
+      - 'erdos-1103/lean-toolchain'
+      - '.github/workflows/lean-erdos-1103.yml'
+  pull_request:
+    paths:
+      - 'erdos-1103/**/*.lean'
+      - 'erdos-1103/lakefile.toml'
+      - 'erdos-1103/lake-manifest.json'
+      - 'erdos-1103/lean-toolchain'
+      - '.github/workflows/lean-erdos-1103.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      MATHLIB_CACHE_GET_URL: https://cache.mathlib.org/mathlib4
+    defaults:
+      run:
+        working-directory: erdos-1103
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Restore elan toolchain cache
+        id: cache-elan
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('erdos-1103/lean-toolchain') }}
+
+      - name: Install elan and pinned Lean toolchain
+        if: steps.cache-elan.outputs.cache-hit != 'true'
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$(tr -d '[:space:]' < lean-toolchain)"
+
+      - name: Add elan to PATH
+        run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Mathlib & Lake packages (keyed only on lean-toolchain)
+        id: cache-packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            erdos-1103/.lake/packages
+            erdos-1103/lake-manifest.json
+          key: lake-pkgs-${{ runner.os }}-${{ hashFiles('erdos-1103/lean-toolchain') }}
+          restore-keys: |
+            lake-pkgs-${{ runner.os }}-
+
+      - name: Fetch Mathlib precompiled cache (only on toolchain miss)
+        if: steps.cache-packages.outputs.cache-hit != 'true'
+        run: lake exe cache get
+
+      - name: Cache local project build (.lake/build only, ~few MB)
+        uses: actions/cache@v4
+        with:
+          path: erdos-1103/.lake/build
+          key: lake-build-${{ runner.os }}-${{ hashFiles('erdos-1103/lean-toolchain', 'erdos-1103/**/*.lean') }}
+          restore-keys: |
+            lake-build-${{ runner.os }}-${{ hashFiles('erdos-1103/lean-toolchain') }}-
+
+      - name: Check root barrel imports and build all modules
+        run: |
+          set -euo pipefail
+          for f in Erdos1103/*.lean; do
+            [ -f "$f" ] || continue
+            mod="Erdos1103.$(basename "${f%.lean}")"
+            grep -qx "import $mod" Erdos1103.lean || { echo "ERROR: $mod missing from Erdos1103.lean"; exit 1; }
+          done
+          lake build
+
+      - name: Verify zero sorryAx and standard axioms only
+        run: |
+          set -euo pipefail
+          lake env lean Verify.lean | tee /tmp/verify_axioms.out
+          python3 - <<'PY'
+          import pathlib, re, sys
+          out = pathlib.Path("/tmp/verify_axioms.out").read_text(encoding="utf-8")
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          expected = [m.group(1) for m in re.finditer(r"(?m)^#print axioms\s+(\S+)\s*$", pathlib.Path("Verify.lean").read_text(encoding="utf-8"))]
+          assert expected, "No #print axioms directives found in Verify.lean"
+          seen = {}
+          for m0 in re.finditer(r"(?m)^'([^']+)' does not depend on any axioms$", out):
+            seen[m0.group(1)] = []
+          for m1 in re.finditer(r"(?m)^'([^']+)' depends on axioms: \[([^\]]*)\]", out):
+            seen[m1.group(1)] = [a.strip() for a in m1.group(2).split(",") if a.strip()]
+          bad = {k: [a for a in v if a not in allowed] for k, v in seen.items() if any(a not in allowed for a in v)}
+          missing = [t for t in expected if t not in seen]
+          if "sorryAx" in out or bad or missing:
+            print("AXIOM AUDIT FAILED!", file=sys.stderr)
+            if bad: print("Disallowed axioms:", bad, file=sys.stderr)
+            if missing: print("Missing from output:", missing, file=sys.stderr)
+            sys.exit(1)
+          print(f"Axiom audit passed: {len(seen)} theorems verified (only {sorted(allowed)}).")
+          PY
