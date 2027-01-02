@@ -366,8 +366,8 @@ theorem p1p2_is_b22 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) (s : ℕ) :
 lemma diff_decode {p a_lo b_lo a_hi b_hi d : ℕ}
     (ha : a_lo < 2 * p) (hb : b_lo < 2 * p)
     (heq : a_lo + 4 * p * a_hi + d = b_lo + 4 * p * b_hi) :
-    ((b_lo : ℤ) - a_lo = (d % (4 * p) : ℤ) ∧ (b_hi : ℤ) - a_hi = (d / (4 * p) : ℤ)) ∨
-    ((b_lo : ℤ) - a_lo = (d % (4 * p) : ℤ) - 4 * p ∧ (b_hi : ℤ) - a_hi = (d / (4 * p) : ℤ) + 1) := by
+    ((b_lo : ℤ) - a_lo = ((d % (4 * p) : ℕ) : ℤ) ∧ (b_hi : ℤ) - a_hi = ((d / (4 * p) : ℕ) : ℤ)) ∨
+    ((b_lo : ℤ) - a_lo = ((d % (4 * p) : ℕ) : ℤ) - 4 * p ∧ (b_hi : ℤ) - a_hi = ((d / (4 * p) : ℕ) : ℤ) + 1) := by
   have hp : 0 < 4 * p := by omega
   have hdiv : d = d % (4 * p) + 4 * p * (d / (4 * p)) := by
     have := Nat.mod_add_div d (4 * p); omega
