@@ -1,3 +1,4 @@
+import Erdos1103.BonferroniZero
 import Erdos1103.HalfSets
 import Erdos1103.StepProof
 import Erdos1103.BrunEstimates
@@ -55,3 +56,9 @@ import Erdos1103.Main
 #print axioms Erdos1103.sum_pair_prod_eq_sum_delta_sq
 #print axioms Erdos1103.deltaCount_eq_sum_signs
 #print axioms Erdos1103.konig_pi
+
+#print axioms Erdos1103.crt_single_prime_sq_system
+#print axioms Erdos1103.sum_pow_div_fact_Ico_small
+#print axioms Erdos1103.card_Tstar_ap_approx
+#print axioms Erdos1103.abs_deltaCount_ap_le
+#print axioms Erdos1103.sum_delta_sq_ap_le
