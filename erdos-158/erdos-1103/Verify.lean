@@ -28,3 +28,5 @@ import Erdos1103.Main
 #print axioms Erdos1103.asymptoticLogSq_of_subExpSqrt
 #print axioms Erdos1103.chainSeq_injective
 #print axioms Erdos1103.exists_infinite_logSq_of_step
+
+#print axioms Erdos1103.primeBounds_proved
