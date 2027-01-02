@@ -1,3 +1,4 @@
+import Erdos1103.StepProof
 import Erdos1103.BrunEstimates
 import Erdos1103.CRTCounting
 import Erdos1103.Defs
@@ -42,3 +43,6 @@ import Erdos1103.Main
 #print axioms Erdos1103.brun_main_term_approx
 #print axioms Erdos1103.brun_band1_lower
 #print axioms Erdos1103.brun_band2_upper_single
+
+#print axioms Erdos1103.stepExists_proved
+#print axioms Erdos1103.erdos_1103_unconditional
