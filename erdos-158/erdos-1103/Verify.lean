@@ -1,3 +1,4 @@
+import Erdos1103.BrunEstimates
 import Erdos1103.CRTCounting
 import Erdos1103.Defs
 import Erdos1103.SmallPrimes
@@ -36,3 +37,8 @@ import Erdos1103.Main
 #print axioms Erdos1103.crtRes_card
 #print axioms Erdos1103.safePoolDensity_ge
 #print axioms Erdos1103.card_smallSafePool_filter_bad_approx
+
+#print axioms Erdos1103.sum_powersetCard_prod_le
+#print axioms Erdos1103.brun_main_term_approx
+#print axioms Erdos1103.brun_band1_lower
+#print axioms Erdos1103.brun_band2_upper_single
