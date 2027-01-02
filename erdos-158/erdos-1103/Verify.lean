@@ -2,6 +2,7 @@ import Erdos1103.Defs
 import Erdos1103.SmallPrimes
 import Erdos1103.BrunSieve
 import Erdos1103.AnalyticBounds
+import Erdos1103.GreedyStep
 
 #print axioms Erdos1103.hasSquarefreeSums_insert
 #print axioms Erdos1103.two_mul_card_resModSq_le
@@ -16,3 +17,10 @@ import Erdos1103.AnalyticBounds
 #print axioms Erdos1103.primorialSq_le_exp
 #print axioms Erdos1103.primorialSq_le_exp_quarter
 #print axioms Erdos1103.sum_pow_div_fact_le_mul_pow
+#print axioms Erdos1103.not_badPrime_two_of_mod_four
+#print axioms Erdos1103.not_badPrime_of_mem_smallSafePool
+#print axioms Erdos1103.not_dvd_sq_double_of_mem_smallSafePool
+#print axioms Erdos1103.squarefree_iff_no_prime_sq_dvd
+#print axioms Erdos1103.brun_avg_lower
+#print axioms Erdos1103.brun_avg_upper
+#print axioms Erdos1103.card_filter_dvd_add_le
