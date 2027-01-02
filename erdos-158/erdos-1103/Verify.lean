@@ -1,3 +1,4 @@
+import Erdos1103.EpochStep
 import Erdos1103.EpochPool
 import Erdos1103.APVariance
 import Erdos1103.BonferroniZero
@@ -72,3 +73,6 @@ import Erdos1103.Main
 #print axioms Erdos1103.card_inHalfSet_eq_halfCount
 #print axioms Erdos1103.card_badInHalf_le
 #print axioms Erdos1103.card_epochPool_filter_approx
+
+#print axioms Erdos1103.epoch_add_one
+#print axioms Erdos1103.epoch_fill
