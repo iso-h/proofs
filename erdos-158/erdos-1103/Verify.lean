@@ -1,3 +1,4 @@
+import Erdos1103.APVariance
 import Erdos1103.BonferroniZero
 import Erdos1103.HalfSets
 import Erdos1103.StepProof
@@ -62,3 +63,7 @@ import Erdos1103.Main
 #print axioms Erdos1103.card_Tstar_ap_approx
 #print axioms Erdos1103.abs_deltaCount_ap_le
 #print axioms Erdos1103.sum_delta_sq_ap_le
+
+#print axioms Erdos1103.finVar_poolCount_ap_le
+#print axioms Erdos1103.finExp_epochDiscrep_le
+#print axioms Erdos1103.exists_eternal_good_config
