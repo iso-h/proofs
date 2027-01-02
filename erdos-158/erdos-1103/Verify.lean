@@ -1,3 +1,4 @@
+import Erdos1103.HalfSets
 import Erdos1103.StepProof
 import Erdos1103.BrunEstimates
 import Erdos1103.CRTCounting
@@ -46,3 +47,11 @@ import Erdos1103.Main
 
 #print axioms Erdos1103.stepExists_proved
 #print axioms Erdos1103.erdos_1103_unconditional
+
+#print axioms Erdos1103.not_dvd_sq_add_of_inHalfSet
+#print axioms Erdos1103.finExp_markov
+#print axioms Erdos1103.finExp_poolCount
+#print axioms Erdos1103.finVar_poolCount
+#print axioms Erdos1103.sum_pair_prod_eq_sum_delta_sq
+#print axioms Erdos1103.deltaCount_eq_sum_signs
+#print axioms Erdos1103.konig_pi
