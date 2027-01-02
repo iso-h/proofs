@@ -1,3 +1,4 @@
+import Erdos1103.EpochPool
 import Erdos1103.APVariance
 import Erdos1103.BonferroniZero
 import Erdos1103.HalfSets
@@ -67,3 +68,7 @@ import Erdos1103.Main
 #print axioms Erdos1103.finVar_poolCount_ap_le
 #print axioms Erdos1103.finExp_epochDiscrep_le
 #print axioms Erdos1103.exists_eternal_good_config
+
+#print axioms Erdos1103.card_inHalfSet_eq_halfCount
+#print axioms Erdos1103.card_badInHalf_le
+#print axioms Erdos1103.card_epochPool_filter_approx
