@@ -3,6 +3,7 @@ import Erdos1103.SmallPrimes
 import Erdos1103.BrunSieve
 import Erdos1103.AnalyticBounds
 import Erdos1103.GreedyStep
+import Erdos1103.Main
 
 #print axioms Erdos1103.hasSquarefreeSums_insert
 #print axioms Erdos1103.two_mul_card_resModSq_le
@@ -24,3 +25,6 @@ import Erdos1103.GreedyStep
 #print axioms Erdos1103.brun_avg_lower
 #print axioms Erdos1103.brun_avg_upper
 #print axioms Erdos1103.card_filter_dvd_add_le
+#print axioms Erdos1103.asymptoticLogSq_of_subExpSqrt
+#print axioms Erdos1103.chainSeq_injective
+#print axioms Erdos1103.exists_infinite_logSq_of_step
