@@ -1,3 +1,4 @@
+import Erdos1103.InfiniteLogSqLogLog
 import Erdos1103.EpochStep
 import Erdos1103.EpochPool
 import Erdos1103.APVariance
@@ -76,3 +77,5 @@ import Erdos1103.Main
 
 #print axioms Erdos1103.epoch_add_one
 #print axioms Erdos1103.epoch_fill
+
+#print axioms Erdos1103.erdos_1103_logSq_logLog
