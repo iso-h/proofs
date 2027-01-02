@@ -1,3 +1,4 @@
+import Erdos1103.CRTCounting
 import Erdos1103.Defs
 import Erdos1103.SmallPrimes
 import Erdos1103.BrunSieve
@@ -30,3 +31,8 @@ import Erdos1103.Main
 #print axioms Erdos1103.exists_infinite_logSq_of_step
 
 #print axioms Erdos1103.primeBounds_proved
+
+#print axioms Erdos1103.card_badResModSq_le
+#print axioms Erdos1103.crtRes_card
+#print axioms Erdos1103.safePoolDensity_ge
+#print axioms Erdos1103.card_smallSafePool_filter_bad_approx
